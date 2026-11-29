@@ -3715,10 +3715,11 @@ const HT_TALK = {
 // ── 팀 공격 전개 ─────────────────────────────
 // 우리 팀이 오른쪽으로 공격한다고 보고 좌표를 적습니다 (경기장 105×68).
 // 상대 팀 공격일 때는 엔진이 좌우를 뒤집어 씁니다.
-// at: [x, y]. y 자리에 "W"(측면) "H"(측면과 중앙 사이) "C"(중앙) "K"(코너)를 쓰면 매번 달라집니다.
+// at: [x, y]. y 자리에 "W"(측면) "H"(측면과 중앙 사이) "C"(중앙) "K"(코너)를 쓰면 매번 달라집니다. "WO"·"HO"는 반대편 측면·하프스페이스
 // onPass: 문장이 다음 패스 방향(측면으로 벌림·반대편 전환)을 말함. 실제로 그쪽으로 찼을 때만 패스 순간에 씀
 // who: 그 장면에서 공을 가진 선수의 자리. {a}는 그 선수 이름, {b}는 다음 선수 이름.
 // finish: shot 일반 슈팅 / header 헤더 / long 중거리 (득점 확률이 낮음)
+// minX/maxX: 공을 가진 선수의 자기 진영 기준 x가 이 범위일 때만 고르는 공격 (없으면 어디서나 후보, §99)
 const PLAYS = [
   { id: "build", weight: 3, finish: "shot", steps: [
     { who: "DF", at: [24, "H"], t: ["{a|이/가} 뒤에서 차분하게 공을 돌린다.", "{a|이/가} 수비 라인에서 앞을 살핀다."] },
@@ -3818,6 +3819,33 @@ const PLAYS = [
   { id: "throwin", weight: 1, finish: "header", steps: [
     { who: "DF", at: [88, "W"], t: ["{a}의 롱 스로인. 공이 박스 안으로 날아간다.", "{a|이/가} 수건으로 공을 닦고 길게 던진다."] },
     { who: "FW", at: [94, "C"], t: [] },
+  ] },
+  // ── 현대축구 전개 (§99) ─────────────────────────
+  // minX/maxX: 그 자리(공 가진 선수의 자기 진영 기준 x)일 때만 고르는 공격. 규정 밖이면 계획 후보에서 빠집니다.
+  // ① 인사이드 컷인: 측면에서 박스 모서리·하프스페이스로 45도 접고 들어와 슈팅 각을 만듦
+  { id: "cutin", weight: 2, finish: "shot", minX: 52, steps: [
+    { who: "MF", at: [64, "W"], t: ["{a|이/가} 터치라인에서 공을 받아 안쪽을 본다.", "측면의 {a}에게 공이 온다. 안쪽으로 길이 보인다."] },
+    { who: "MF", at: [78, "H"], same: true, t: ["{a|이/가} 45도로 접어 들어간다! 수비가 따라 나온다.", "안쪽으로 파고드는 {a}! 하프스페이스가 열린다."] },
+    { who: "MF", at: [88, "H"], same: true, t: ["{a|이/가} 박스 모서리까지 접고 들어와 슈팅 각을 만든다.", "{a|이/가} 페널티 아크 옆에서 고개를 든다."] },
+  ] },
+  // ② 미끼 런 + 2선 침투: 공격수가 측면으로 빠져 수비를 끌고, 2선 미드필더가 빈 중앙 뒷공간으로 쇄도
+  { id: "decoy", weight: 2, finish: "shot", minX: 44, steps: [
+    { who: "MF", at: [58, "C"], t: ["{a|이/가} 중원에서 공을 잡고 고개를 든다. 앞에서 자리가 바뀐다.", "{a|이/가} 공을 받아 앞을 살핀다. 공격수가 미리 움직인다."] },
+    { who: "FW", at: [74, "W"], t: ["공격수 {a|이/가} 측면으로 빠져 수비를 끌고 나온다!", "{a|이/가} 공을 받아 바깥으로 흘리며 수비 둘을 데리고 간다!"] },
+    { who: "MF", at: [84, "C"], behind: true, t: ["그 틈에 {a|이/가} 빈 중앙 뒷공간으로 쏟아져 들어간다!", "미끼에 수비가 쏠린 사이, {a|이/가} 중앙으로 쇄도한다!"] },
+  ] },
+  // ③ 하프스페이스 삼각 패스: 측면-하프스페이스-박스 앞 세 명이 짧게 주고받으며 수비를 안으로 끌어들임
+  { id: "triangle", weight: 2, finish: "shot", minX: 48, steps: [
+    { who: "MF", at: [62, "W"], t: ["측면의 {a|이/가} 공을 잡는다. 안쪽에 삼각형이 만들어진다.", "{a}의 발밑으로 공이 온다. 하프스페이스에 동료가 붙는다."] },
+    { who: "MF", at: [70, "H"], t: ["{a|이/가} 하프스페이스로 짧게 주고받는다. 수비가 안으로 빨려 든다.", "원터치로 {a}에게. 삼각 패스가 이어진다."] },
+    { who: "FW", at: [79, "C"], t: ["{a|이/가} 박스 앞에서 받아 돌아선다!", "짧은 콤비네이션 끝에 {a|이/가} 박스 정면에서 공을 잡는다!"] },
+  ] },
+  // ④ 템포 전환: 앞이 막히면 한 번 뒤로 물렸다가 반대편 비어 있는 측면으로 크게 스위치
+  { id: "recycleSwitch", weight: 2, finish: "shot", minX: 60, maxX: 88, steps: [
+    { who: "MF", at: [76, "H"], t: ["{a|이/가} 앞이 막히자 템포를 한 번 늦춘다.", "수비가 촘촘하다. {a|이/가} 공을 잡고 뒤를 본다."] },
+    { who: "DF", at: [54, "H"], t: ["{a|이/가} 뒤에서 공을 받아 판을 다시 짠다.", "한 번 뒤로 물렀다. {a|이/가} 고개를 든다."] },
+    { who: "MF", at: [66, "WO"], t: ["반대편의 {a|이/가} 넓게 서서 기다린다. 그쪽이 비었다.", "{a|이/가} 반대쪽 측면에서 공을 잡아 놓는다."] },
+    { who: "MF", at: [88, "WO"], same: true, t: ["{a|이/가} 빈 측면을 타고 치고 올라간다! 수비가 아직 넘어오지 못했다.", "{a|이/가} 반대편에서 속도를 올린다!"] },
   ] },
 ];
 
@@ -6141,6 +6169,9 @@ function targets(S) {
   const markOn = ox(def, S.ball.x) < 60;
   const wideOn = (S.style[att]?.counter || S.style[att]?.press) && S.wonAt != null && c - S.wonAt < 4 && S.phase === "play" && !S.stage && !S.scur && !S.script.length;
   const cRunOn = !!S.style[att]?.counter && S.wonAt != null && c - S.wonAt < 4 && S.phase === "play" && !S.stage && !S.scur && !S.script.length;
+  // §99 현대축구 계획의 모양에 맞춘 상호 보완 동선: 내 장면(해설)·대본·연출 중에는 개입하지 않음
+  const planId = S.plan && !S.plan.recycle && S.plan.team === att && S.phase === "play" && !S.stage && !S.scur && !S.script.length && !S.bias ? S.plan.id : null;
+  const wideCover = planId === "cutin" || planId === "triangle";
   for (const p of P) {
     const A = p.team === att, sh = A ? shA : shD;
     let x = sh[p.ri * 2], y = sh[p.ri * 2 + 1];
@@ -6167,6 +6198,10 @@ function targets(S) {
       if (!formOf(S, att).wb && ((p.role === "LB" && H.role === "LM") || (p.role === "RB" && H.role === "RM")) && !(S.gs[att].cur === "lock" && S.gs[att].k > 0.5)) {   // 3-5-2는 윙백이 이미 측면을 맡음   // 잠그는 팀은 측면 수비가 올라가지 않음
         if (hx > ((S.style[att] || {}).cross ? 40 : 48) && hx < 88) { x = Math.min(off - 1, hx + 9); y = hy < 34 ? 4 : 64; p.overlap = true; }
       } else p.overlap = false;
+      // §99 윙어가 안으로 접어 드는 계획(컷인·삼각 패스)에서는 같은 쪽 풀백이 일찍 터치라인 폭을 지켜 패스 길을 만듦 (박스 끝까지)
+      if (wideCover && !formOf(S, att).wb && (p.role === "LB" || p.role === "RB") && (H.role === "LM" || H.role === "RM") && p.role[0] === H.role[0] && hx > 50 && !(S.gs[att].cur === "lock" && S.gs[att].k > 0.5)) {
+        x = Math.min(off - 1, hx + 3); y = 34 + (p.role === "LB" ? -1 : 1) * 24; p.overlap = true;
+      }
       // 4-2-3-1 공격형 미드필더: 최전방 공격수와 같은 줄(오프사이드 선)까지 올라가 포개지지 않게, 한 칸 아래 공간에 섬
       if (deepFw2(S, p, att)) x = Math.min(x, off - 8);
       // 공격수 내려오기: 빌드업 중이면 한 명이 받으러 내려옴
@@ -6195,6 +6230,10 @@ function targets(S) {
         const wingFar = p.tune[2] > 0 && ((p.role === "LM" && nr > 0) || (p.role === "RM" && nr < 0));   // 세부 포지션 윙어: 반대편 측면에서 공이 깊이 들어가면 먼 쪽 포스트로
         const slot = p.role === "ST1" ? [95.5, 34 + nr * 3.5] : p.role === "ST2" ? [96, 34 - nr * 6] : far(p.role) ? [88.5, 34 - nr * 1.5] : wingFar ? [92, 34 - nr * 9] : null;
         if (slot && p !== H) { x = Math.min(slot[0], off - 0.3); y = slot[1]; p.boxRun = true; }
+      }
+      // §99 미끼 런: 공격수가 측면으로 수비를 끌어내면 2선 미드필더가 중앙으로 들어가 빈 뒷공간을 노림
+      if (planId === "decoy" && (p.role === "LCM" || p.role === "RCM") && hx > 58 && Math.abs(hy - 34) > 8 && !p.boxRun) {
+        x = Math.max(x, Math.min(off - 5, hx + 10)); y += (34 - y) * 0.45;
       }
     }
     if (p.team !== "us") { x = 105 - x; y = 68 - y; }
@@ -6503,6 +6542,22 @@ function decide(S) {
       const d = hyp(o.x - ahead[0], o.y - ahead[1]); if (d < 6) block += (6 - d) / 6;
       if (hyp(o.x - H.x, o.y - H.y) < 3.5 && (o.x - H.x) * g > -0.5) front = true;
     }
+    // §99 드리블 방향 변주: (1) 측면 깊은 곳에서는 가끔 45도 안쪽 컷인, (2) 앞이 막혔으면 수비가 덜 붙은 대각선으로 탈압박
+    // 매 프레임이 아니라 판단할 때만, 난수를 더 쓰지 않고(위상으로) 고름. 뒤로 물러나는·터치라인 밖으로 나가는 방향은 고르지 않음
+    let carryKind = "fwd";
+    if (!S.scur && !S.script.length && !S.bias) {
+      const freeAt = tp => { let f = 99; for (const o of S.P) if (o.team === foe && o.ri) f = Math.min(f, hyp(o.x - tp[0], o.y - tp[1])); return f; };
+      const sg = hy < 34 ? 1 : -1;                                                    // 가운데 쪽(+1) / 터치라인 쪽(-1)
+      const inward = [clamp(H.x + 4.6, 2, 103), clamp(H.y + sg * 4.8, 3.5, 64.5)];     // 45도 안쪽
+      const outward = [clamp(H.x + 4.2, 2, 103), clamp(H.y - sg * 4.4, 3.5, 64.5)];    // 45도 바깥
+      const fwd = freeAt(ahead);
+      if (front || block > 0.5) {                                                      // 앞이 막혔으면 수비가 비켜 준 대각선으로
+        const two = [inward, outward].sort((a, b) => freeAt(b) - freeAt(a))[0];
+        if (two && freeAt(two) > fwd + 0.2) { ahead[0] = two[0]; ahead[1] = two[1]; carryKind = two === inward ? "cutin" : "escape"; }
+      } else if (wing && hx >= 58 && hx <= 92 && freeAt(inward) > fwd - 0.8 && Math.sin(S.t * 0.37 + H.ph[0] * 1.3) > 0) {
+        ahead[0] = inward[0]; ahead[1] = inward[1]; carryKind = "cutin";                // 측면 깊은 곳: 가끔 안쪽으로 접어 들어감 (인사이드 컷인)
+      }
+    }
     const va = keepV(ox(team, ahead[0]), oy(team, ahead[1])) + 7 * S.prog;
     let carryU;
     if (front || block > 0.6) {
@@ -6515,7 +6570,7 @@ function decide(S) {
     if (S.plan?.build && near < 4 && carryU > 0) carryU *= 0.3 + Math.max(0, (H.st.drib - 55) / 100);   // 빌드업 중 압박이 오면 혼자 끌지 않고 짧게 내줌 (드리블 좋은 선수만 가끔 벗겨 냄)
     if ((H.pos === "FW" || H.role === "LM" || H.role === "RM") && hx > 62 && front) carryU *= 1 + (H.st.drib - 50) / 120;   // 공격 3분의 1: 드리블 좋은 선수는 제치기를 더 시도
     if (hx > 70 && carryU > 0) carryU *= near < 5 ? 0.55 : 0.8;                            // 박스 근처에서 계속 끌면 막힘
-    opts.push({ k: "carry", tp: ahead, u: carryU > 0 ? carryU * noise() * (st.keep ? 0.8 : 1) : carryU });
+    opts.push({ k: "carry", carry: carryKind, tp: ahead, u: carryU > 0 ? carryU * noise() * (st.keep ? 0.8 : 1) : carryU });
     // 걷어 내기: 자기 박스 근처에서 압박받으면
     if (hx < 25 && near < 3.5) opts.push({ k: "clear", u: 0.01 * noise() });
     // 공 지키기 (잠깐 기다림)
@@ -6524,7 +6579,7 @@ function decide(S) {
   let best = opts[0];
   for (const o of opts) if (o.u > best.u) best = o;
   if (cw && best.k === "pass" && best.r && ox(team, best.tp[0]) - hx >= 18 && hyp(best.tp[0] - H.x, best.tp[1] - H.y) >= 24) emit(S, "counterGo", { team, by: H.name, to: best.r.name });
-  if (S.dbg) { const k = (S.plan?.build ? "B_" + (near < 3 ? "압박_" : "") : "") + (hx > 70 ? "F_" : "") + best.k + (H.pos === "GK" ? "GK" : "") + (best.air ? "A" : "") + (best.through ? "T" : "") + (best.k === "pass" && best.r && ox(team, best.tp[0]) < hx - 3 ? "back" : ""); S.dbg[k] = (S.dbg[k] || 0) + 1; }
+  if (S.dbg) { const k = (S.plan?.build ? "B_" + (near < 3 ? "압박_" : "") : "") + (hx > 70 ? "F_" : "") + best.k + (best.k === "carry" && best.carry !== "fwd" ? "_" + best.carry : "") + (H.pos === "GK" ? "GK" : "") + (best.air ? "A" : "") + (best.through ? "T" : "") + (best.k === "pass" && best.r && ox(team, best.tp[0]) < hx - 3 ? "back" : ""); S.dbg[k] = (S.dbg[k] || 0) + 1; }
   act(S, H, best);
 }
 function avgDef(S, team) { let s = 0, n = 0; for (const p of S.P) if (p.team === team && p.pos !== "GK") { s += p.st.def; n++; } return n ? s / n : 50; }
@@ -6838,6 +6893,14 @@ function endPlan(S) {
   if (S.plan) for (const p of S.P) if (p.ov?.plan) p.ov = null;
   S.plan = null;
 }
+// 계획의 단계 자리 (그 팀 기준 좌표 → 경기장 절대 좌표). off는 공격 시작 때 한 번 정해진 ±2~3m 자리 오프셋 (§99)
+// off는 그 팀 기준 좌표라 상대 팀은 경기장 좌표로 옮길 때 방향이 뒤집힘
+function planZone(P, step) {
+  const sg = dirOf(P.team);
+  const x = ox(P.team, step.at[0]) + sg * (P.off?.[0] || 0);
+  const y = oy(P.team, zoneY(step.at[1], P.side)) + sg * (P.off?.[1] || 0);
+  return [clamp(x, 1.5, 103.5), clamp(y, 2, 66)];
+}
 function newPlan(S, H, force = false) {
   const team = H.team, hx = ox(team, H.x), st = S.style[team] || {};
   const won = S.wonAt != null && S.t - S.wonAt < 1.2 && S.lastRestart == null;
@@ -6868,12 +6931,14 @@ function newPlan(S, H, force = false) {
     if (pl.id === "longshot" && !hasLong) continue;
     if (S.bias?.planPos && team === "us" && pl.steps.some(st => st.who === S.bias.planPos && st.at[0] >= 78)) w *= 2.5;   // 내 장면을 기다릴 때: 내가 마무리 근처에 끼는 공격
     if (S.bias?.lure && S.bias.lureTeam === team && S.bias.lure.includes(pl.id)) w *= 3;   // 기다리는 장면의 모양을 만드는 공격 (data/scenes.js lure)
-    if (st.long && ["long", "keeper", "switch"].includes(pl.id)) w *= 1.8;
-    if (st.cross && ["wing", "overlap", "wingdribble"].includes(pl.id)) w *= 2.2;
-    if (st.keep && ["build", "buildup", "onetwo"].includes(pl.id)) w *= 1.5;
+    if (st.long && ["long", "keeper", "switch", "recycleSwitch"].includes(pl.id)) w *= 1.8;
+    if (st.cross && ["wing", "overlap", "wingdribble", "cutin"].includes(pl.id)) w *= 2.2;   // 측면형: 측면에서 안으로 접는 컷인도 어울림 (§99)
+    if (st.keep && ["build", "buildup", "onetwo", "triangle", "recycleSwitch"].includes(pl.id)) w *= 1.5;   // 점유형: 짧은 삼각 패스·템포 전환
     // 지금 공 자리보다 한참 뒤에서 시작하는 공격은 중간부터
     const lastX = pl.steps[pl.steps.length - 1].at[0];
     if (lastX < hx - 4) continue;
+    if (pl.minX != null && hx < pl.minX) continue;      // 그 자리에서만 어울리는 공격 (§99: 인사이드 컷인·템포 전환…)
+    if (pl.maxX != null && hx > pl.maxX) continue;
     if (first.at[0] > hx + 45) w *= 0.4;
     pairs.push([pl, w]);
   }
@@ -6895,6 +6960,8 @@ function newPlan(S, H, force = false) {
     side = cur.at[1] === "C" ? (hy < 34 ? -1 : 1) : Math.abs(zoneY(cur.at[1], -1) - hy) <= Math.abs(zoneY(cur.at[1], 1) - hy) ? -1 : 1;
   }
   S.plan = { team, id: pl.id, steps: pl.steps, finish: pl.finish, side, i: fits ? i : i - 1, actors: [], t0: S.t };
+  // 자리 변주 (§99): 공격을 시작할 때 한 번만 ±2~3m 자리를 비켜 잡음. 매 프레임 흔들지 않고, 내 장면·대본·연출 중에는 넣지 않음
+  if (!S.scur && !S.script.length && !S.bias) S.plan.off = [Math.sin(S.t * 1.7 + hx * 0.11) * 2.6, Math.cos(S.t * 1.3 + oy(team, H.y) * 0.09) * 2.2];
   if (fits) S.plan.actors[i] = H;
   planRun(S);
   if (fits) emit(S, "step", { play: pl.id, i, a: H.name, b: S.plan.actors[i + 1]?.name || null, team, me: H.me, first: true, x: hx });
@@ -6925,7 +6992,7 @@ function planNext(S) {
 function planRun(S) {
   const P = S.plan; if (!P || P.recycle) return;
   const n = planNext(S); if (!n || n.step.same || n.r === S.holder) return;
-  const zx = ox(P.team, n.step.at[0]), zy = oy(P.team, zoneY(n.step.at[1], P.side));
+  const [zx, zy] = planZone(P, n.step);
   const off = offLine(S, P.team) - 0.8;
   n.r.ov = OV(clamp(ox(P.team, Math.min(ox(P.team, zx), off)), 2, 103), clamp(zy, 2, 66), RUN + 0.6, "plan");
 }
@@ -6967,7 +7034,7 @@ function planDecide(S, H) {
     endPlan(S); return false;
   }
   const { j, step, r } = n;
-  const zx = ox(team, step.at[0]), zy = oy(team, zoneY(step.at[1], P.side));
+  const [zx, zy] = planZone(P, step);
   if (step.same || r === H) {                          // 같은 선수가 몰고 감
     if (hyp(H.x - zx, H.y - zy) < 4 || (ox(team, H.x) > step.at[0] - 3)) {
       P.i = j; P.actors[j] = H;
@@ -8284,6 +8351,13 @@ function goalNote(m, team, min, ts) {
 const SP = (m, name, team) => (name ? m.sim.P.find(p => p.name === name && (!team || p.team === team)) : null) || null;
 const ownX = (team, x) => (team === "us" ? x : 105 - x);
 const PLAY_BY = Object.fromEntries(PLAYS.map(p => [p.id, p]));
+// §99 현대축구 전개(인사이드 컷인·미끼 런·삼각 패스·템포 전환)가 처음 시작될 때 한 번 불는 해설 (한 경기 한 번)
+const PLAN_LINE = {
+  cutin:        ["측면에서 안으로 접어 들어오는 움직임. 요즘 축구의 기본이다.", "터치라인을 버리지 않고, 공을 잡은 쪽이 안쪽으로 접는다. 수비가 반으로 갈린다."],
+  decoy:        ["공격수가 바깥으로 빠져 수비를 끌고, 2선이 그 빈자리로 들어간다.", "미끼가 먼저 움직인다. 수비가 따라가면 중앙이 열린다."],
+  triangle:     ["측면과 하프스페이스, 박스 앞. 세 명이 만드는 작은 삼각형이다.", "짧은 삼각 패스로 수비를 안으로 빨아들인다."],
+  recycleSwitch:["앞이 막히면 뒤로 한 번 물린다. 그리고 반대편으로 크게 돌린다.", "서두르지 않는다. 한 번 돌려 반대쪽 빈 측면을 연다."],
+};
 const FIN_KIND = { shot: "shot", head: "header", long: "long", fk: "fk", pk: "pk", chip: "chip" };
 const ambFor = (m, ev) => AMBIENT.filter(a => a.ev === ev && !(m.fx.jn && a.home) && (!a.wx || a.wx.includes(m.weather || "clear")) && (m.tplUse?.[a.t] || 0) < 2
   && m.sim.t - (m.tplT?.[a.t] ?? -99) > 40);                     // 같은 경기에서 두 번까지, 그것도 한참 떨어져서
@@ -8320,8 +8394,14 @@ function narrate(state, m, e) {
         if (e.me && e.team === "us") { my.involved = (my.involved || 0) + 1; my.delta += m.myPos === "MF" ? 0.008 : 0.02; }
         break;
       }
+      // §99 현대 전술 패턴이 처음 나올 때: 계획의 의도를 한 줄로만 (한 경기 한 번, 내 장면·대본 중에는 넣지 않음)
+      if (e.first && !e.me && !S.scur && !S.script.length && !S.bias && !quiet() && PLAN_LINE[e.play] && tac(m, "plan-" + e.play, 1, 600)) {
+        const arr = PLAN_LINE[e.play];
+        add(arr[Math.floor(S.t + e.play.length) % arr.length], kt(e.team));   // 난수를 더 쓰지 않음: 해설 흐름(난수)이 달라지지 않게
+        break;
+      }
       const near = e.x == null || Math.abs(e.x - st.at[0]) <= 13;                 // 문장이 말하는 자리와 실제 공 자리가 맞을 때만
-      const tx = st.t.filter(t => (!/\{b[|}]/.test(t) || (e.b && e.b !== e.a)) && !(/길게/.test(t) && e.d != null && e.d < 24) && !(/머리|공중볼/.test(t) && e.air === false) && !(/찔러|수비 뒤로|뒷공간/.test(t) && e.deep === false));   // 짧은 패스에 '길게', 땅볼에 '머리로'라고 하지 않음
+      const tx = st.t.filter(t => (!/\{b[|}]/.test(t) || (e.b && e.b !== e.a)) && !(/길게/.test(t) && e.d != null && e.d < 24) && !(/짧게|원터치/.test(t) && e.d != null && e.d > 26) && !(/머리|공중볼/.test(t) && e.air === false) && !(/찔러|수비 뒤로|뒷공간/.test(t) && e.deep === false));   // 짧은 패스에 '길게', 긴 패스에 '짧게', 땅볼에 '머리로'라고 하지 않음
       if (e.me && e.team === "us") {
         my.involved = (my.involved || 0) + 1; my.delta += m.myPos === "MF" ? 0.008 : 0.02;
         if (S.bias?.me) break;                                                   // 곧 내 장면이 이어지면 따로 적지 않음
@@ -8475,7 +8555,7 @@ function narrate(state, m, e) {
       const sp = m.stepPend; m.stepPend = null;
       if (sp && sp.e.a === e.from && sp.e.team === e.team && e.t - sp.e.t < 5) {
         const dx = e.tx - e.fx, dy = Math.abs(e.ty - e.fy);
-        const wide = sp.e.play === "switch" ? dy >= 22 && dy >= dx * 0.6 : dy >= 10 && dy >= dx * 0.8;
+        const wide = sp.e.play === "switch" || sp.e.play === "recycleSwitch" ? dy >= 22 && dy >= dx * 0.6 : dy >= 10 && dy >= dx * 0.8;
         const tx = sp.st.t.filter(t => !/\{b[|}]/.test(t) || e.to !== e.from);
         const mine = sp.e.me && e.team === "us";
         if (wide && tx.length && (mine ? !S.bias?.me : !quiet() && chance(sp.e.first ? 0.55 : 0.85))) {
@@ -8923,6 +9003,13 @@ const holderOk = (ctx, s, S, m) => { const sc = SCENES[s.id];
   if (sc?.after && S) {                                                               // 직전 슈팅이 막힌 뒤의 장면 (우리 슈팅 after:"us", 상대 슈팅 "them")
     let se = null; for (let i = S.ev.length - 1; i >= 0 && S.ev[i].t > S.t - 6; i--) if (S.ev[i].type === "shotEnd") { se = S.ev[i]; break; }
     if (!se || se.team !== sc.after || !["save", "post", "block"].includes(se.result) || (sc.after === "us" && se.me)) return false;
+    // 흘러나온 공이 아직 장면 자리 근처에 있을 때만 (골라인 끝까지 흘러간 공에 '박스 앞 리바운드' 장면이 붙던 것, §99)
+    // 공이 아직 날아가는 중이면 떨어질 자리까지 본다 (측면 끝으로 쳐 낸 공이 연출 중 장면 자리를 벗어나던 것)
+    if (sc.at) {
+      const mx = 10, b = S.ball, pts = b.fl ? [[b.x, b.y], [b.fl.x1, b.fl.y1]] : [[b.x, b.y]];
+      if (!pts.every(([x, y]) => x >= 88.5 && x <= 105 && Math.abs(y - 34) < 19                             // 공이 상대 박스 안에 있고 (골라인 밖으로 나가는 공은 아님)
+        && x >= sc.at[0][0] - mx && x <= sc.at[0][1] + mx && y >= sc.at[1][0] - mx && y <= sc.at[1][1] + mx)) return false;   // 장면이 말하는 자리 근처
+    }
   }
   if (sc?.tight != null && m && sceneDist(m, s) > sc.tight && !(sc.selfByline && S && selfBylineOk(S, meOf(S)))) return false;            // "박스 안"처럼 자리가 분명한 장면은 그 자리에서만
   if (!sc || sc.holder !== "df") return true;
@@ -9054,6 +9141,10 @@ const chainFor = m => m.myPos === "MF" ? "mf_counter_launch" : weighted(DF_CHAIN
 // 장면 시작: 이름은 경기장에 실제로 있는 선수로, 자리는 장면 연출 값(data/scenes.js)으로 잠깐 다듬음
 function startMoment(state, m, sit, ctx, lines, ts) {
   const S = m.sim, M = meOf(S);
+  // §99 공이 경기장 밖으로 나가는 중이면 자리가 정해진 장면은 건너뜀
+  // (연출 동안 공이 골라인·터치라인 밖으로 나가 코너로 돌아와, 장면 문장이 말하는 자리와 공 자리가 어긋나던 것)
+  const scM = SCENES[sit.id] || {}, fl0 = S.ball.fl;
+  if ((scM.at || scM.tight != null) && fl0 && (fl0.x1 >= 105 || fl0.x1 <= 0 || fl0.y1 <= 0 || fl0.y1 >= 68)) return;
   const poss = sit.poss || "us";
   if (sit.once) m.used[sit.id] = true;
   (m.seen ||= {})[sit.id] = (m.seen[sit.id] || 0) + 1;

@@ -486,6 +486,13 @@ function goalNote(m, team, min, ts) {
 const SP = (m, name, team) => (name ? m.sim.P.find(p => p.name === name && (!team || p.team === team)) : null) || null;
 const ownX = (team, x) => (team === "us" ? x : 105 - x);
 const PLAY_BY = Object.fromEntries(PLAYS.map(p => [p.id, p]));
+// §99 현대축구 전개(인사이드 컷인·미끼 런·삼각 패스·템포 전환)가 처음 시작될 때 한 번 불는 해설 (한 경기 한 번)
+const PLAN_LINE = {
+  cutin:        ["측면에서 안으로 접어 들어오는 움직임. 요즘 축구의 기본이다.", "터치라인을 버리지 않고, 공을 잡은 쪽이 안쪽으로 접는다. 수비가 반으로 갈린다."],
+  decoy:        ["공격수가 바깥으로 빠져 수비를 끌고, 2선이 그 빈자리로 들어간다.", "미끼가 먼저 움직인다. 수비가 따라가면 중앙이 열린다."],
+  triangle:     ["측면과 하프스페이스, 박스 앞. 세 명이 만드는 작은 삼각형이다.", "짧은 삼각 패스로 수비를 안으로 빨아들인다."],
+  recycleSwitch:["앞이 막히면 뒤로 한 번 물린다. 그리고 반대편으로 크게 돌린다.", "서두르지 않는다. 한 번 돌려 반대쪽 빈 측면을 연다."],
+};
 const FIN_KIND = { shot: "shot", head: "header", long: "long", fk: "fk", pk: "pk", chip: "chip" };
 const ambFor = (m, ev) => AMBIENT.filter(a => a.ev === ev && !(m.fx.jn && a.home) && (!a.wx || a.wx.includes(m.weather || "clear")) && (m.tplUse?.[a.t] || 0) < 2
   && m.sim.t - (m.tplT?.[a.t] ?? -99) > 40);                     // 같은 경기에서 두 번까지, 그것도 한참 떨어져서
@@ -522,8 +529,14 @@ function narrate(state, m, e) {
         if (e.me && e.team === "us") { my.involved = (my.involved || 0) + 1; my.delta += m.myPos === "MF" ? 0.008 : 0.02; }
         break;
       }
+      // §99 현대 전술 패턴이 처음 나올 때: 계획의 의도를 한 줄로만 (한 경기 한 번, 내 장면·대본 중에는 넣지 않음)
+      if (e.first && !e.me && !S.scur && !S.script.length && !S.bias && !quiet() && PLAN_LINE[e.play] && tac(m, "plan-" + e.play, 1, 600)) {
+        const arr = PLAN_LINE[e.play];
+        add(arr[Math.floor(S.t + e.play.length) % arr.length], kt(e.team));   // 난수를 더 쓰지 않음: 해설 흐름(난수)이 달라지지 않게
+        break;
+      }
       const near = e.x == null || Math.abs(e.x - st.at[0]) <= 13;                 // 문장이 말하는 자리와 실제 공 자리가 맞을 때만
-      const tx = st.t.filter(t => (!/\{b[|}]/.test(t) || (e.b && e.b !== e.a)) && !(/길게/.test(t) && e.d != null && e.d < 24) && !(/머리|공중볼/.test(t) && e.air === false) && !(/찔러|수비 뒤로|뒷공간/.test(t) && e.deep === false));   // 짧은 패스에 '길게', 땅볼에 '머리로'라고 하지 않음
+      const tx = st.t.filter(t => (!/\{b[|}]/.test(t) || (e.b && e.b !== e.a)) && !(/길게/.test(t) && e.d != null && e.d < 24) && !(/짧게|원터치/.test(t) && e.d != null && e.d > 26) && !(/머리|공중볼/.test(t) && e.air === false) && !(/찔러|수비 뒤로|뒷공간/.test(t) && e.deep === false));   // 짧은 패스에 '길게', 긴 패스에 '짧게', 땅볼에 '머리로'라고 하지 않음
       if (e.me && e.team === "us") {
         my.involved = (my.involved || 0) + 1; my.delta += m.myPos === "MF" ? 0.008 : 0.02;
         if (S.bias?.me) break;                                                   // 곧 내 장면이 이어지면 따로 적지 않음
@@ -677,7 +690,7 @@ function narrate(state, m, e) {
       const sp = m.stepPend; m.stepPend = null;
       if (sp && sp.e.a === e.from && sp.e.team === e.team && e.t - sp.e.t < 5) {
         const dx = e.tx - e.fx, dy = Math.abs(e.ty - e.fy);
-        const wide = sp.e.play === "switch" ? dy >= 22 && dy >= dx * 0.6 : dy >= 10 && dy >= dx * 0.8;
+        const wide = sp.e.play === "switch" || sp.e.play === "recycleSwitch" ? dy >= 22 && dy >= dx * 0.6 : dy >= 10 && dy >= dx * 0.8;
         const tx = sp.st.t.filter(t => !/\{b[|}]/.test(t) || e.to !== e.from);
         const mine = sp.e.me && e.team === "us";
         if (wide && tx.length && (mine ? !S.bias?.me : !quiet() && chance(sp.e.first ? 0.55 : 0.85))) {
@@ -1125,6 +1138,13 @@ const holderOk = (ctx, s, S, m) => { const sc = SCENES[s.id];
   if (sc?.after && S) {                                                               // 직전 슈팅이 막힌 뒤의 장면 (우리 슈팅 after:"us", 상대 슈팅 "them")
     let se = null; for (let i = S.ev.length - 1; i >= 0 && S.ev[i].t > S.t - 6; i--) if (S.ev[i].type === "shotEnd") { se = S.ev[i]; break; }
     if (!se || se.team !== sc.after || !["save", "post", "block"].includes(se.result) || (sc.after === "us" && se.me)) return false;
+    // 흘러나온 공이 아직 장면 자리 근처에 있을 때만 (골라인 끝까지 흘러간 공에 '박스 앞 리바운드' 장면이 붙던 것, §99)
+    // 공이 아직 날아가는 중이면 떨어질 자리까지 본다 (측면 끝으로 쳐 낸 공이 연출 중 장면 자리를 벗어나던 것)
+    if (sc.at) {
+      const mx = 10, b = S.ball, pts = b.fl ? [[b.x, b.y], [b.fl.x1, b.fl.y1]] : [[b.x, b.y]];
+      if (!pts.every(([x, y]) => x >= 88.5 && x <= 105 && Math.abs(y - 34) < 19                             // 공이 상대 박스 안에 있고 (골라인 밖으로 나가는 공은 아님)
+        && x >= sc.at[0][0] - mx && x <= sc.at[0][1] + mx && y >= sc.at[1][0] - mx && y <= sc.at[1][1] + mx)) return false;   // 장면이 말하는 자리 근처
+    }
   }
   if (sc?.tight != null && m && sceneDist(m, s) > sc.tight && !(sc.selfByline && S && selfBylineOk(S, meOf(S)))) return false;            // "박스 안"처럼 자리가 분명한 장면은 그 자리에서만
   if (!sc || sc.holder !== "df") return true;
@@ -1256,6 +1276,10 @@ const chainFor = m => m.myPos === "MF" ? "mf_counter_launch" : weighted(DF_CHAIN
 // 장면 시작: 이름은 경기장에 실제로 있는 선수로, 자리는 장면 연출 값(data/scenes.js)으로 잠깐 다듬음
 function startMoment(state, m, sit, ctx, lines, ts) {
   const S = m.sim, M = meOf(S);
+  // §99 공이 경기장 밖으로 나가는 중이면 자리가 정해진 장면은 건너뜀
+  // (연출 동안 공이 골라인·터치라인 밖으로 나가 코너로 돌아와, 장면 문장이 말하는 자리와 공 자리가 어긋나던 것)
+  const scM = SCENES[sit.id] || {}, fl0 = S.ball.fl;
+  if ((scM.at || scM.tight != null) && fl0 && (fl0.x1 >= 105 || fl0.x1 <= 0 || fl0.y1 <= 0 || fl0.y1 >= 68)) return;
   const poss = sit.poss || "us";
   if (sit.once) m.used[sit.id] = true;
   (m.seen ||= {})[sit.id] = (m.seen[sit.id] || 0) + 1;
