@@ -25,7 +25,7 @@ self.OFFLINE_FILES = [
   ["js/engine/rank.js","8152eac620"],
   ["js/engine/relations.js","413d7fe893"],
   ["js/engine/season.js","58ce949fa6"],
-  ["js/engine/sim.js","6ff8df169b"],
+  ["js/engine/sim.js","d2c5b0af21"],
   ["js/engine/team.js","9135c63504"],
   ["js/engine/traits.js","1f164e7ac9"],
   ["js/engine/week.js","1b74560d51"],

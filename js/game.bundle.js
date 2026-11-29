@@ -6316,7 +6316,16 @@ function targets(S) {
   // 골키퍼: 공이 박스 근처면 골문과 공 사이로
   for (const gk of S.GK) {
     if (gk.ov || gk === H) continue;
-    const team = gk.team, bx = ox(team, S.ball.x), by = oy(team, S.ball.y);
+    const team = gk.team, bx = ox(team, S.ball.x), by = oy(team, S.ball.y), R = S.restart;
+    if (S.phase === "dead" && R?.kind === "corner" && R.team !== team && R.spot) {   // 코너킥 대기: 수비 GK는 골라인에 붙어 코너 쪽으로만 살짝 (공이 코너 플랙에 있어도 골문을 비우지 않음)
+      const sd = R.spot[1] < 34 ? -1 : 1;
+      gk.tx = ox(team, 2.3); gk.ty = oy(team, 34 + sd * 1.3); gk.v = RUN;
+      continue;
+    }
+    if (S.lastRestart === "corner" && bx < 9 && Math.abs(by - 34) > 25) {   // 차고 난 직후에도 공이 아직 코너 부근이면(숏코너·짧은 전개) 니어포스트 곁을 지킴
+      gk.tx = ox(team, 1.8); gk.ty = oy(team, 34 + (by < 34 ? -1 : 1) * 2.6); gk.v = RUN;
+      continue;
+    }
     if (S.poss !== team && bx < 30) { const k = clamp((30 - bx) / 30, 0, 1); gk.tx = ox(team, clamp(2.5 + k * 3 + Math.max(0, 18 - bx) * 0.12, 1.5, 10)); gk.ty = oy(team, 34 + (by - 34) * (0.25 + 0.2 * k)); gk.v = RUN; }
   }
   // 안전장치: 경기 흐름 중(대본·장면 연출이 아닐 때) 지시 자리에 도착해 1.5초 넘게 머문 지시는 풂 (선수가 한자리에 묶이지 않게)
