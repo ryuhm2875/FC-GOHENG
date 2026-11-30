@@ -354,6 +354,18 @@ textarea.code { width: 100%; min-height: 90px; border-radius: 8px; border: 1px s
 .board .tm.away { text-align: left; }
 .board .sc { font-family: var(--display); font-size: 40px; line-height: 1; padding: 4px 12px; background: var(--panel); border-radius: 8px; }
 .board .clock { font-family: var(--display); color: var(--kit); font-size: 15px; }
+/* 경기 흐름 막대 (§102): 가운데 기준, 왼쪽 우리(주황) / 오른쪽 상대(빨강) */
+.board .flow-row { display: flex; align-items: center; justify-content: center; gap: 6px; margin: 2px 0 3px; }
+.board .flow-cap { font-size: 10px; color: var(--dim); letter-spacing: .04em; }
+.board .flow-cap.ghost { visibility: hidden; }   /* 막대가 점수판 가운데에 오게 오른쪽에도 같은 폭 */
+.board .flow { position: relative; width: 150px; height: 7px; border-radius: 4px; background: var(--panel-2); overflow: hidden; --us: 0; --them: 0; }
+.board .flow::after { content: ""; position: absolute; left: 50%; top: 0; bottom: 0; width: 1px; background: var(--line); }
+.board .flow i { position: absolute; top: 0; bottom: 0; border-radius: 3px; transition: width .6s ease; }
+.board .flow .flow-us { right: 50%; width: calc(var(--us) * 50%); background: var(--kit); }
+.board .flow .flow-them { left: 50%; width: calc(var(--them) * 50%); background: var(--red); }
+.board .flow.hot-us { box-shadow: 0 0 8px rgba(242, 107, 29, .55); }
+.board .flow.hot-them { box-shadow: 0 0 8px rgba(239, 82, 87, .55); }
+@media (prefers-reduced-motion: reduce) { .board .flow i { transition: none; } }
 
 .match-body { display: grid; gap: 12px; padding: 12px 16px; align-content: start; min-height: 0; }
 @media (min-width: 900px) { .match-body { grid-template-columns: 1.1fr 1fr; align-items: start; } }

@@ -1585,14 +1585,33 @@ function kickoffLines(state, m) {
 // ── 진행 ────────────────────────────
 // 경기장을 조금씩 굴리며 중계 줄을 만듦. kind: "line" 계속 / "moment" 선택 대기 / "ht" 하프타임 / "ft" 종료
 // m.record가 켜져 있으면 그사이 경기장 모습(frames)을 함께 돌려줌 (화면이 그대로 그림)
-const CHUNK = 5;                                   // 한 번에 굴리는 시뮬레이션 시간(초)
+const CHUNK = 5;
+// 경기 흐름 규칙 (§102): 내 선택 말고도 골·실점·슈팅에 흔들리고, 시간이 지나면 가운데로 돌아옴
+// half: 반감기(시뮬레이션 초, 3초 ≈ 1분), goalUs/goalThem: 골·실점 한 번에 움직이는 양, shot: 내가 안 찬 슈팅 하나,
+// fail/failBad: 내 선택 실패(보통/위험해짐), risk: 과감한 선택(diff ≥ 5) 실패 때 더 꺾이는 양(성공 때는 절반만큼 더 오름)
+export const FLOW_RULE = { half: 45, goalUs: 0.35, goalThem: 0.55, shot: 0, fail: 0.25, failBad: 0.45, risk: 0.2, say: 0.45 };
+// 흐름이 넘어가는 순간 해설 한 줄 (같은 쪽으로는 한 번만, 반대쪽으로 넘어가야 다시)
+function flowSay(m, before, push) {
+  const f = m.flow || 0, R = FLOW_RULE;
+  if (f >= R.say && before < R.say && m._flowSaid !== 1) { m._flowSaid = 1; push(pick(FLOW.up)); }
+  else if (f <= -R.say && before > -R.say && m._flowSaid !== -1) { m._flowSaid = -1; push(pick(FLOW.down)); }
+}                                   // 한 번에 굴리는 시뮬레이션 시간(초)
 export function next(state, m) {
   if (m.pending || m.done) return { kind: m.done ? "ft" : "moment", lines: [], frames: [] };
   if (m.so) return soNext(state, m);                 // 승부차기
   const S = m.sim;
-  S.flow = m.flow || 0;
-  if (m.record) S.rec = [];
   const lines = [];
+  { const R = FLOW_RULE, before = m.flow || 0; let f = before;   // 경기 흐름: 지난 구간의 골·실점·슈팅과 시간
+    f *= Math.pow(0.5, CHUNK / R.half);
+    const ls = m._fs || m.score;                    // 저장했다 이어 하는 경기(예전 저장)는 지금 점수부터
+    f += R.goalUs * Math.max(0, m.score[0] - ls[0]) - R.goalThem * Math.max(0, m.score[1] - ls[1]);
+    m._fs = [...m.score];
+    for (let i = m._evi ?? S.ev.length; i < S.ev.length; i++) { const e = S.ev[i]; if (e.type === "shot" && !e.me) f += e.team === "us" ? R.shot : -R.shot; }
+    m._evi = S.ev.length;
+    m.flow = clamp(f, -1, 1);
+    flowSay(m, before, t => lines.push({ t, k: "stat", minute: m.minute, ts: S.t })); }
+  S.flow = m.flow;
+  if (m.record) S.rec = [];
   let cut = false;
   if (!m.started) { m.started = true; lines.push(...kickoffLines(state, m)); }
   // 경기 막판 블록 높이: 이기는 팀은 내려앉고, 지는 팀은 올라감
@@ -1744,6 +1763,7 @@ export function next(state, m) {
     if (m.fx.ko && m.score[0] === m.score[1]) { soStart(state, m, L); kind = "line"; }   // 토너먼트 무승부: 경기장에서 승부차기
     else m.done = true;
   }
+  for (const l of lines) if (l.flow == null) l.flow = Math.round(m.flow * 100) / 100;   // 화면 흐름 막대: 그 줄이 나올 때의 흐름
   m.feed.push(...lines);
   const frames = m.record ? S.rec : [];
   if (m.record) S.rec = [];
@@ -2061,9 +2081,9 @@ export function resolve(state, m, ci, timing = null) {
   const big = ["shot", "chip", "head", "tapIn", "pk", "longShot", "acro", "win", "killPass", "assist"].includes(out);
   const bad = ["danger", "turnover", "pkAgainst", "card"].includes(out);
   const before = m.flow || 0;
-  m.flow = clamp(before * 0.7 + (ok ? (big ? 0.32 : 0.2) : (bad ? -0.32 : -0.14)), -1, 1);
-  if (m.flow >= 0.45 && before < 0.45) L(pick(FLOW.up), "stat");
-  if (m.flow <= -0.45 && before > -0.45) L(pick(FLOW.down), "stat");
+  { const R = FLOW_RULE, d = c.diff ?? 0, rk = d >= 5 ? (ok ? R.risk / 2 : -R.risk) : 0;   // 과감한 선택은 흐름도 크게 흔듦
+    m.flow = clamp(before * 0.7 + (ok ? (big ? 0.32 : 0.2) : (bad ? -R.failBad : -R.fail)) + rk, -1, 1); }
+  flowSay(m, before, t => L(t, "stat"));
 
   // 경기 흐름 정하기 (미드필더): 성공하면 5분쯤(시뮬레이션 15초) 팀 움직임이 바뀜
   if (c.tactic && ok) setTactic(m, c.tactic);

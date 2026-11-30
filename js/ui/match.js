@@ -97,6 +97,7 @@ export function showMatch(app, m, onDone) {
         <span class="sc num" id="sc">0 : 0</span>
         <span class="tm away">${crest(fx.opponent.name, { size: 26, cls: "bcrest" })}${esc(fx.opponent.name)}</span>
       </div>
+      <div class="flow-row"><span class="flow-cap">흐름</span><div class="flow" id="flow" role="img" aria-label="경기 흐름: 팽팽"><i class="flow-us"></i><i class="flow-them"></i></div><span class="flow-cap ghost" aria-hidden="true">흐름</span></div>
       <div class="clock num" id="clock">경기 전</div>
     </header>
     <div class="match-body">
@@ -205,7 +206,18 @@ export function showMatch(app, m, onDone) {
 
   // 전광판은 중계 문장이 골 장면에 도착했을 때 바뀜 (엔진은 한 번의 공격을 미리 다 계산해 둠)
   let shown = [0, 0], shownMin = null, lastScore = "0 : 0";
+  // 흐름 막대: 가운데에서 왼쪽(우리)·오른쪽(상대)으로 차오름. 크게 기울면 빛남 (§102)
+  let shownFlow = m.flow || 0, lastFlowSide = 0;
+  const flowEl = root.querySelector("#flow");
+  const updateFlow = () => {
+    const f = Math.max(-1, Math.min(1, shownFlow)), side = f >= 0.45 ? 1 : f <= -0.45 ? -1 : 0;
+    flowEl.style.setProperty("--us", Math.sqrt(Math.max(0, f)).toFixed(2));    // 제곱근: 작은 흐름도 눈에 보이게
+    flowEl.style.setProperty("--them", Math.sqrt(Math.max(0, -f)).toFixed(2));
+    flowEl.classList.toggle("hot-us", side === 1); flowEl.classList.toggle("hot-them", side === -1);
+    if (side !== lastFlowSide) { lastFlowSide = side; flowEl.setAttribute("aria-label", `경기 흐름: ${side === 1 ? "우리 쪽" : side === -1 ? "상대 쪽" : "팽팽"}`); }
+  };
   const updateBoard = () => {
+    updateFlow();
     const sc = root.querySelector("#sc"), now = `${shown[0]} : ${shown[1]}`;
     sc.textContent = now;
     if (now !== lastScore) { lastScore = now; sc.classList.remove("bump"); void sc.offsetWidth; sc.classList.add("bump"); }
@@ -302,6 +314,7 @@ export function showMatch(app, m, onDone) {
     addLine(l);
     if (l.k === "me-good" || l.k === "me-bad") mePop(l.k === "me-good");
     if (l.score) shown = l.score.slice();
+    if (l.flow != null) shownFlow = l.flow;
     if (l.minute != null) shownMin = l.minute;
     if (l.half2 || (l.minute != null && l.minute > HALF_MIN)) setHalf(true);   // 후반 킥오프 문장부터 진영 교체
     if (l.k?.startsWith("goal")) goalFlash(l.k, l);
@@ -513,7 +526,7 @@ export function showMatch(app, m, onDone) {
     const before = m.feed.length;
     autoPlay(state, m, { untilShootout: true });
     const L2 = m.feed.slice(before);
-    shown = m.score.slice();
+    shown = m.score.slice(); shownFlow = m.flow || 0;
     if (m.so && !m.done) {                              // 승부차기는 건너뛰지 않음: 그 앞까지만 넘기고 경기장에서 이어 봄
       const i = L2.findIndex(l => l.soStart);
       L2.slice(0, Math.max(0, i)).forEach(addLine);
@@ -535,7 +548,7 @@ export function showMatch(app, m, onDone) {
     const res = finishMatch(state, m);
     if (!fx.practice) track("match", { state, m, res });   // 청백전은 기록하지 않음
     m.feed.slice(before).forEach(addLine);
-    shown = m.score.slice();
+    shown = m.score.slice(); shownFlow = m.flow || 0;
     updateBoard();
     const resCls = { 승: "W", 무: "D", 패: "L" }[res.result];
     const goals = m.goalsLog.map(g => `<li class="${g.team}"><span class="min num">${g.minute}'</span><span>⚽ ${esc(g.name)}${g.assist ? ` <span class="mute">(도움 ${esc(g.assist)})</span>` : ""}</span></li>`).join("");
