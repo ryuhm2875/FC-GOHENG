@@ -58,9 +58,9 @@ function pitchSvg(players, kit, us = null) {
     <g class="netfx"></g>
     <ellipse class="bshadow" rx="1.25" ry=".55" style="transform:translate(52.5px,34.7px)"/>
     ${players.map(p => `<g class="dot ${p.team} ${p.pos === "GK" ? "gk" : ""} ${p.me ? "me" : ""}" data-id="${p.id}" style="transform:translate(${p.x}px,${p.y}px)">
-      <circle r="2.3" class="pop"/><circle r="4" class="ring"/><circle r="2.3" class="body"/><text y="0.75" class="no">${p.number}</text><text y="-4.3" class="tag">나</text><text y="-3.3" class="nm"></text></g>`).join("")}
-    <path class="btrail" d=""/>
-    <g class="ball" style="transform:translate(52.5px,34px)"><circle r="1.2"/></g>
+      <circle r="2.3" class="sh" cx=".3" cy=".5"/><circle r="2.3" class="pop"/><circle r="4" class="ring"/><circle r="2.3" class="body"/><circle r="1.85" class="hl"/><text y="0.75" class="no">${p.number}</text><text y="-4.3" class="tag">나</text><text y="-3.3" class="nm"></text></g>`).join("")}
+    <path class="btrail-glow" d=""/><path class="btrail" d=""/>
+    <g class="ball" style="transform:translate(52.5px,34px)"><circle r="2.3" class="halo"/><circle r="1.32" class="bb"/><polygon class="patch" points="0,-.5 .48,-.15 .3,.4 -.3,.4 -.48,-.15"/></g>
   </svg>`;
 }
 
@@ -242,12 +242,26 @@ export function showMatch(app, m, onDone) {
     feed.appendChild(li);
     feed.scrollTop = feed.scrollHeight;
   }
-  function goalFlash(k) {
-    flash.textContent = k === "goal-them" ? "실점" : "GOAL";
-    flash.className = `goal-flash ${k === "goal-them" ? "against" : ""}`;
+  // 골 배너: 중계 화면 아래쪽 띠 (골문 앞 장면을 가리지 않게) + 득점한 선수 바둑알에 빛 (§103)
+  function banner(word, cls, who = "") {
+    flash.innerHTML = `<div class="gf-band"><b class="gf-word">${esc(word)}</b>${who ? `<span class="gf-who">${who}</span>` : ""}</div>`;
+    flash.className = `goal-flash ${cls}`;
     flash.hidden = false;
+  }
+  function scorerOf(l) {
+    const G = m.goalsLog, i = l?.score ? l.score[0] + l.score[1] - 1 : -1;
+    if (G[i] && l.t?.includes(G[i].name)) return G[i];
+    for (let j = G.length - 1; j >= 0; j--) if (l?.t?.includes(G[j].name)) return G[j];
+    return G[i] || null;
+  }
+  function goalFlash(k, l = null) {
+    const g = scorerOf(l), team = k === "goal-them" ? "them" : "us";
+    const tok = g && players.find(x => x.name === g.name && x.team === team);
+    const who = g ? `${tok ? `<i class="gf-no">${tok.number}</i>` : ""}${esc(g.name)}<i class="gf-min">${l?.minute ?? g.minute}'</i>` : "";
+    banner(k === "goal-them" ? "실점" : "GOAL", k === "goal-them" ? "against" : k === "goal-me" ? "mine" : "", who);
     clearTimeout(flash._t);
-    flash._t = setTimeout(() => { flash.hidden = true; }, 1300);
+    flash._t = setTimeout(() => { flash.hidden = true; }, 1700);
+    if (tok && dotEls[tok.id]) { const el = dotEls[tok.id]; el.classList.remove("scorer"); void el.getBoundingClientRect(); el.classList.add("scorer"); clearTimeout(el._sc); el._sc = setTimeout(() => el.classList.remove("scorer"), 1800); }
     goalCam(k);
     const scr = root.querySelector(".match-screen");
     scr.classList.remove("shake"); void scr.offsetWidth; scr.classList.add(k === "goal-them" ? "shake-soft" : "shake");
@@ -290,12 +304,11 @@ export function showMatch(app, m, onDone) {
     if (l.score) shown = l.score.slice();
     if (l.minute != null) shownMin = l.minute;
     if (l.half2 || (l.minute != null && l.minute > HALF_MIN)) setHalf(true);   // 후반 킥오프 문장부터 진영 교체
-    if (l.k?.startsWith("goal")) goalFlash(l.k);
+    if (l.k?.startsWith("goal")) goalFlash(l.k, l);
     if (l.soStart) { soOn = true; controls(); soCard(); }   // 승부차기는 건너뛸 수 없음 (결과만 보기 숨김)
     if (l.so) soBoard(l.so);
     if (l.soEnd) {
-      flash.textContent = l.soEnd === "us" ? "승리!" : "탈락";
-      flash.className = `goal-flash ${l.soEnd === "us" ? "" : "against"}`; flash.hidden = false;
+      banner(l.soEnd === "us" ? "승리!" : "탈락", l.soEnd === "us" ? "" : "against");
       clearTimeout(flash._t); flash._t = setTimeout(() => { flash.hidden = true; }, 1800);
       if (l.soEnd === "us") { sfx.play("goal"); buzz([60, 40, 120]); } else { sfx.play("concede"); buzz(40); }
     }

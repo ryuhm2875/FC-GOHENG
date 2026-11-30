@@ -17833,10 +17833,31 @@ function createPitch({ svg, players, dotEls, ballEl, shadowEl, trailEl = null, c
   const SX = x => (S.flipped ? 105 - x : x), SY = y => (S.flipped ? 68 - y : y);
   const put = (el, v) => { if (el._t !== v) { el._t = v; el.setAttribute("transform", v); } };
   const pos = new Float32Array(4 + N * 2);
+  // 겹침 풀기 (§103): 화면에서만 바둑알끼리 살짝 밀어 번호가 읽히게. 공 가진 선수는 그 자리 그대로(공과 떨어지지 않게).
+  // 엔진 좌표는 건드리지 않음. 밀린 양은 프레임마다 조금씩 따라가 떨리지 않게
+  const PX = new Float32Array(N), PY = new Float32Array(N), TX = new Float32Array(N), TY = new Float32Array(N), OX = new Float32Array(N), OY = new Float32Array(N);
+  const GAP = 4.1, MAXOFF = 2.4;
+  function spread(hold) {
+    TX.fill(0); TY.fill(0);
+    for (let it = 0; it < 2; it++) for (let i = 0; i < N; i++) for (let j = i + 1; j < N; j++) {
+      let dx = PX[i] + TX[i] - PX[j] - TX[j], dy = PY[i] + TY[i] - PY[j] - TY[j];
+      const d2 = dx * dx + dy * dy; if (d2 >= GAP * GAP) continue;
+      let d = Math.sqrt(d2); if (d < 1e-3) { dx = i < j ? 1 : -1; dy = 0.3; d = Math.hypot(dx, dy); }
+      const wi = i === hold ? 0 : 1, wj = j === hold ? 0 : 1; if (!wi && !wj) continue;
+      const push = (GAP - d) / (wi + wj), nx = dx / d, ny = dy / d;
+      TX[i] += nx * push * wi; TY[i] += ny * push * wi; TX[j] -= nx * push * wj; TY[j] -= ny * push * wj;
+    }
+    for (let k = 0; k < N; k++) {
+      const m = Math.hypot(TX[k], TY[k]); if (m > MAXOFF) { TX[k] *= MAXOFF / m; TY[k] *= MAXOFF / m; }
+      if (calm) { OX[k] = TX[k]; OY[k] = TY[k]; } else { OX[k] += (TX[k] - OX[k]) * 0.25; OY[k] += (TY[k] - OY[k]) * 0.25; }
+    }
+  }
   function render() {
+    for (let k = 0; k < N; k++) { PX[k] = SX(pos[4 + k * 2]); PY[k] = SY(pos[5 + k * 2]); }
+    spread(S.buf.length ? Math.round(S.buf[S.i][4 + N * 2] ?? -1) : -1);
     for (let k = 0; k < N; k++) {
       const el = dotEls[players[k].id];
-      if (el) put(el, `translate(${SX(pos[4 + k * 2]).toFixed(2)} ${SY(pos[5 + k * 2]).toFixed(2)})`);
+      if (el) put(el, `translate(${(PX[k] + OX[k]).toFixed(2)} ${(PY[k] + OY[k]).toFixed(2)})`);
     }
     const x = SX(pos[1]), y = SY(pos[2]), z = pos[3];
     put(ballEl, `translate(${x.toFixed(2)} ${(y - z).toFixed(2)}) scale(${(1 + z * 0.06).toFixed(3)})`);
@@ -17860,17 +17881,18 @@ function createPitch({ svg, players, dotEls, ballEl, shadowEl, trailEl = null, c
       const by = y - z, lastT = trail.length ? trail[trail.length - 1] : null;
       if (lastT && (S.clock < lastT[2] || Math.hypot(x - lastT[0], by - lastT[1]) > 6)) trail.length = 0;   // 이어지지 않는 장면(진영 교체·건너뛰기)
       if (!lastT || S.clock > lastT[2]) trail.push([x, by, S.clock]);
-      while (trail.length && trail[0][2] < S.clock - 0.28) trail.shift();
+      while (trail.length && trail[0][2] < S.clock - 0.36) trail.shift();
       let d = "", o = "0";
       if (trail.length > 2) {
         const a = trail[0], dt = S.clock - a[2], sp = dt > 0.05 ? Math.hypot(x - a[0], by - a[1]) / dt : 0;
-        if (sp > 13) { d = "M" + trail.map(q => `${q[0].toFixed(1)} ${q[1].toFixed(1)}`).join("L"); o = Math.min(0.5, 0.15 + (sp - 13) / 40).toFixed(2); }
+        if (sp > 13) { d = "M" + trail.map(q => `${q[0].toFixed(1)} ${q[1].toFixed(1)}`).join("L"); o = Math.min(0.7, 0.2 + (sp - 13) / 30).toFixed(2); }
       }
-      if (trailEl._d !== d) { trailEl._d = d; trailEl.setAttribute("d", d); }
-      if (trailEl._o !== o) { trailEl._o = o; trailEl.setAttribute("opacity", o); }
+      if (trailEl._d !== d) { trailEl._d = d; trailEl.setAttribute("d", d); if (glowEl) glowEl.setAttribute("d", d); }
+      if (trailEl._o !== o) { trailEl._o = o; trailEl.setAttribute("opacity", o); if (glowEl) glowEl.setAttribute("opacity", (o * 0.55).toFixed(2)); }
     }
   }
   let hasK = -1, nameK = -1, nameOff = 0; const trail = [];
+  const glowEl = svg.querySelector(".btrail-glow");   // 꼬리 둘레의 옅은 빛 (§103)
   // 시각 t의 모습 (앞뒤 기록 사이를 이어서)
   function sample(t) {
     const B = S.buf;
@@ -18021,9 +18043,9 @@ function pitchSvg(players, kit, us = null) {
     <g class="netfx"></g>
     <ellipse class="bshadow" rx="1.25" ry=".55" style="transform:translate(52.5px,34.7px)"/>
     ${players.map(p => `<g class="dot ${p.team} ${p.pos === "GK" ? "gk" : ""} ${p.me ? "me" : ""}" data-id="${p.id}" style="transform:translate(${p.x}px,${p.y}px)">
-      <circle r="2.3" class="pop"/><circle r="4" class="ring"/><circle r="2.3" class="body"/><text y="0.75" class="no">${p.number}</text><text y="-4.3" class="tag">나</text><text y="-3.3" class="nm"></text></g>`).join("")}
-    <path class="btrail" d=""/>
-    <g class="ball" style="transform:translate(52.5px,34px)"><circle r="1.2"/></g>
+      <circle r="2.3" class="sh" cx=".3" cy=".5"/><circle r="2.3" class="pop"/><circle r="4" class="ring"/><circle r="2.3" class="body"/><circle r="1.85" class="hl"/><text y="0.75" class="no">${p.number}</text><text y="-4.3" class="tag">나</text><text y="-3.3" class="nm"></text></g>`).join("")}
+    <path class="btrail-glow" d=""/><path class="btrail" d=""/>
+    <g class="ball" style="transform:translate(52.5px,34px)"><circle r="2.3" class="halo"/><circle r="1.32" class="bb"/><polygon class="patch" points="0,-.5 .48,-.15 .3,.4 -.3,.4 -.48,-.15"/></g>
   </svg>`;
 }
 
@@ -18205,12 +18227,26 @@ function showMatch(app, m, onDone) {
     feed.appendChild(li);
     feed.scrollTop = feed.scrollHeight;
   }
-  function goalFlash(k) {
-    flash.textContent = k === "goal-them" ? "실점" : "GOAL";
-    flash.className = `goal-flash ${k === "goal-them" ? "against" : ""}`;
+  // 골 배너: 중계 화면 아래쪽 띠 (골문 앞 장면을 가리지 않게) + 득점한 선수 바둑알에 빛 (§103)
+  function banner(word, cls, who = "") {
+    flash.innerHTML = `<div class="gf-band"><b class="gf-word">${esc(word)}</b>${who ? `<span class="gf-who">${who}</span>` : ""}</div>`;
+    flash.className = `goal-flash ${cls}`;
     flash.hidden = false;
+  }
+  function scorerOf(l) {
+    const G = m.goalsLog, i = l?.score ? l.score[0] + l.score[1] - 1 : -1;
+    if (G[i] && l.t?.includes(G[i].name)) return G[i];
+    for (let j = G.length - 1; j >= 0; j--) if (l?.t?.includes(G[j].name)) return G[j];
+    return G[i] || null;
+  }
+  function goalFlash(k, l = null) {
+    const g = scorerOf(l), team = k === "goal-them" ? "them" : "us";
+    const tok = g && players.find(x => x.name === g.name && x.team === team);
+    const who = g ? `${tok ? `<i class="gf-no">${tok.number}</i>` : ""}${esc(g.name)}<i class="gf-min">${l?.minute ?? g.minute}'</i>` : "";
+    banner(k === "goal-them" ? "실점" : "GOAL", k === "goal-them" ? "against" : k === "goal-me" ? "mine" : "", who);
     clearTimeout(flash._t);
-    flash._t = setTimeout(() => { flash.hidden = true; }, 1300);
+    flash._t = setTimeout(() => { flash.hidden = true; }, 1700);
+    if (tok && dotEls[tok.id]) { const el = dotEls[tok.id]; el.classList.remove("scorer"); void el.getBoundingClientRect(); el.classList.add("scorer"); clearTimeout(el._sc); el._sc = setTimeout(() => el.classList.remove("scorer"), 1800); }
     goalCam(k);
     const scr = root.querySelector(".match-screen");
     scr.classList.remove("shake"); void scr.offsetWidth; scr.classList.add(k === "goal-them" ? "shake-soft" : "shake");
@@ -18253,12 +18289,11 @@ function showMatch(app, m, onDone) {
     if (l.score) shown = l.score.slice();
     if (l.minute != null) shownMin = l.minute;
     if (l.half2 || (l.minute != null && l.minute > HALF_MIN)) setHalf(true);   // 후반 킥오프 문장부터 진영 교체
-    if (l.k?.startsWith("goal")) goalFlash(l.k);
+    if (l.k?.startsWith("goal")) goalFlash(l.k, l);
     if (l.soStart) { soOn = true; controls(); soCard(); }   // 승부차기는 건너뛸 수 없음 (결과만 보기 숨김)
     if (l.so) soBoard(l.so);
     if (l.soEnd) {
-      flash.textContent = l.soEnd === "us" ? "승리!" : "탈락";
-      flash.className = `goal-flash ${l.soEnd === "us" ? "" : "against"}`; flash.hidden = false;
+      banner(l.soEnd === "us" ? "승리!" : "탈락", l.soEnd === "us" ? "" : "against");
       clearTimeout(flash._t); flash._t = setTimeout(() => { flash.hidden = true; }, 1800);
       if (l.soEnd === "us") { sfx.play("goal"); buzz([60, 40, 120]); } else { sfx.play("concede"); buzz(40); }
     }

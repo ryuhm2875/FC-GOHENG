@@ -268,3 +268,52 @@ td.tn { white-space: nowrap; }
 .pitch .us .no { fill: var(--usText, #fff); }
 .pitch .us.gk .body { fill: var(--usGk, #F5C04A); stroke: #fff; }
 .pitch .us.gk .no { fill: var(--usGkText, var(--night)); }
+
+/* ── 경기장 다듬기 (§103): 바둑알 깊이, 공, 골 배너 ── */
+/* 바둑알: 아래 그림자 + 윗면 옅은 빛 (색은 팀 색 그대로) */
+.pitch .dot .sh { fill: rgba(4, 18, 10, .32) !important; stroke: none !important; }
+.pitch .dot .hl { fill: none !important; stroke: rgba(255, 255, 255, .28) !important; stroke-width: .22 !important; stroke-dasharray: 3.4 8.2; stroke-dashoffset: 4.6; pointer-events: none; }
+.pitch .dot.them:not(.gk) .hl { stroke: rgba(255, 255, 255, .45) !important; }
+/* 득점한 선수: 금빛 고리가 두 번 퍼짐 */
+.pitch .dot.scorer .ring { stroke: #FFC93C !important; stroke-width: .7; transform-box: fill-box; transform-origin: center; animation: scorerRing .9s ease-out 2; }
+.pitch .dot.them.scorer .ring { stroke: #FF6A5A !important; }
+@keyframes scorerRing { 0% { transform: scale(.6); opacity: 1; } 100% { transform: scale(1.7); opacity: 0; } }
+/* 공: 잔디 위에서도 보이게 옅은 후광 + 가운데 무늬 */
+.pitch .ball .halo { fill: rgba(255, 255, 255, .2) !important; stroke: none !important; filter: none !important; }
+.pitch .ball .bb { fill: #fff !important; stroke: rgba(10, 14, 30, .8) !important; stroke-width: .26 !important; }
+.pitch .ball .patch { fill: #1B1E26; }
+/* 공 꼬리: 가운데 선 + 둘레의 옅은 빛 */
+.pitch .btrail { stroke-width: .6; }
+.pitch .btrail-glow { fill: none; stroke: #FFE7B0; stroke-width: 1.9; stroke-linecap: round; stroke-linejoin: round; pointer-events: none; }
+
+/* 골 배너: 화면 전체를 덮던 글자 대신 아래쪽 띠 (골문 앞 장면이 보이게) */
+.pitch-wrap .goal-flash { display: flex; align-items: flex-end; justify-content: center; padding-bottom: 7%; font-size: 16px;
+  background: linear-gradient(0deg, rgba(6, 10, 28, .55), transparent 48%) !important; text-shadow: none !important; animation: gfFade .25s ease-out both !important; }
+.pitch-wrap .goal-flash[hidden] { display: none; }
+@keyframes gfFade { from { opacity: 0; } }
+.goal-flash .gf-band { position: relative; overflow: hidden; display: flex; align-items: baseline; gap: 12px; padding: 4px 38px 6px;
+  transform: skewX(-12deg); background: linear-gradient(90deg, transparent, rgba(242, 107, 29, .96) 16%, #FF8A3D 50%, rgba(242, 107, 29, .96) 84%, transparent);
+  animation: gfBand .5s cubic-bezier(.2, .9, .25, 1.15) both; }
+.goal-flash .gf-band > * { transform: skewX(12deg); }
+.goal-flash .gf-band::after { content: ""; position: absolute; inset: 0; transform: translateX(-120%);
+  background: linear-gradient(100deg, transparent 30%, rgba(255, 255, 255, .55) 50%, transparent 70%); animation: gfShine .9s .35s ease-out forwards; }
+.goal-flash .gf-word { font-family: var(--fc); font-style: italic; font-weight: 800; font-size: clamp(36px, 10vw, 70px); line-height: .95; letter-spacing: .02em; color: #fff;
+  text-shadow: 0 3px 0 rgba(120, 40, 0, .35); animation: gfWord .6s .05s cubic-bezier(.2, .9, .25, 1.2) both; }
+.goal-flash .gf-who { font-weight: 700; font-size: clamp(13px, 3.6vw, 18px); color: #fff; white-space: nowrap; display: flex; align-items: baseline; gap: 6px; animation: gfWho .45s .25s ease-out both; }
+.goal-flash .gf-no { font-family: var(--fc); font-style: italic; font-weight: 800; font-size: 1.35em; opacity: .9; }
+.goal-flash .gf-min { font-family: var(--fc); font-style: normal; font-weight: 700; opacity: .8; }
+/* 내 골: 금빛 띠 */
+.goal-flash.mine .gf-band { background: linear-gradient(90deg, transparent, rgba(245, 192, 74, .97) 16%, #FFD46B 50%, rgba(245, 192, 74, .97) 84%, transparent); }
+.goal-flash.mine .gf-word, .goal-flash.mine .gf-who { color: #2A1600; text-shadow: none; }
+/* 실점: 남색 띠 + 빨간 글자 */
+.goal-flash.against .gf-band { background: linear-gradient(90deg, transparent, rgba(16, 22, 52, .96) 16%, #1C2759 50%, rgba(16, 22, 52, .96) 84%, transparent); }
+.goal-flash.against .gf-word { color: var(--red); text-shadow: none; }
+.goal-flash.against .gf-band::after { display: none; }
+@keyframes gfBand { from { opacity: 0; transform: skewX(-12deg) translateX(-30%) scaleX(.6); } }
+@keyframes gfWord { from { opacity: 0; transform: skewX(12deg) translateX(-18px); letter-spacing: .2em; } }
+@keyframes gfWho { from { opacity: 0; transform: skewX(12deg) translateX(14px); } }
+@keyframes gfShine { to { transform: translateX(120%); } }
+@media (prefers-reduced-motion: reduce) {
+  .pitch .dot.scorer .ring, .goal-flash .gf-band, .goal-flash .gf-band::after, .goal-flash .gf-word, .goal-flash .gf-who, .pitch-wrap .goal-flash { animation: none !important; }
+  .goal-flash .gf-band::after { display: none; }
+}
