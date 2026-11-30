@@ -17,23 +17,35 @@ export function createPitch({ svg, players, dotEls, ballEl, shadowEl, trailEl = 
   const SX = x => (S.flipped ? 105 - x : x), SY = y => (S.flipped ? 68 - y : y);
   const put = (el, v) => { if (el._t !== v) { el._t = v; el.setAttribute("transform", v); } };
   const pos = new Float32Array(4 + N * 2);
-  // 겹침 풀기 (§103): 화면에서만 바둑알끼리 살짝 밀어 번호가 읽히게. 공 가진 선수는 그 자리 그대로(공과 떨어지지 않게).
-  // 엔진 좌표는 건드리지 않음. 밀린 양은 프레임마다 조금씩 따라가 떨리지 않게
-  const PX = new Float32Array(N), PY = new Float32Array(N), TX = new Float32Array(N), TY = new Float32Array(N), OX = new Float32Array(N), OY = new Float32Array(N);
-  const GAP = 4.1, MAXOFF = 2.4;
+  // 겹침 풀기 (§103, §104): 화면에서만 바둑알끼리 비켜 서게 해 번호가 읽히게. 엔진 좌표는 그대로.
+  // 휙휙 튀지 않게: ① 밀어내는 방향을 '지금 그려진 자리'로 정해 두 알이 스칠 때 방향이 뒤집히지 않음(서로 돌아 지나감)
+  // ② 시간 기준으로 조금씩 움직이고(밀기 0.15초, 돌아오기 0.8초), 비켜 서는 속도에 상한(초당 3.5), 그 속도도 0.1초에 걸쳐 붙고 멎음
+  // 공 가진 선수는 밀지 않고 제자리로 빨리 돌아옴(공과 떨어지지 않게)
+  const PX = new Float32Array(N), PY = new Float32Array(N), CX = new Float32Array(N), CY = new Float32Array(N), OX = new Float32Array(N), OY = new Float32Array(N), VX = new Float32Array(N), VY = new Float32Array(N);
+  const GAP = 4.0, MAXOFF = 2.2, VMAX = 3.5, T_PUSH = 0.15, T_HOME = 0.8, T_HOLD = 0.2, T_ACC = 0.1;
+  let lastSpread = 0;
   function spread(hold) {
-    TX.fill(0); TY.fill(0);
-    for (let it = 0; it < 2; it++) for (let i = 0; i < N; i++) for (let j = i + 1; j < N; j++) {
-      let dx = PX[i] + TX[i] - PX[j] - TX[j], dy = PY[i] + TY[i] - PY[j] - TY[j];
+    const now = performance.now(), dt = calm ? 1 : Math.min(0.1, Math.max(0, (now - lastSpread) / 1000)); lastSpread = now;
+    if (!dt) return;
+    CX.fill(0); CY.fill(0);
+    for (let i = 0; i < N; i++) for (let j = i + 1; j < N; j++) {
+      let dx = PX[i] + OX[i] - PX[j] - OX[j], dy = PY[i] + OY[i] - PY[j] - OY[j];
       const d2 = dx * dx + dy * dy; if (d2 >= GAP * GAP) continue;
-      let d = Math.sqrt(d2); if (d < 1e-3) { dx = i < j ? 1 : -1; dy = 0.3; d = Math.hypot(dx, dy); }
+      let d = Math.sqrt(d2); if (d < 1e-3) { dx = 1; dy = i < j ? 0.4 : -0.4; d = Math.hypot(dx, dy); }
       const wi = i === hold ? 0 : 1, wj = j === hold ? 0 : 1; if (!wi && !wj) continue;
-      const push = (GAP - d) / (wi + wj), nx = dx / d, ny = dy / d;
-      TX[i] += nx * push * wi; TY[i] += ny * push * wi; TX[j] -= nx * push * wj; TY[j] -= ny * push * wj;
+      const c = (GAP - d) / (wi + wj), nx = dx / d, ny = dy / d;
+      CX[i] += nx * c * wi; CY[i] += ny * c * wi; CX[j] -= nx * c * wj; CY[j] -= ny * c * wj;
     }
+    const kp = calm ? 1 : 1 - Math.exp(-dt / T_PUSH), step = calm ? 99 : VMAX * dt;
     for (let k = 0; k < N; k++) {
-      const m = Math.hypot(TX[k], TY[k]); if (m > MAXOFF) { TX[k] *= MAXOFF / m; TY[k] *= MAXOFF / m; }
-      if (calm) { OX[k] = TX[k]; OY[k] = TY[k]; } else { OX[k] += (TX[k] - OX[k]) * 0.25; OY[k] += (TY[k] - OY[k]) * 0.25; }
+      const kh = calm ? 1 : 1 - Math.exp(-dt / (k === hold ? T_HOLD : T_HOME));
+      let tx = OX[k] + CX[k] * kp - OX[k] * kh, ty = OY[k] + CY[k] * kp - OY[k] * kh;
+      const m = Math.hypot(tx, ty); if (m > MAXOFF) { tx *= MAXOFF / m; ty *= MAXOFF / m; }
+      let mx = tx - OX[k], my = ty - OY[k]; const ms = Math.hypot(mx, my); if (ms > step) { mx *= step / ms; my *= step / ms; }
+      if (calm) { OX[k] += mx; OY[k] += my; continue; }
+      const ka = 1 - Math.exp(-dt / T_ACC);                       // 비켜 서는 속도도 서서히 붙고 서서히 멎음
+      VX[k] += (mx / dt - VX[k]) * ka; VY[k] += (my / dt - VY[k]) * ka;
+      OX[k] += VX[k] * dt; OY[k] += VY[k] * dt;
     }
   }
   function render() {
