@@ -39,15 +39,15 @@ function noise({ t = 0, dur = 1, vol = 0.2, freq = 900, q = 0.8, type = "bandpas
   src.connect(f); f.connect(g); g.connect(master); src.start(now); src.stop(now + dur + 0.02);
 }
 
-// 심판 휘슬: 높은 음 + 빠른 떨림
-function whistle(t, dur) {
+// 심판 휘슬: 높은 음 + 빠른 떨림 (vol은 경기 중 짧은 휘슬을 조금 작게 할 때)
+function whistle(t, dur, vol = 0.13) {
   const c = ctx, now = c.currentTime + t;
   const o = c.createOscillator(), lfo = c.createOscillator(), lg = c.createGain(), g = c.createGain();
   o.type = "sine"; o.frequency.value = 2900;
   lfo.frequency.value = 34; lg.gain.value = 140; lfo.connect(lg); lg.connect(o.frequency);
   g.gain.setValueAtTime(0.0001, now);
-  g.gain.exponentialRampToValueAtTime(0.13, now + 0.02);
-  g.gain.setValueAtTime(0.13, now + dur - 0.05);
+  g.gain.exponentialRampToValueAtTime(vol, now + 0.02);
+  g.gain.setValueAtTime(vol, now + dur - 0.05);
   g.gain.exponentialRampToValueAtTime(0.0001, now + dur);
   o.connect(g); g.connect(master);
   o.start(now); lfo.start(now); o.stop(now + dur + 0.02); lfo.stop(now + dur + 0.02);
@@ -70,6 +70,42 @@ const SOUNDS = {
     [523, 659, 784].forEach((f, i) => tone(f, { t: 0.05 + i * 0.09, dur: 0.5, vol: 0.07, type: "triangle" }));
   },
   concede: () => { noise({ dur: 1.1, vol: 0.12, freq: 380, q: 0.7, attack: 0.1, sweep: -200 }); tone(220, { t: 0.1, dur: 0.5, vol: 0.06, slide: -80 }); },
+
+  // ── 경기 중 효과음 (HANDOFF §104): 중계 줄이 말하는 장면에만 짧게 얹음 ──
+  // 공을 강하게 찰 때 (슈팅·프리킥·PK): 발등에 맞는 둔탁한 소리 + 살짝 갈라지는 잡음
+  kick: () => {
+    noise({ dur: 0.08, vol: 0.18, freq: 300, q: 0.8, type: "lowpass", attack: 0.003, sweep: -200 });
+    tone(190, { dur: 0.1, vol: 0.15, type: "triangle", slide: -80 });
+    tone(330, { dur: 0.05, vol: 0.07, type: "triangle", slide: -140 });   // 휴대폰 스피커에서 낮은 소리가 빠져도 타격감이 남게
+    tone(820, { dur: 0.025, vol: 0.05, type: "square", slide: -420 });
+  },
+  // 골대·크로스바: 두 금속음이 살짝 어긋나 울리고, 맞은 순간의 둔탁함
+  post: () => {
+    tone(1180, { dur: 0.55, vol: 0.1, type: "triangle", slide: -90, attack: 0.002 });
+    tone(1760, { t: 0.006, dur: 0.32, vol: 0.055, type: "sine", slide: -60, attack: 0.002 });
+    tone(150, { dur: 0.09, vol: 0.11, type: "triangle", slide: -50 });
+    noise({ dur: 0.05, vol: 0.1, freq: 2600, q: 1.4 });
+  },
+  // 골키퍼 선방: 둔탁하게 막힌 뒤 공이 튀어 나가는 탄성
+  save: () => {
+    tone(210, { dur: 0.1, vol: 0.13, type: "triangle", slide: -80 });
+    noise({ dur: 0.07, vol: 0.13, freq: 320, q: 1.1, attack: 0.003 });
+    tone(540, { t: 0.05, dur: 0.17, vol: 0.06, type: "sine", slide: 240 });
+  },
+  // 아쉬운 순간: 관중 탄식 (낮게 깔렸다가 사그라드는 잡음)
+  sigh: () => {
+    noise({ dur: 0.9, vol: 0.09, freq: 640, q: 0.7, type: "lowpass", attack: 0.14, sweep: -430 });
+    tone(196, { t: 0.04, dur: 0.65, vol: 0.045, type: "sine", slide: -50, attack: 0.06 });
+  },
+  // 파울·경고: 짧은 단타 휘슬
+  foul: () => whistle(0, 0.13, 0.11),
+  // 승부차기·PK 직전: 심장 박동 두 번 (쿵-쿵) — 휴대폰 스피커에서도 들리게 96/88Hz
+  pkReady: () => {
+    tone(96, { dur: 0.18, vol: 0.18, type: "sine", slide: -16, attack: 0.01 });
+    tone(150, { dur: 0.1, vol: 0.07, type: "triangle", slide: -20, attack: 0.006 });
+    tone(88, { t: 0.29, dur: 0.22, vol: 0.11, type: "sine", slide: -12, attack: 0.01 });
+    noise({ dur: 0.07, vol: 0.05, freq: 110, q: 0.8, type: "lowpass" });
+  },
 };
 
 export const sfx = {

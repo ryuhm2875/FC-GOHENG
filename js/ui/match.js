@@ -80,6 +80,50 @@ const LINE_CLASS = { info: "", us: "us", them: "them", "goal-us": "goal", "goal-
   me: "me", "me-auto": "me auto", "me-good": "me good", "me-bad": "me bad", whistle: "whistle", coach: "coach", stat: "stat", card: "card" };
 const ICON = { "goal-us": "⚽ ", "goal-me": "⚽ ", "goal-them": "", card: "🟨 ", whistle: "", stat: "📊 " };
 
+// ── 경기 효과음 (HANDOFF §104) ──
+// 중계 한 줄이 화면에 나올 때, 그 줄이 말하는 장면에 맞는 합성음을 sfx.js로 얹음.
+// 골은 지금처럼 goalFlash의 goal/concede를 그대로 쓰고, 여기서는 슈팅·골대·선방·탄식·파울·PK만 다룸.
+// sfx.on이 꺼져 있으면 cue()가 아무 일도 하지 않고, 소리가 나다 말아도 게임은 그대로 진행됨.
+const CUE_GAP = 240, CUE_SAME = 900;                  // 다른 소리 사이 최소 간격(ms) / 같은 소리가 되풀이되는 간격
+const CUE_KINDS = new Set(["us", "them", "me", "me-good", "me-bad", "me-auto"]);   // 해설·내 장면 결과 줄만 (통계·휘슬·감독 줄은 뺌)
+const RE_POST = /골대를 (맞|때)|골포스트|골대 안쪽|크로스바를 (맞|때)/;
+const RE_SAVE = /선방|막아 ?내|쳐 ?내|잡아 ?내|손끝|손에 걸렸|품으로|골키퍼 정면|정면\./;
+const RE_WIDE = /골대를 (살짝 )?벗어|골대 옆|골대 위로|크로스바(를| 위로) (넘|날아)|옆 그물|관중석/;
+const RE_SHOT = /슈팅!|때린다|때렸|감아 ?찬|감아 ?차|찬다!|헤더!|머리를 (갖다 댄다|돌린)|머리로 받|발리|중거리|칩슛|페널티킥|논스톱/;
+const RE_PK = /페널티 ?(킥|지점)|키커로 나선다/;
+const RE_WHISTLE = /휘슬[.!]|휘슬(을|이) (분다|울린다)/;
+let cueAt = -1e9; const cueSeen = {};
+function cue(name, delay = 0) {
+  if (!sfx.on) return;
+  const at = performance.now() + delay * 1000;
+  if (at - cueAt < CUE_GAP) return;                    // 줄이 몰려도 소리가 겹치지 않게
+  if (at - (cueSeen[name] ?? -1e9) < CUE_SAME) return; // 같은 소리가 잇달아 나지 않게
+  cueAt = at; cueSeen[name] = at;
+  // 오디오 컨텍스트가 없거나 막혀도 중계가 멈추지 않게 (소리만 빠짐)
+  const fire = () => { try { sfx.play(name); } catch { /* 소리가 안 나도 경기는 계속 */ } };
+  if (delay) setTimeout(fire, delay * 1000); else fire();
+}
+// 한 줄 → 소리 하나 (여러 규칙에 걸리면 먼저 걸린 것만)
+function cueLine(l) {
+  if (!l?.t) return;
+  if (l.k === "card") return cue("foul");             // 파울·경고
+  if (!CUE_KINDS.has(l.k)) return;                     // 골·통계·휘슬·감독 줄은 이미 소리가 있거나 소리가 필요 없음
+  const t = l.t;
+  if (l.so) {                                          // 승부차기 한 킥: 차는 소리 + 결과
+    if (RE_POST.test(t)) return cue("post");
+    if (RE_SAVE.test(t) || /막혔/.test(t)) return cue("save");
+    if (/들어갔다|골망/.test(t)) return cue("kick");
+    if (RE_WIDE.test(t)) { cue("kick"); return cue("sigh", 0.3); }
+    return;
+  }
+  if (RE_PK.test(t)) return cue("pkReady");            // 페널티킥 직전: 심장 박동
+  if (RE_POST.test(t)) return cue("post");             // 골대·크로스바를 맞힘
+  if (RE_SAVE.test(t)) return cue("save");             // 골키퍼 선방·막힘
+  if (RE_WIDE.test(t)) return cue("sigh");             // 빗나간 슈팅·아쉬운 장면
+  if (!/울리지 않|불지 않/.test(t) && RE_WHISTLE.test(t)) return cue("foul");   // 불린 휘슬만 (안 불린 휘슬은 뺌)
+  if (RE_SHOT.test(t)) return cue("kick");             // 강하게 차는 순간
+}
+
 export function showMatch(app, m, onDone) {
   const state = app.state;
   const p = state.player;
@@ -312,13 +356,14 @@ export function showMatch(app, m, onDone) {
     }
     if (l.injuredOff) { const tok = players.find(x => x.me); if (tok) swapToken(tok, l.injuredOff, false); }
     addLine(l);
+    cueLine(l);
     if (l.k === "me-good" || l.k === "me-bad") mePop(l.k === "me-good");
     if (l.score) shown = l.score.slice();
     if (l.flow != null) shownFlow = l.flow;
     if (l.minute != null) shownMin = l.minute;
     if (l.half2 || (l.minute != null && l.minute > HALF_MIN)) setHalf(true);   // 후반 킥오프 문장부터 진영 교체
     if (l.k?.startsWith("goal")) goalFlash(l.k, l);
-    if (l.soStart) { soOn = true; controls(); soCard(); }   // 승부차기는 건너뛸 수 없음 (결과만 보기 숨김)
+    if (l.soStart) { soOn = true; controls(); soCard(); cue("pkReady"); }   // 승부차기는 건너뛸 수 없음 (결과만 보기 숨김)
     if (l.so) soBoard(l.so);
     if (l.soEnd) {
       banner(l.soEnd === "us" ? "승리!" : "탈락", l.soEnd === "us" ? "" : "against");
@@ -421,6 +466,7 @@ export function showMatch(app, m, onDone) {
   function showMoment() {
     const pd = m.pending;
     shownMin = m.minute; updateBoard();
+    if (pd.sit?.id === "penalty" || pd.ctx?.cat === "set:pk") cue("pkReady");   // 내가 차는 페널티킥: 심장 박동 (§104)
     nameTags(pd.text, 6000);
     ctl.innerHTML = `<div class="moment" role="group" aria-label="선택">
       <p class="mo-text"><span class="num">${pd.so ? "PK" : `${m.minute}'`}</span> ${esc(pd.text)}</p>${glossOf(pd)}
