@@ -17,10 +17,31 @@ export function createPitch({ svg, players, dotEls, ballEl, shadowEl, trailEl = 
   const SX = x => (S.flipped ? 105 - x : x), SY = y => (S.flipped ? 68 - y : y);
   const put = (el, v) => { if (el._t !== v) { el._t = v; el.setAttribute("transform", v); } };
   const pos = new Float32Array(4 + N * 2);
+  // 겹침 풀기 (§103): 화면에서만 바둑알끼리 살짝 밀어 번호가 읽히게. 공 가진 선수는 그 자리 그대로(공과 떨어지지 않게).
+  // 엔진 좌표는 건드리지 않음. 밀린 양은 프레임마다 조금씩 따라가 떨리지 않게
+  const PX = new Float32Array(N), PY = new Float32Array(N), TX = new Float32Array(N), TY = new Float32Array(N), OX = new Float32Array(N), OY = new Float32Array(N);
+  const GAP = 4.1, MAXOFF = 2.4;
+  function spread(hold) {
+    TX.fill(0); TY.fill(0);
+    for (let it = 0; it < 2; it++) for (let i = 0; i < N; i++) for (let j = i + 1; j < N; j++) {
+      let dx = PX[i] + TX[i] - PX[j] - TX[j], dy = PY[i] + TY[i] - PY[j] - TY[j];
+      const d2 = dx * dx + dy * dy; if (d2 >= GAP * GAP) continue;
+      let d = Math.sqrt(d2); if (d < 1e-3) { dx = i < j ? 1 : -1; dy = 0.3; d = Math.hypot(dx, dy); }
+      const wi = i === hold ? 0 : 1, wj = j === hold ? 0 : 1; if (!wi && !wj) continue;
+      const push = (GAP - d) / (wi + wj), nx = dx / d, ny = dy / d;
+      TX[i] += nx * push * wi; TY[i] += ny * push * wi; TX[j] -= nx * push * wj; TY[j] -= ny * push * wj;
+    }
+    for (let k = 0; k < N; k++) {
+      const m = Math.hypot(TX[k], TY[k]); if (m > MAXOFF) { TX[k] *= MAXOFF / m; TY[k] *= MAXOFF / m; }
+      if (calm) { OX[k] = TX[k]; OY[k] = TY[k]; } else { OX[k] += (TX[k] - OX[k]) * 0.25; OY[k] += (TY[k] - OY[k]) * 0.25; }
+    }
+  }
   function render() {
+    for (let k = 0; k < N; k++) { PX[k] = SX(pos[4 + k * 2]); PY[k] = SY(pos[5 + k * 2]); }
+    spread(S.buf.length ? Math.round(S.buf[S.i][4 + N * 2] ?? -1) : -1);
     for (let k = 0; k < N; k++) {
       const el = dotEls[players[k].id];
-      if (el) put(el, `translate(${SX(pos[4 + k * 2]).toFixed(2)} ${SY(pos[5 + k * 2]).toFixed(2)})`);
+      if (el) put(el, `translate(${(PX[k] + OX[k]).toFixed(2)} ${(PY[k] + OY[k]).toFixed(2)})`);
     }
     const x = SX(pos[1]), y = SY(pos[2]), z = pos[3];
     put(ballEl, `translate(${x.toFixed(2)} ${(y - z).toFixed(2)}) scale(${(1 + z * 0.06).toFixed(3)})`);
@@ -44,17 +65,18 @@ export function createPitch({ svg, players, dotEls, ballEl, shadowEl, trailEl = 
       const by = y - z, lastT = trail.length ? trail[trail.length - 1] : null;
       if (lastT && (S.clock < lastT[2] || Math.hypot(x - lastT[0], by - lastT[1]) > 6)) trail.length = 0;   // 이어지지 않는 장면(진영 교체·건너뛰기)
       if (!lastT || S.clock > lastT[2]) trail.push([x, by, S.clock]);
-      while (trail.length && trail[0][2] < S.clock - 0.28) trail.shift();
+      while (trail.length && trail[0][2] < S.clock - 0.36) trail.shift();
       let d = "", o = "0";
       if (trail.length > 2) {
         const a = trail[0], dt = S.clock - a[2], sp = dt > 0.05 ? Math.hypot(x - a[0], by - a[1]) / dt : 0;
-        if (sp > 13) { d = "M" + trail.map(q => `${q[0].toFixed(1)} ${q[1].toFixed(1)}`).join("L"); o = Math.min(0.5, 0.15 + (sp - 13) / 40).toFixed(2); }
+        if (sp > 13) { d = "M" + trail.map(q => `${q[0].toFixed(1)} ${q[1].toFixed(1)}`).join("L"); o = Math.min(0.7, 0.2 + (sp - 13) / 30).toFixed(2); }
       }
-      if (trailEl._d !== d) { trailEl._d = d; trailEl.setAttribute("d", d); }
-      if (trailEl._o !== o) { trailEl._o = o; trailEl.setAttribute("opacity", o); }
+      if (trailEl._d !== d) { trailEl._d = d; trailEl.setAttribute("d", d); if (glowEl) glowEl.setAttribute("d", d); }
+      if (trailEl._o !== o) { trailEl._o = o; trailEl.setAttribute("opacity", o); if (glowEl) glowEl.setAttribute("opacity", (o * 0.55).toFixed(2)); }
     }
   }
   let hasK = -1, nameK = -1, nameOff = 0; const trail = [];
+  const glowEl = svg.querySelector(".btrail-glow");   // 꼬리 둘레의 옅은 빛 (§103)
   // 시각 t의 모습 (앞뒤 기록 사이를 이어서)
   function sample(t) {
     const B = S.buf;
