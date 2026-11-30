@@ -1390,6 +1390,9 @@ function startMoment(state, m, sit, ctx, lines, ts) {
     moves.push([holder, Math.max(holder.x, hx), 34 + sg * hy, 7.4, "carry"]);
     moves.push([M, Math.max(M.x, mx), 34 + sg * my, 8.4]);
   }
+  if (sc.toFlag && S.holder === M && (M.x < 96 || Math.abs(M.y - 34) < 27)) {   // 코너 플래그로 끌기: 내가 코너 플래그 앞까지 몰고 감 (공이 가운데에 있는데 "코너 플래그 쪽으로 왔다"고 나오던 것)
+    moves.push([M, Math.max(M.x, 97.5), 34 + (M.y < 34 ? -1 : 1) * 29, 6.4, "carry"]);
+  }
   if (sc.selfByline && S.holder === M && selfBylineOk(S, M) && M.x < 96) {   // 각 없는 슈팅: 내가 엔드라인 앞까지 몰고 감
     moves.push([M, 98.5, 34 + (M.y < 34 ? -1 : 1) * clamp(Math.abs(M.y - 34), 17.5, 20), 7.4, "carry"]);
   }
@@ -1538,7 +1541,10 @@ function finishStaging(state, m) {
   const ck = choiceMood(m);
   const choices = list.map(c => { const p = prob(state, m, c); return { label: lab(c.by?.[ck]?.[0] || c.label), p, signature: !!c.signature,
     level: p >= 0.65 ? "높음" : p >= 0.4 ? "보통" : "낮음", timing: timingOf(c), follow: !!(m.talk?.tag && choiceTag(c) === m.talk.tag) }; });
-  const texts = noWing ? sit.text.filter(t => !/\{wing/.test(t)) : sit.text;
+  const evIn = sec => S.ev.filter(e => e.t >= S.t - sec);
+  const cornerOk = t => !/코너킥 뒤/.test(t) || ((evIn(15).some(e => (e.type === "out" || e.type === "restart") && e.kind === "corner") || ctx.cat.includes("corner"))
+    && evIn(8).some(e => ["clear", "header"].includes(e.type) || (e.type === "shotEnd" && e.result === "block")));   // "코너킥 뒤 걷혀 나온 공"은 실제로 코너킥 뒤 걷어 냈을 때만
+  const texts = sit.text.filter(t => (!noWing || !/\{wing/.test(t)) && cornerOk(t));
   m.pending = { sit, list, ck, vars: sv, text: fill(pickFresh("s:" + sit.id, texts.length ? texts : sit.text), sv), choices, ball: [S.ball.x, S.ball.y], ctx };
 }
 
@@ -1641,7 +1647,7 @@ export function next(state, m) {
     // 경기 막판 앞서고 내가 공을 잡았을 때: 코너 플래그 쪽으로 몰고 가 시간을 끄는 장면 (한 경기 한 번, §93)
     if (m.myPos !== "DF" && m.onPitch && !m.injured && !m.subbedOff && !m.used.fwCorner && m.minute >= 58 && m.score[0] > m.score[1] && S.phase === "play" && !S.ball.fl && !S.script.length && !S.scur && !S.stage && playT(S) < (m.half === 1 ? HALF_T : 2 * HALF_T) - 7) {
       const M = meOf(S), sit = SITUATIONS.find(x => x.id === "fw_corner_flag");
-      if (M && S.holder === M && sit && canSit(state, m, sit) && sceneDist(m, sit) <= 12) {
+      if (M && S.holder === M && sit && canSit(state, m, sit) && sceneDist(m, sit) <= 11) {
         m.used.fwCorner = true;
         if (chance(0.5)) { m.momentQ.unshift(m.minute); m.want = null; startMoment(state, m, sit, { cat: "recv", poss: "us", holder: M }, lines, S.t); continue; }
       }
