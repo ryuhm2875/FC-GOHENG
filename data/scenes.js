@@ -31,6 +31,7 @@
 // callIn: 동료가 나를 보고 길게 차 주는 장면. behind(수비 뒤로, 골키퍼가 나옴)·switch(반대편에서 긴 대각선). 모양이 맞으면 연출에서 실제로 차 주고, 받은 뒤 장면 문장
 // callIn "cross" + crossTo [x, 가운데에서 y(+니어·−먼 쪽), 띄우는지, 동료 최소 x]: 측면 깊은 곳 동료가 박스 안의 나에게 실제로 크로스
 // callIn "wing": 측면에 벌려 선 나에게 가까운 동료가 땅볼로. "oppLong": 상대가 자기 진영에서 나와 상대 공격수 사이로 길게. restMate: 박스 앞 동료 뒤를 받치는 자리(조금 멀어도)
+// toFlag: 내가 공을 가졌으면 연출에서 상대 코너 플래그 앞까지 몰고 감 ("코너 플래그 쪽으로 왔다", fw_corner_flag)
 // selfByline: 내가 측면 깊은 곳에서 공을 잡으면 연출에서 엔드라인 앞까지 몰고 감. wingMate: 측면에서 몰고 들어오는 동료가 조금 멀어도 장면 상황
 // bylineRun: 장면 연출에서 동료가 박스 모서리 안쪽 골라인 앞까지 몰고 들어가고, 나는 박스 바깥 페널티 지점 쪽으로 뛰어듦 (컷백)
 export const SCENES = {
@@ -55,7 +56,7 @@ export const SCENES = {
   fw_near_post: { lure: ["wing", "wingdribble"], callIn: "cross", crossTo: [98, 4, false, 84], patience: 4, from: "lowcross", src: [3, 26], runs: [["oppdf", 1, -3, 8]], press: 0, pack: true },
   fw_far_post: { lure: ["wing", "wingdribble"], callIn: "cross", crossTo: [96.5, -5.5, true, 68], patience: 4, from: "cross", src: [2, -38], press: 1, pressGap: 1.4, pack: true },
   fw_tight_angle: { selfByline: true, tight: 9, at: [[84, 99], [22, 46]], from: "carry", src: [-12, 3], v: 6.6, press: 1, pressGap: 1.4, gkNear: true, patience: 4 },
-  fw_corner_flag: { patience: 8, from: "carry", src: [-14, -3], v: 6.4, press: 1, pressGap: 1.2 },
+  fw_corner_flag: { toFlag: true, patience: 8, from: "carry", src: [-14, -3], v: 6.4, press: 1, pressGap: 1.2 },
   fw_chase: { at: [[62, 70], [24, 44]], from: "loose", src: [-42, 0], pre: [["me", -9, 1.5], ["opp", -8.5, -1.5]], runs: [["opp", -0.5, -1.2, 8.2]], press: 0 },
   fw_keeper_1v1: { line: -7, from: "carry", src: [-15, 0], v: 8, gk: [7, 0], runs: [["oppdf", -6, 2, 8.4]], press: 0 },
   fw_drop_deep: { at: [[50, 58], [26, 42]], from: "pass", giver: "df", src: [-20, -5], press: 1, pressGap: 1.2 },
@@ -115,7 +116,7 @@ export const SCENES = {
   df_build: { at: [[10, 16], [18, 50]], from: "gk", press: 1, pressGap: 4, block: { them: "high" } },
   df_through: { at: [[34, 42], [24, 44]], from: "oppPass", src: [14, -6], runs: [["oppfw", -16, 2, 8.6]], mePress: false },
   df_corner: { at: [[94, 99], [28, 40]], from: "corner", pack: true },
-  df_longshot: { at: [[70, 92], [18, 50]], from: "loose", src: [10, -3], pack: true, press: 1, pressGap: 4, patience: 3 },
+  df_longshot: { at: [[72, 86], [20, 48]], from: "loose", src: [10, -3], pack: true, press: 1, pressGap: 4, patience: 3 },
   att_corner_head: { at: [[94, 99], [29, 39]], from: "corner", pack: true },
   skill_wing: { callIn: "wing", patience: 5, side: 16, at: [[70, 86], [4, 12]], from: "pass", giver: "fb", src: [-14, 0], press: 1, pressGap: 3.4 },
   df_slide_counter: { counter: true, at: [[36, 56], [16, 52]], from: "oppCarry", src: [16, 0], v: 7.8, meGap: 3.6, patience: 3 },

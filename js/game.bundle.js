@@ -2205,7 +2205,7 @@ const SITUATIONS = [
   // ── 중거리, 코너킥 헤더, 화려한 개인기 ─────────
   // requires: 이 능력치를 넘어야 나오는 장면·선택지 (★ 특기로 표시)
   { id: "df_longshot", intro: false, pos: ["DF", "MF"], zone: "att", weight: 5,
-    text: ["코너킥 뒤 걷혀 나온 공이 페널티 박스 밖, 내 앞으로 굴러온다.", "상대가 걷어 낸 공이 아크 서클 밖에 떨어졌다. 수비 한 명이 뒤늦게 달려온다."],
+    text: ["코너킥 뒤 걷혀 나온 공이 페널티 박스 밖, 내 앞으로 굴러온다.", "공이 아크 서클 밖으로 흘러나왔다. 수비 한 명이 뒤늦게 달려온다."],
     choices: [
       { label: "그대로 중거리 슈팅", stats: { "tech.shoot": 0.8, "mental.confidence": 0.2 }, diff: 10, win: "longShot", lose: "miss",
         winText: ["발등에 제대로 얹었다! 공이 낮게 깔려 날아간다!", "공이 떨어지는 순간 그대로 때렸다!"], loseText: ["너무 힘이 들어갔다. 관중석으로 날아간다.", "발에 빗맞았다. 공이 힘없이 굴러간다."] },
@@ -2510,7 +2510,7 @@ const SITUATIONS = [
       { label: "니어포스트 천장으로 꽂는다", requires: { "tech.shoot": 70, "mental.focus": 62 }, stats: { "tech.shoot": 0.7, "mental.focus": 0.3 }, diff: 8, win: "shot", lose: "miss",
         winText: ["골키퍼 머리 위, 니어포스트 천장을 노렸다!"], loseText: ["공이 크로스바 위로 넘어간다."] },
     ] },
-  { id: "fw_corner_flag", intro: false, pos: ["FW", "MF"], zone: "att", weight: 9, late: true, spot: [[78, 101], [3, 30]],
+  { id: "fw_corner_flag", intro: false, pos: ["FW", "MF"], zone: "att", weight: 9, late: true, spot: [[78, 101], [3, 26]],
     text: ["경기 막판, 공을 몰고 상대 코너 플래그 쪽으로 왔다.", "시간이 얼마 안 남았다. 벤치에서 '끌어!' 하는 소리가 들린다."],
     choices: [
       { label: "코너 플래그 앞에서 공을 지킨다", stats: { "phys.strength": 0.6, "mental.focus": 0.4 }, diff: -4, win: "keep", lose: "turnover", physical: true,
@@ -5708,6 +5708,7 @@ __m["data/scenes.js"] = (function () {
 // callIn: 동료가 나를 보고 길게 차 주는 장면. behind(수비 뒤로, 골키퍼가 나옴)·switch(반대편에서 긴 대각선). 모양이 맞으면 연출에서 실제로 차 주고, 받은 뒤 장면 문장
 // callIn "cross" + crossTo [x, 가운데에서 y(+니어·−먼 쪽), 띄우는지, 동료 최소 x]: 측면 깊은 곳 동료가 박스 안의 나에게 실제로 크로스
 // callIn "wing": 측면에 벌려 선 나에게 가까운 동료가 땅볼로. "oppLong": 상대가 자기 진영에서 나와 상대 공격수 사이로 길게. restMate: 박스 앞 동료 뒤를 받치는 자리(조금 멀어도)
+// toFlag: 내가 공을 가졌으면 연출에서 상대 코너 플래그 앞까지 몰고 감 ("코너 플래그 쪽으로 왔다", fw_corner_flag)
 // selfByline: 내가 측면 깊은 곳에서 공을 잡으면 연출에서 엔드라인 앞까지 몰고 감. wingMate: 측면에서 몰고 들어오는 동료가 조금 멀어도 장면 상황
 // bylineRun: 장면 연출에서 동료가 박스 모서리 안쪽 골라인 앞까지 몰고 들어가고, 나는 박스 바깥 페널티 지점 쪽으로 뛰어듦 (컷백)
 const SCENES = {
@@ -5732,7 +5733,7 @@ const SCENES = {
   fw_near_post: { lure: ["wing", "wingdribble"], callIn: "cross", crossTo: [98, 4, false, 84], patience: 4, from: "lowcross", src: [3, 26], runs: [["oppdf", 1, -3, 8]], press: 0, pack: true },
   fw_far_post: { lure: ["wing", "wingdribble"], callIn: "cross", crossTo: [96.5, -5.5, true, 68], patience: 4, from: "cross", src: [2, -38], press: 1, pressGap: 1.4, pack: true },
   fw_tight_angle: { selfByline: true, tight: 9, at: [[84, 99], [22, 46]], from: "carry", src: [-12, 3], v: 6.6, press: 1, pressGap: 1.4, gkNear: true, patience: 4 },
-  fw_corner_flag: { patience: 8, from: "carry", src: [-14, -3], v: 6.4, press: 1, pressGap: 1.2 },
+  fw_corner_flag: { toFlag: true, patience: 8, from: "carry", src: [-14, -3], v: 6.4, press: 1, pressGap: 1.2 },
   fw_chase: { at: [[62, 70], [24, 44]], from: "loose", src: [-42, 0], pre: [["me", -9, 1.5], ["opp", -8.5, -1.5]], runs: [["opp", -0.5, -1.2, 8.2]], press: 0 },
   fw_keeper_1v1: { line: -7, from: "carry", src: [-15, 0], v: 8, gk: [7, 0], runs: [["oppdf", -6, 2, 8.4]], press: 0 },
   fw_drop_deep: { at: [[50, 58], [26, 42]], from: "pass", giver: "df", src: [-20, -5], press: 1, pressGap: 1.2 },
@@ -5792,7 +5793,7 @@ const SCENES = {
   df_build: { at: [[10, 16], [18, 50]], from: "gk", press: 1, pressGap: 4, block: { them: "high" } },
   df_through: { at: [[34, 42], [24, 44]], from: "oppPass", src: [14, -6], runs: [["oppfw", -16, 2, 8.6]], mePress: false },
   df_corner: { at: [[94, 99], [28, 40]], from: "corner", pack: true },
-  df_longshot: { at: [[70, 92], [18, 50]], from: "loose", src: [10, -3], pack: true, press: 1, pressGap: 4, patience: 3 },
+  df_longshot: { at: [[72, 86], [20, 48]], from: "loose", src: [10, -3], pack: true, press: 1, pressGap: 4, patience: 3 },
   att_corner_head: { at: [[94, 99], [29, 39]], from: "corner", pack: true },
   skill_wing: { callIn: "wing", patience: 5, side: 16, at: [[70, 86], [4, 12]], from: "pass", giver: "fb", src: [-14, 0], press: 1, pressGap: 3.4 },
   df_slide_counter: { counter: true, at: [[36, 56], [16, 52]], from: "oppCarry", src: [16, 0], v: 7.8, meGap: 3.6, patience: 3 },
@@ -9264,6 +9265,9 @@ function startMoment(state, m, sit, ctx, lines, ts) {
     moves.push([holder, Math.max(holder.x, hx), 34 + sg * hy, 7.4, "carry"]);
     moves.push([M, Math.max(M.x, mx), 34 + sg * my, 8.4]);
   }
+  if (sc.toFlag && S.holder === M && (M.x < 96 || Math.abs(M.y - 34) < 27)) {   // 코너 플래그로 끌기: 내가 코너 플래그 앞까지 몰고 감 (공이 가운데에 있는데 "코너 플래그 쪽으로 왔다"고 나오던 것)
+    moves.push([M, Math.max(M.x, 97.5), 34 + (M.y < 34 ? -1 : 1) * 29, 6.4, "carry"]);
+  }
   if (sc.selfByline && S.holder === M && selfBylineOk(S, M) && M.x < 96) {   // 각 없는 슈팅: 내가 엔드라인 앞까지 몰고 감
     moves.push([M, 98.5, 34 + (M.y < 34 ? -1 : 1) * clamp(Math.abs(M.y - 34), 17.5, 20), 7.4, "carry"]);
   }
@@ -9412,7 +9416,10 @@ function finishStaging(state, m) {
   const ck = choiceMood(m);
   const choices = list.map(c => { const p = prob(state, m, c); return { label: lab(c.by?.[ck]?.[0] || c.label), p, signature: !!c.signature,
     level: p >= 0.65 ? "높음" : p >= 0.4 ? "보통" : "낮음", timing: timingOf(c), follow: !!(m.talk?.tag && choiceTag(c) === m.talk.tag) }; });
-  const texts = noWing ? sit.text.filter(t => !/\{wing/.test(t)) : sit.text;
+  const evIn = sec => S.ev.filter(e => e.t >= S.t - sec);
+  const cornerOk = t => !/코너킥 뒤/.test(t) || ((evIn(15).some(e => (e.type === "out" || e.type === "restart") && e.kind === "corner") || ctx.cat.includes("corner"))
+    && evIn(8).some(e => ["clear", "header"].includes(e.type) || (e.type === "shotEnd" && e.result === "block")));   // "코너킥 뒤 걷혀 나온 공"은 실제로 코너킥 뒤 걷어 냈을 때만
+  const texts = sit.text.filter(t => (!noWing || !/\{wing/.test(t)) && cornerOk(t));
   m.pending = { sit, list, ck, vars: sv, text: fill(pickFresh("s:" + sit.id, texts.length ? texts : sit.text), sv), choices, ball: [S.ball.x, S.ball.y], ctx };
 }
 
@@ -9515,7 +9522,7 @@ function next(state, m) {
     // 경기 막판 앞서고 내가 공을 잡았을 때: 코너 플래그 쪽으로 몰고 가 시간을 끄는 장면 (한 경기 한 번, §93)
     if (m.myPos !== "DF" && m.onPitch && !m.injured && !m.subbedOff && !m.used.fwCorner && m.minute >= 58 && m.score[0] > m.score[1] && S.phase === "play" && !S.ball.fl && !S.script.length && !S.scur && !S.stage && playT(S) < (m.half === 1 ? HALF_T : 2 * HALF_T) - 7) {
       const M = meOf(S), sit = SITUATIONS.find(x => x.id === "fw_corner_flag");
-      if (M && S.holder === M && sit && canSit(state, m, sit) && sceneDist(m, sit) <= 12) {
+      if (M && S.holder === M && sit && canSit(state, m, sit) && sceneDist(m, sit) <= 11) {
         m.used.fwCorner = true;
         if (chance(0.5)) { m.momentQ.unshift(m.minute); m.want = null; startMoment(state, m, sit, { cat: "recv", poss: "us", holder: M }, lines, S.t); continue; }
       }
