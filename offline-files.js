@@ -43,7 +43,7 @@ self.OFFLINE_FILES = [
   ["js/ui/hall.js","d1c49e6fc5"],
   ["js/ui/intro.js","3854fe404d"],
   ["js/ui/login.js","c4031dd9ac"],
-  ["js/ui/match.js","dd7addecfd"],
+  ["js/ui/match.js","1de6667fb8"],
   ["js/ui/minigames.js","ce7c44d3c0"],
   ["js/ui/modals.js","6955341831"],
   ["js/ui/pitch.js","094e3ed192"],

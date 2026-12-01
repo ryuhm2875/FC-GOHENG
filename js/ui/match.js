@@ -578,7 +578,7 @@ export function showMatch(app, m, onDone) {
     // 라커룸 대답 뒤: 발언권이 있으면 후반 전술을 건의하는 단계가 한 번 더 나온다 (§106). 교체돼 나간 뒤에는 묻지 않음
     const htVoice = t.mood !== "off" && m.onPitch && !m.injured && tacticsVoice(state);
     // 전술을 묻는 말은 방금 오간 대답에 이어지게 (§108): "똑같이 하겠습니다"엔 '그대로 유지'를 먼저 골라 두고 의견만 묻는다
-    const askLine = c => c?.keep ? `감독님이 덧붙이신다. "판은 그대로 간다. 그래도 네 눈엔 어떻게 보이냐?"`
+    const askLine = c => c?.keep ? `감독님이 덧붙이신다. "흐름 좋으니까 그대로 가자. 근데 뛰어 보니까 어떠냐?"`
       : t.mood === "scold" ? `감독님이 작전판을 두드리신다. "그래서, 후반은 어떻게 풀 거냐?"`
       : `감독님이 다시 물으신다. "후반은 어떻게 갈까?"`;
     const afterTalk = (html, c) => {
