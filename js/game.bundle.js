@@ -3680,7 +3680,7 @@ const HT_TALK = {
       "{me|아/야}, 잘했다. 그런데 상대도 이제 너를 알았다. 후반엔 더 붙을 거다.", "오늘 같은 날 골 하나 더 가져와야 한다. 기회 오면 욕심내도 된다.",
       "벤치에서 코치님이 네 이름만 몇 번을 불렀는지 모른다. 좋은 뜻으로.", "{me|아/야}, 첫 터치가 살아 있다. 그거 하나로 상대가 무너지고 있다."],
     choices: [
-      { label: "\"후반에도 똑같이 하겠습니다\"", reply: "그래. 잘될 때 바꾸는 거 아니다.", buff: { tag: null, bonus: 0.02 } },
+      { label: "\"후반에도 똑같이 하겠습니다\"", reply: "그래. 잘될 때 바꾸는 거 아니다.", buff: { tag: null, bonus: 0.02 }, keep: true },   // keep: 후반 전술 단계에서 '그대로 유지'를 먼저 골라 둠 (§108)
       { label: "\"더 과감하게 해 보겠습니다\"", reply: "좋다. 대신 뺏기면 바로 돌아와라.", buff: { tag: "dribble", bonus: 0.03 }, morale: 2 },
       { label: "\"동료들이 잘 받쳐 줘서요\"", reply: "그 말 동료들한테 직접 해 줘라. 후반에 더 뛰어 줄 거다.", buff: { tag: "pass", bonus: 0.025 }, s: { "mental.teamwork": 0.3 } },
     ] },
@@ -5913,13 +5913,13 @@ const {mail} = __m["js/state.js"];
 const KICKER_SLOTS = [
   { key: "corner", badge: "CK", label: "코너킥 전담", kind: "corner",
     title: "코너킥은 이제 네가 찬다",
-    body: (n) => `${n}아, 이번 주부터 우리 코너킥은 네가 차라.\n\n코너킥 하나로 경기가 바뀌는 걸 너도 봤을 거다. 아무나 서는 자리가 아니다. 공을 올릴지, 짧게 줄지, 그 판단까지 네가 해라.\n\n부담 갖지 마라. 네 발이면 충분하다.` },
+    body: (n) => `${n}, 이번 주부터 우리 코너킥은 네가 차라.\n\n코너킥 하나로 경기가 바뀌는 걸 너도 봤을 거다. 아무나 서는 자리가 아니다. 공을 올릴지, 짧게 줄지, 그 판단까지 네가 해라.\n\n부담 갖지 마라. 네 발이면 충분하다.` },
   { key: "fk", badge: "FK", label: "프리킥 전담", kind: "fk",
     title: "프리킥은 이제 네가 찬다",
-    body: (n) => `${n}아, 이번 주부터 프리킥은 네가 차라.\n\n골문 앞이든 멀리서든, 반칙으로 멈춘 경기를 다시 여는 건 차는 놈 몫이다. 벽 너머를 볼 줄 아는 선수가 우리 팀에 너 하나뿐이더라.\n\n연습할 때 벽 세워 놓고 한 번씩 더 차 봐라.` },
+    body: (n) => `${n}, 이번 주부터 프리킥은 네가 차라.\n\n골문 앞이든 멀리서든, 멈춘 경기를 다시 여는 건 결국 차는 사람 몫이다. 벽 너머를 볼 줄 아는 선수가 우리 팀에 너 하나뿐이더라.\n\n연습할 때 벽 세워 놓고 한 번씩 더 차 봐라.` },
   { key: "pk", badge: "PK", label: "페널티킥 전담", kind: "pk",
     title: "페널티킥은 이제 네가 찬다",
-    body: (n) => `${n}아, 이번 주부터 페널티킥은 네가 차라.\n\n페널티킥은 실력보다 배짱이다. 골키퍼 눈을 보지 말고, 네가 정한 곳으로 그냥 차라. 못 넣어도 다음엔 또 네 차례다.\n\n그 자리에 설 수 있는 선수는 많지 않다.` },
+    body: (n) => `${n}, 이번 주부터 페널티킥은 네가 차라.\n\n페널티킥은 실력보다 배짱이다. 골키퍼 눈을 보지 말고, 네가 정한 곳으로 그냥 차라. 못 넣어도 다음엔 또 네 차례다.\n\n그 자리에 설 수 있는 선수는 많지 않다.` },
 ];
 
 const KICKER_KIND = { corner: "corner", fk: "fk", pk: "pk" };   // 경기 재시작 종류 → 전담 자리
@@ -5944,14 +5944,16 @@ function kickerWeekly(state) {
   const got = KICKER_SLOTS.filter(s => !state.flags.kicker[s.key] && kickerTest(state, s.key));
   if (!got.length) return [];
   for (const s of got) state.flags.kicker[s.key] = true;
-  const name = state.player.name;
+  // 부르는 이름: 세 글자면 이름만, 받침 있으면 "아" 없으면 "야" (민준아, 지후야) — 다른 대사의 {given|아/야}와 같음 (§108)
+  const full = state.player.name, given = full.length === 3 ? full.slice(1) : full;
+  const last = given.charCodeAt(given.length - 1), name = given + (last >= 0xAC00 && last <= 0xD7A3 && (last - 0xAC00) % 28 ? "아" : "야");
   if (got.length > 1) {
     const what = got.map(s => s.label.replace(" 전담", "")).join("·");
     const each = got.map(s => s.key === "pk"
       ? "페널티킥은 실력보다 배짱이다. 골키퍼 눈을 보지 말고, 네가 정한 곳으로 그냥 차라."
-      : "정지된 공을 어디로 보낼지 정하는 건 차는 놈 몫이다. 올릴지, 짧게 줄지, 그 판단까지 네가 해라.");
+      : "멈춰 있는 공을 어디로 보낼지는 차는 사람이 정하는 거다. 올릴지, 짧게 줄지, 그 판단까지 네가 해라.");
     mail(state, "coach", `${what} 전담`,
-      `${name}아, 이번 주부터 우리 ${what}은 네가 차라.\n\n${[...new Set(each)].join("\n\n")}\n\n부담 갖지 마라. 연습할 때 한 번씩 더 차 보면 된다.`);
+      `${name}, 이번 주부터 우리 ${what}은 네가 차라.\n\n${[...new Set(each)].join("\n\n")}\n\n부담 갖지 마라. 연습할 때 한 번씩 더 차 보면 된다.`);
   } else {
     const s = got[0];
     mail(state, "coach", s.title, s.body(name));
@@ -9461,15 +9463,15 @@ const PRE_TACTICS = [
 const HT_TACTICS = [
   { k: "hold", label: "그대로 유지", short: "유지", desc: "전반 흐름 그대로 간다" },
   { k: "push", label: "라인 올리고 총공세", short: "총공세", desc: "수비 라인을 올려 앞으로 밀어붙인다" },
-  { k: "lock", label: "공 돌리며 잠그기", short: "잠그기", desc: "공을 돌려 시간을 먹고 상대 공격을 줄인다" },
-  { k: "behind", label: "뒷공간 역습", short: "역습", desc: "내려서서 뺏은 뒤 한 번에 뒷공간" },
+  { k: "lock", label: "공 돌리며 잠그기", short: "잠그기", desc: "공을 돌리며 시간을 끌고, 상대에게 공을 덜 준다" },
+  { k: "behind", label: "뒷공간 역습", short: "역습", desc: "내려앉아 버티다가, 뺏으면 한 번에 뒷공간으로" },
 ];
 const TACTIC_NAME = Object.fromEntries([...PRE_TACTICS, ...HT_TACTICS].map(t => [t.k, t.label]));
 // 전술을 정했을 때 중계에 남는 한 줄 (경기 시작 / 후반 시작)
 const TACTIC_LINE = {
   steady: "오늘은 감독님이 준비한 기본 전술로 간다.", press: "오늘은 앞에서부터 압박해 몰아치기로 했다.",
-  compact: "오늘은 간격을 좁혀 막고, 뺏으면 뒷공간으로 가기로 했다.", wide: "오늘은 측면을 넓게 쓰기로 했다.",
-  push: "후반은 라인을 올려 총공세로 간다.", lock: "후반은 공을 돌리며 잠그기로 했다.", behind: "후반은 내려서서 뒷공간 역습으로 간다.", hold: "후반은 전반 흐름 그대로 간다.",
+  compact: "오늘은 간격을 좁혀 버티다가, 뺏으면 뒷공간을 노린다.", wide: "오늘은 측면을 넓게 쓰기로 했다.",
+  push: "후반은 라인을 올려 총공세로 간다.", lock: "후반은 공을 돌리면서 시간을 끌기로 했다.", behind: "후반은 내려서서 뒷공간 역습으로 간다.", hold: "후반은 전반 흐름 그대로 간다.",
 };
 // 발언권: 주장 완장, 또는 포지션 1순위 + 감독 신뢰 65, 또는 감독 신뢰 75
 // (경기 전·하프타임 전술은 선발로 뛰는 경기에서만 열립니다)
@@ -18876,7 +18878,10 @@ function showMatch(app, m, onDone) {
     };
     if (!t) return startBtn();
     // 라커룸: 감독님이 나를 따로 불러서 하는 말과 내 대답 (경기장 자리에 라커룸 그림)
-    root.querySelector("#pitch").insertAdjacentHTML("beforeend", `<div class="ht-scene" aria-hidden="true"><img src="assets/img/${m.fx.jn ? "ev_jn_halftime" : "ev_halftime"}.webp" data-name="${m.fx.jn ? "ev_jn_halftime" : "ev_halftime"}" alt="" onerror="__bgFallback(this)"></div>`);
+    // 그림은 전반 점수에 맞춰 (§108): 앞서면 _win, 비기면 draw, 지면 lose. 아직 없는 그림은 원래 그림으로 (intro.js BG_STANDIN)
+    const lead = Math.sign(m.score[0] - m.score[1]);
+    const htImg = m.fx.jn ? ["ev_jn_halftime_lose", "ev_jn_halftime", "ev_jn_halftime_win"][lead + 1] : ["ev_halftime", "ev_halftime_draw", "ev_halftime_win"][lead + 1];
+    root.querySelector("#pitch").insertAdjacentHTML("beforeend", `<div class="ht-scene" aria-hidden="true"><img src="assets/img/${htImg}.webp" data-name="${htImg}" alt="" onerror="__bgFallback(this)"></div>`);
     const face = `<div class="talk-face">${img(m.fx.jn ? "npc_jn_coach" : "npc_coach", "")}</div>`;
     ctl.innerHTML = `<div class="ht-talk ${t.mood}">
       <div class="ht-tag">${{ praise: "하프타임 · 칭찬", scold: "하프타임 · 쓴소리", calm: "하프타임 · 주문", off: "하프타임 · 교체" }[t.mood]}</div>
@@ -18887,13 +18892,21 @@ function showMatch(app, m, onDone) {
     buzz(40);
     // 라커룸 대답 뒤: 발언권이 있으면 후반 전술을 건의하는 단계가 한 번 더 나온다 (§106). 교체돼 나간 뒤에는 묻지 않음
     const htVoice = t.mood !== "off" && m.onPitch && !m.injured && tacticsVoice(state);
-    const afterTalk = html => {
+    // 전술을 묻는 말은 방금 오간 대답에 이어지게 (§108): "똑같이 하겠습니다"엔 '그대로 유지'를 먼저 골라 두고 의견만 묻는다
+    const askLine = c => c?.keep ? `감독님이 덧붙이신다. "흐름 좋으니까 그대로 가자. 근데 뛰어 보니까 어떠냐?"`
+      : t.mood === "scold" ? `감독님이 작전판을 두드리신다. "그래서, 후반은 어떻게 풀 거냐?"`
+      : `감독님이 다시 물으신다. "후반은 어떻게 갈까?"`;
+    const afterTalk = (html, c) => {
       startBtn(html + (htVoice ? `<div class="tac-pick" id="htTac">
-        <div class="tac-head"><b>후반 전술</b><span class="mute">감독님이 다시 물으신다. "후반은 어떻게 갈까?"</span></div>
+        <div class="tac-head"><b>후반 전술</b><span class="mute">${esc(askLine(c))}</span></div>
         <div class="tac-opts">${HT_TACTICS.map(x => `<button class="tac-btn" data-ht-tac="${x.k}"><b>${esc(x.label)}</b><small>${esc(x.desc)}</small></button>`).join("")}</div>
-        <p class="tac-note mute">고르지 않고 후반을 시작해도 지금 그대로 간다.</p></div>` : ""), htVoice ? 14 : 8);   // 네 가지를 읽고 고를 시간
+        <p class="tac-note mute">안 골라도 지금 전술 그대로 후반이 시작된다.</p></div>` : ""), htVoice ? 14 : 8);   // 네 가지를 읽고 고를 시간
       const box = ctl.querySelector("#htTac");
       if (!box) return;
+      if (c?.keep) {   // '그대로 유지'가 먼저 골라져 있음 (바꾸면 다른 것을 누르면 됨)
+        const hold = box.querySelector('[data-ht-tac="hold"]');
+        if (hold) { hold.classList.add("on"); hold.setAttribute("aria-pressed", "true"); box.querySelector(".tac-note").innerHTML = `감독님 생각 · <b>${esc(TACTIC_NAME.hold)}</b> · 바꾸려면 다른 전술을 누른다`; }
+      }
       box.querySelectorAll("[data-ht-tac]").forEach(b => b.addEventListener("click", () => {
         const k = b.dataset.htTac;
         setBaseTactic(state, m, k);
@@ -18907,7 +18920,7 @@ function showMatch(app, m, onDone) {
       ctl.classList.remove("ask");
       sfx.play(t.mood === "scold" || t.mood === "off" ? "half" : "good");
       const buff = m.htBuff ? `<span class="chip kit">후반 ${m.htBuff.tag ? `${TAG_LABEL[m.htBuff.tag]} 선택` : "모든 선택"} 성공률 +${Math.round(m.htBuff.bonus * 1000) / 10}%p</span>` : "";
-      afterTalk(`<div class="ht-talk ${t.mood}"><div class="talk">${face}<div><div class="talk-who">${esc(staffOf(m, "coach"))}</div><p>"${esc(r?.reply || "")}"</p>${buff}</div></div></div>`);
+      afterTalk(`<div class="ht-talk ${t.mood}"><div class="talk">${face}<div><div class="talk-who">${esc(staffOf(m, "coach"))}</div><p>"${esc(r?.reply || "")}"</p>${buff}</div></div></div>`, t.choices[+b.dataset.h]);
     }));
     ctl.querySelector("[data-h]")?.focus({ preventScroll: true });
   }
@@ -19112,7 +19125,7 @@ const AUTO_MS = 4300;
 const BG_STANDIN = {
   ending_comeback: "ending_highschool", ending_regional: "ending_highschool", ending_model: "ending_graduate", ending_study: "ending_graduate", ending_supersub: "ending_bench", ending_fhs: "ending_highschool", ending_choice: "ending_highschool", ending_late: "ending_highschool",
   ev_coach_talk: "ev_office", ev_classroom_talk: "ev_classroom", ev_window: "ev_classroom", ev_dad_box: "ev_home_talk", ev_phone_day: "ev_night_phone", ev_family_table: "ev_home_talk", ev_beach_clean: "ev_beach", ev_medal_give: "ev_award", ev_tug: "ev_sportsday", ev_bench_talk: "ev_bench", ev_junior_kick: "bg_field_day", ev_teacher_call: "ev_hallway", ev_coach_bday: "ev_birthday", ev_bus_left: "ev_bus_sunset", ev_naro_family: "ev_naro",
-  ev_meeting: "bg_locker", ev_halftime: "bg_locker", ev_jn_halftime: "ev_halftime", ev_fight: "ev_classroom", ev_hallway: "ev_classroom",
+  ev_meeting: "bg_locker", ev_halftime: "bg_locker", ev_jn_halftime: "ev_halftime", ev_halftime_win: "ev_halftime", ev_halftime_draw: "ev_halftime", ev_jn_halftime_win: "ev_jn_halftime", ev_jn_halftime_lose: "ev_jn_halftime", ev_fight: "ev_classroom", ev_hallway: "ev_classroom",
   ev_cram: "ev_classroom", ev_groupwork: "ev_classroom", ev_newspaper: "ev_office", ev_award: "ev_festival",
   ev_selection: "bg_field_day", ev_scout: "bg_stadium",
   ev_rival: "bg_field_day", ev_breakwater: "bg_sea", ev_dorm_night: "ev_retreat", ev_lineup: "bg_field_day", ev_lunchbox: "bg_home", ev_dadcar: "bg_sea", ev_stands_mom: "bg_stadium", ev_injury_home: "bg_home", ev_note: "bg_home", ev_jn_camp: "ev_selection", ev_medal: "ev_welcome", ev_launch: "bg_sea", ev_bridge: "bg_sea", ev_ssukseom: "bg_sea", ev_bus_sunset: "bg_sea", ev_home_talk: "ev_birthday_home",

@@ -563,7 +563,10 @@ export function showMatch(app, m, onDone) {
     };
     if (!t) return startBtn();
     // 라커룸: 감독님이 나를 따로 불러서 하는 말과 내 대답 (경기장 자리에 라커룸 그림)
-    root.querySelector("#pitch").insertAdjacentHTML("beforeend", `<div class="ht-scene" aria-hidden="true"><img src="assets/img/${m.fx.jn ? "ev_jn_halftime" : "ev_halftime"}.webp" data-name="${m.fx.jn ? "ev_jn_halftime" : "ev_halftime"}" alt="" onerror="__bgFallback(this)"></div>`);
+    // 그림은 전반 점수에 맞춰 (§108): 앞서면 _win, 비기면 draw, 지면 lose. 아직 없는 그림은 원래 그림으로 (intro.js BG_STANDIN)
+    const lead = Math.sign(m.score[0] - m.score[1]);
+    const htImg = m.fx.jn ? ["ev_jn_halftime_lose", "ev_jn_halftime", "ev_jn_halftime_win"][lead + 1] : ["ev_halftime", "ev_halftime_draw", "ev_halftime_win"][lead + 1];
+    root.querySelector("#pitch").insertAdjacentHTML("beforeend", `<div class="ht-scene" aria-hidden="true"><img src="assets/img/${htImg}.webp" data-name="${htImg}" alt="" onerror="__bgFallback(this)"></div>`);
     const face = `<div class="talk-face">${img(m.fx.jn ? "npc_jn_coach" : "npc_coach", "")}</div>`;
     ctl.innerHTML = `<div class="ht-talk ${t.mood}">
       <div class="ht-tag">${{ praise: "하프타임 · 칭찬", scold: "하프타임 · 쓴소리", calm: "하프타임 · 주문", off: "하프타임 · 교체" }[t.mood]}</div>
@@ -574,13 +577,21 @@ export function showMatch(app, m, onDone) {
     buzz(40);
     // 라커룸 대답 뒤: 발언권이 있으면 후반 전술을 건의하는 단계가 한 번 더 나온다 (§106). 교체돼 나간 뒤에는 묻지 않음
     const htVoice = t.mood !== "off" && m.onPitch && !m.injured && tacticsVoice(state);
-    const afterTalk = html => {
+    // 전술을 묻는 말은 방금 오간 대답에 이어지게 (§108): "똑같이 하겠습니다"엔 '그대로 유지'를 먼저 골라 두고 의견만 묻는다
+    const askLine = c => c?.keep ? `감독님이 덧붙이신다. "흐름 좋으니까 그대로 가자. 근데 뛰어 보니까 어떠냐?"`
+      : t.mood === "scold" ? `감독님이 작전판을 두드리신다. "그래서, 후반은 어떻게 풀 거냐?"`
+      : `감독님이 다시 물으신다. "후반은 어떻게 갈까?"`;
+    const afterTalk = (html, c) => {
       startBtn(html + (htVoice ? `<div class="tac-pick" id="htTac">
-        <div class="tac-head"><b>후반 전술</b><span class="mute">감독님이 다시 물으신다. "후반은 어떻게 갈까?"</span></div>
+        <div class="tac-head"><b>후반 전술</b><span class="mute">${esc(askLine(c))}</span></div>
         <div class="tac-opts">${HT_TACTICS.map(x => `<button class="tac-btn" data-ht-tac="${x.k}"><b>${esc(x.label)}</b><small>${esc(x.desc)}</small></button>`).join("")}</div>
-        <p class="tac-note mute">고르지 않고 후반을 시작해도 지금 그대로 간다.</p></div>` : ""), htVoice ? 14 : 8);   // 네 가지를 읽고 고를 시간
+        <p class="tac-note mute">안 골라도 지금 전술 그대로 후반이 시작된다.</p></div>` : ""), htVoice ? 14 : 8);   // 네 가지를 읽고 고를 시간
       const box = ctl.querySelector("#htTac");
       if (!box) return;
+      if (c?.keep) {   // '그대로 유지'가 먼저 골라져 있음 (바꾸면 다른 것을 누르면 됨)
+        const hold = box.querySelector('[data-ht-tac="hold"]');
+        if (hold) { hold.classList.add("on"); hold.setAttribute("aria-pressed", "true"); box.querySelector(".tac-note").innerHTML = `감독님 생각 · <b>${esc(TACTIC_NAME.hold)}</b> · 바꾸려면 다른 전술을 누른다`; }
+      }
       box.querySelectorAll("[data-ht-tac]").forEach(b => b.addEventListener("click", () => {
         const k = b.dataset.htTac;
         setBaseTactic(state, m, k);
@@ -594,7 +605,7 @@ export function showMatch(app, m, onDone) {
       ctl.classList.remove("ask");
       sfx.play(t.mood === "scold" || t.mood === "off" ? "half" : "good");
       const buff = m.htBuff ? `<span class="chip kit">후반 ${m.htBuff.tag ? `${TAG_LABEL[m.htBuff.tag]} 선택` : "모든 선택"} 성공률 +${Math.round(m.htBuff.bonus * 1000) / 10}%p</span>` : "";
-      afterTalk(`<div class="ht-talk ${t.mood}"><div class="talk">${face}<div><div class="talk-who">${esc(staffOf(m, "coach"))}</div><p>"${esc(r?.reply || "")}"</p>${buff}</div></div></div>`);
+      afterTalk(`<div class="ht-talk ${t.mood}"><div class="talk">${face}<div><div class="talk-who">${esc(staffOf(m, "coach"))}</div><p>"${esc(r?.reply || "")}"</p>${buff}</div></div></div>`, t.choices[+b.dataset.h]);
     }));
     ctl.querySelector("[data-h]")?.focus({ preventScroll: true });
   }
