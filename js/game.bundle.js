@@ -15325,11 +15325,42 @@ return { reduced, setScene, enter, countUp, preload, SCENES, buzz };
 })();
 (__fix["js/ui/fx.js"] || []).forEach(f => f());
 
+// ── data/audio.js
+__m["data/audio.js"] = (function () {
+
+// 소리 파일 (§105)
+// 비워 두면(null) 게임이 직접 만든 소리가 나옵니다. 파일을 못 받아도(오프라인 등) 직접 만든 소리로 돌아갑니다.
+// 파일은 assets/audio/ 에 있고, 출처와 라이선스는 assets/audio/CREDITS.md 에 적어 둡니다.
+// GitHub에 올리는 게임이라 저작권이 없는 소리(무료 공개, 직접 만든 것)만 넣어 주세요.
+
+// 배경음악: -16 LUFS로 맞춰 둔 파일. 끝에서 3초 겹쳐 이어 붙여 반복합니다(js/ui/bgm.js)
+const BGM_FILES = {
+  home: "bgm_home.mp3",       // 타이틀, 홈 화면, 입단 — ZephiraMusic "Chill Lofi"
+  match: "bgm_match.mp3",     // 경기 — AlexGrohl "Energetic Action Sport"
+  ending: "bgm_ending.mp3",   // 엔딩 — AtlasAudio "Emotional Piano"
+};
+
+// 효과음: 최고점 -3 dBFS로 맞춰 둔 짧은 파일. 크기는 js/ui/sfx.js 의 소리별 vol로 정합니다
+const SFX_FILES = {
+  kick: "sfx_kick.mp3",                 // 슈팅 — freesound_community "Soccer Ball Kick"
+  net: "sfx_net.mp3",                   // 골망 — forza1903 "A football hits the net, goal"
+  groan: "sfx_groan.mp3",               // 관중 탄식 — Universfield "Crowd Disappointment Reaction"
+  whistleShort: "sfx_whistle_short.mp3", // 짧은 휘슬 — CharlesHeffley009 "Referee Whistle" 앞부분
+  whistleLong: "sfx_whistle_long.mp3",   // 긴 휘슬 — 같은 파일 뒷부분
+};
+
+return { BGM_FILES, SFX_FILES };
+})();
+(__fix["data/audio.js"] || []).forEach(f => f());
+
 // ── js/ui/sfx.js
 __m["js/ui/sfx.js"] = (function () {
+const {SFX_FILES} = __m["data/audio.js"];
+// 효과음: data/audio.js 의 짧은 파일(공 차는 소리, 골망, 탄식, 휘슬)을 쓰고, 나머지와 파일을 못 받았을 때는
+// 브라우저에서 직접 만듭니다. 처음에는 꺼져 있습니다.
 
-// 효과음: 소리 파일 없이 브라우저에서 직접 만듭니다 (용량 0). 처음에는 꺼져 있습니다.
 let ctx = null, on = false, master = null;
+const buf = {};                     // 받아서 풀어 둔 효과음 파일
 
 function ensure() {
   if (ctx) { if (ctx.state === "suspended") ctx.resume(); return ctx; }
@@ -15337,12 +15368,34 @@ function ensure() {
   if (!AC) return null;
   ctx = new AC();
   master = ctx.createGain(); master.gain.value = 0.55; master.connect(ctx.destination);
+  loadFiles();
   return ctx;
 }
+// 파일은 처음 소리를 켤 때 한 번 받아 둠 (작아서 오프라인 목록에도 들어 있음)
+let loading = null;
+function loadFiles() {
+  return loading ||= Promise.all(Object.entries(SFX_FILES).map(async ([k, f]) => {
+    try {
+      const ab = await (await fetch(`assets/audio/${f}`)).arrayBuffer();
+      buf[k] = await new Promise((ok, no) => ctx.decodeAudioData(ab, ok, no));   // 옛 사파리는 콜백 방식만
+    } catch { /* 없으면 직접 만든 소리 */ }
+  }));
+}
+// 파일 소리 하나 (없으면 false → 직접 만든 소리로)
+function clip(name, { t = 0, vol = 1, rate = 1 } = {}) {
+  const b = buf[name]; if (!b) return false;
+  const src = ctx.createBufferSource(), g = ctx.createGain();
+  src.buffer = b; src.playbackRate.value = rate; g.gain.value = vol;
+  src.connect(g); g.connect(master); src.start(ctx.currentTime + t);
+  return true;
+}
 
+// 직접 만든 소리의 크기 배율 (§105): 파일 배경음악이 예전보다 커져서, 그 위로 들리게 소리마다 키움
+let boost = 1;
+const BOOST = { tap: 3, select: 3, open: 3, good: 3, bad: 3, up: 3, stamp: 3, concede: 6, post: 4.5, save: 7, pkReady: 4 };
 // 짧은 음 하나
 function tone(freq, { t = 0, dur = 0.12, type = "sine", vol = 0.2, slide = 0, attack = 0.005 } = {}) {
-  const c = ctx, now = c.currentTime + t;
+  const c = ctx, now = c.currentTime + t; vol *= boost;
   const o = c.createOscillator(), g = c.createGain();
   o.type = type; o.frequency.setValueAtTime(freq, now);
   if (slide) o.frequency.exponentialRampToValueAtTime(Math.max(40, freq + slide), now + dur);
@@ -15355,7 +15408,7 @@ function tone(freq, { t = 0, dur = 0.12, type = "sine", vol = 0.2, slide = 0, at
 
 // 잡음 (관중 함성, 휙 소리)
 function noise({ t = 0, dur = 1, vol = 0.2, freq = 900, q = 0.8, type = "bandpass", attack = 0.08, sweep = 0 } = {}) {
-  const c = ctx, now = c.currentTime + t;
+  const c = ctx, now = c.currentTime + t; vol *= boost;
   const len = Math.floor(c.sampleRate * dur);
   const buf = c.createBuffer(1, len, c.sampleRate), d = buf.getChannelData(0);
   for (let i = 0; i < len; i++) d[i] = Math.random() * 2 - 1;
@@ -15383,6 +15436,9 @@ function whistle(t, dur, vol = 0.13) {
   o.start(now); lfo.start(now); o.stop(now + dur + 0.02); lfo.stop(now + dur + 0.02);
 }
 
+// 소리별 크기 (§105). 배경음악(파일, 약 -20 LUFS) 위로 들리게 맞춤: 골 > 휘슬 > 탄식·슈팅 > 버튼
+const VOL = { whistle: 0.42, net: 1.0, roar: 2.0, kick: 1.0, groan: 0.55 };
+
 const SOUNDS = {
   tap: () => tone(1250, { dur: 0.05, vol: 0.07, slide: -400 }),
   select: () => { tone(660, { dur: 0.08, vol: 0.09, type: "triangle" }); tone(990, { t: 0.06, dur: 0.12, vol: 0.08, type: "triangle" }); },
@@ -15391,24 +15447,28 @@ const SOUNDS = {
   bad: () => { tone(392, { dur: 0.14, vol: 0.1, type: "triangle" }); tone(294, { t: 0.12, dur: 0.25, vol: 0.1, type: "triangle" }); },
   up: () => [523, 659, 784, 1047].forEach((f, i) => tone(f, { t: i * 0.07, dur: 0.18, vol: 0.08, type: "triangle" })),
   stamp: () => { noise({ dur: 0.14, vol: 0.16, freq: 160, q: 0.9 }); tone(120, { dur: 0.14, vol: 0.12, slide: -50 }); },
-  kickoff: () => whistle(0, 0.45),
-  half: () => { whistle(0, 0.3); whistle(0.4, 0.55); },
-  full: () => { whistle(0, 0.28); whistle(0.36, 0.28); whistle(0.72, 0.8); },
+  // 휘슬 (§105): 실제 휘슬 파일의 짧은·긴 소리를 이어 붙임. 시작 = 긴 한 번, 전반 끝 = 두 번, 경기 끝 = 짧게 둘 + 길게
+  kickoff: () => clip("whistleLong", { vol: VOL.whistle }) || whistle(0, 0.45),
+  half: () => (clip("whistleShort", { vol: VOL.whistle }) && clip("whistleLong", { t: 0.45, vol: VOL.whistle })) || (whistle(0, 0.3), whistle(0.4, 0.55)),
+  full: () => (clip("whistleShort", { vol: VOL.whistle }) && clip("whistleShort", { t: 0.42, vol: VOL.whistle }) && clip("whistleLong", { t: 0.84, vol: VOL.whistle }))
+    || (whistle(0, 0.28), whistle(0.36, 0.28), whistle(0.72, 0.8)),
+  // 골: 골망 소리 + 함성(직접 만든 잡음, 예전보다 크게) + 짧은 팡파르
   goal: () => {
-    noise({ dur: 2.2, vol: 0.22, freq: 700, q: 0.5, attack: 0.15 });
-    noise({ t: 0.05, dur: 1.8, vol: 0.12, freq: 1800, q: 0.7, attack: 0.2 });
-    [523, 659, 784].forEach((f, i) => tone(f, { t: 0.05 + i * 0.09, dur: 0.5, vol: 0.07, type: "triangle" }));
+    clip("net", { vol: VOL.net });
+    noise({ t: 0.12, dur: 2.4, vol: VOL.roar, freq: 700, q: 0.5, attack: 0.18 });
+    noise({ t: 0.17, dur: 2.0, vol: VOL.roar * 0.55, freq: 1800, q: 0.7, attack: 0.22 });
+    [523, 659, 784].forEach((f, i) => tone(f, { t: 0.3 + i * 0.09, dur: 0.5, vol: 0.09, type: "triangle" }));
   },
   concede: () => { noise({ dur: 1.1, vol: 0.12, freq: 380, q: 0.7, attack: 0.1, sweep: -200 }); tone(220, { t: 0.1, dur: 0.5, vol: 0.06, slide: -80 }); },
 
   // ── 경기 중 효과음 (HANDOFF §104): 중계 줄이 말하는 장면에만 짧게 얹음 ──
   // 공을 강하게 찰 때 (슈팅·프리킥·PK): 발등에 맞는 둔탁한 소리 + 살짝 갈라지는 잡음
-  kick: () => {
+  kick: () => clip("kick", { vol: VOL.kick, rate: 0.96 + Math.random() * 0.08 }) || (() => {
     noise({ dur: 0.08, vol: 0.18, freq: 300, q: 0.8, type: "lowpass", attack: 0.003, sweep: -200 });
     tone(190, { dur: 0.1, vol: 0.15, type: "triangle", slide: -80 });
     tone(330, { dur: 0.05, vol: 0.07, type: "triangle", slide: -140 });   // 휴대폰 스피커에서 낮은 소리가 빠져도 타격감이 남게
     tone(820, { dur: 0.025, vol: 0.05, type: "square", slide: -420 });
-  },
+  })(),
   // 골대·크로스바: 두 금속음이 살짝 어긋나 울리고, 맞은 순간의 둔탁함
   post: () => {
     tone(1180, { dur: 0.55, vol: 0.1, type: "triangle", slide: -90, attack: 0.002 });
@@ -15423,18 +15483,20 @@ const SOUNDS = {
     tone(540, { t: 0.05, dur: 0.17, vol: 0.06, type: "sine", slide: 240 });
   },
   // 아쉬운 순간: 관중 탄식 (낮게 깔렸다가 사그라드는 잡음)
-  sigh: () => {
+  sigh: () => clip("groan", { vol: VOL.groan }) || (() => {
     noise({ dur: 0.9, vol: 0.09, freq: 640, q: 0.7, type: "lowpass", attack: 0.14, sweep: -430 });
     tone(196, { t: 0.04, dur: 0.65, vol: 0.045, type: "sine", slide: -50, attack: 0.06 });
-  },
+  })(),
   // 파울·경고: 짧은 단타 휘슬
-  foul: () => whistle(0, 0.13, 0.11),
+  foul: () => clip("whistleShort", { vol: VOL.whistle * 0.8 }) || whistle(0, 0.13, 0.11),
   // 승부차기·PK 직전: 심장 박동 두 번 (쿵-쿵) — 휴대폰 스피커에서도 들리게 96/88Hz
   pkReady: () => {
     tone(96, { dur: 0.18, vol: 0.18, type: "sine", slide: -16, attack: 0.01 });
     tone(150, { dur: 0.1, vol: 0.07, type: "triangle", slide: -20, attack: 0.006 });
     tone(88, { t: 0.29, dur: 0.22, vol: 0.11, type: "sine", slide: -12, attack: 0.01 });
     noise({ dur: 0.07, vol: 0.05, freq: 110, q: 0.8, type: "lowpass" });
+    tone(384, { dur: 0.07, vol: 0.11, type: "triangle", slide: -90, attack: 0.004 });          // 휴대폰 스피커에서도 '쿵'이 들리게 (§105)
+    tone(352, { t: 0.29, dur: 0.08, vol: 0.08, type: "triangle", slide: -80, attack: 0.004 });
   },
 };
 
@@ -15444,7 +15506,9 @@ const sfx = {
   play(name) {
     if (!on) return;
     if (!ensure()) return;
+    boost = BOOST[name] ?? 1;
     try { SOUNDS[name]?.(); } catch { /* 소리가 안 나도 게임은 계속 */ }
+    boost = 1;
   },
 };
 
@@ -17657,34 +17721,18 @@ return { coach, startTutorial, practiceGuide };
 })();
 (__fix["js/ui/tutorial.js"] || []).forEach(f => f());
 
-// ── data/audio.js
-__m["data/audio.js"] = (function () {
-
-// 배경음악 파일
-// 비워 두면(null) 게임이 직접 만든 음악이 나옵니다.
-// mp3 파일을 assets/audio/ 폴더에 넣고 이름을 적으면 그 파일이 대신 나옵니다.
-//   예: home: "bgm_home.mp3"
-// GitHub에 올리는 게임이라 저작권이 없는 음악(무료 공개 음악, 직접 만든 음악)만 넣어 주세요.
-const BGM_FILES = {
-  home: null,     // 타이틀, 홈 화면, 입단
-  match: null,    // 경기
-  ending: null,   // 엔딩
-};
-
-return { BGM_FILES };
-})();
-(__fix["data/audio.js"] || []).forEach(f => f());
-
 // ── js/ui/bgm.js
 __m["js/ui/bgm.js"] = (function () {
 const {BGM_FILES} = __m["data/audio.js"];
-// 배경음악: 브라우저가 직접 연주합니다 (용량 0). data/audio.js 에 파일을 적으면 그 파일을 씁니다.
+// 배경음악: data/audio.js 에 적힌 파일을 틀고, 파일이 없거나 못 받으면 브라우저가 직접 연주합니다(용량 0).
 // home 잔잔한 로파이 / match 신나는 경기 음악 / ending 피아노
 
 let ctx = null, master = null, revIn = null, noiseBuf = null;
 let on = false, want = null, cur = null, timer = null;
 let play = null;            // 지금 연주 중인 곡 { name, gain, step, nextT, seed, file }
 const VOLUME = 0.32;
+// 파일 음악 (§105): -16 LUFS 파일 × 0.5 ≈ -22 LUFS. 효과음(js/ui/sfx.js)이 이 위로 들리게 맞춘 값
+const FILE_GAIN = 0.5, XF = 3;    // XF: 곡 끝에서 다음 바퀴와 겹치는 초
 
 const mtof = m => 440 * Math.pow(2, (m - 69) / 12);
 
@@ -17803,7 +17851,8 @@ const TRACKS = {
 
 // ── 연주 예약 (조금씩 앞서서 미리 예약) ──
 function schedule() {
-  if (!play || play.file) return;
+  if (!play) return;
+  if (play.file) { tickFile(play); return; }
   const tr = TRACKS[play.name], beat = 60 / tr.bpm, six = beat / 4;
   while (play.nextT < ctx.currentTime + 0.15) {
     const s = play.step % 16, bar = Math.floor(play.step / 16);
@@ -17814,29 +17863,77 @@ function schedule() {
   }
 }
 
+// ── 파일 음악 (§105) ──
+// 아이폰은 <audio>의 volume을 무시하고, 손가락으로 누른 순간이 아니면 재생을 막음.
+// 그래서 ① <audio> 3개를 처음 한 번 누를 때 '열어 두고' 계속 다시 씀 ② 소리 크기는 Web Audio gain으로
+// ③ 파일은 통째로 받아(blob) 틀어서, 오프라인 저장본에서 조각 요청(Range) 때문에 안 나오는 일이 없게
+const SILENT = "data:audio/wav;base64,UklGRiQAAABXQVZFZm10IBAAAAABAAEAQB8AAEAfAAABAAgAZGF0YQAAAAA=";
+let pool = null, fileOut = null, unlocked = false;
+const urls = {};
+function blobUrl(file) {
+  return urls[file] ||= fetch(`assets/audio/${file}`).then(r => { if (!r.ok) throw new Error(r.status); return r.blob(); })
+    .then(b => URL.createObjectURL(b)).catch(e => { delete urls[file]; throw e; });
+}
+function ensurePool() {
+  if (pool || !ctx) return !!pool;
+  try {
+    fileOut = ctx.createGain(); fileOut.gain.value = FILE_GAIN; fileOut.connect(ctx.destination);
+    pool = [0, 1, 2].map(() => {
+      const el = new Audio(); el.preload = "auto"; el.setAttribute("playsinline", "");
+      const g = ctx.createGain(); g.gain.value = 0.0001;
+      ctx.createMediaElementSource(el).connect(g); g.connect(fileOut);
+      const v = { el, g, owner: null };
+      el.addEventListener("ended", () => { if (v.owner && v.owner === play && v.owner.voice === v) startVoice(v.owner, 0.3); });   // 뒤에 숨어 타이머가 늦어 교차를 놓쳤을 때
+      return v;
+    });
+  } catch { pool = null; }
+  return !!pool;
+}
+function unlock() {                   // 누른 순간에 한 번: 세 <audio>를 무음으로 틀었다 멈춰 '열어 둠'
+  if (unlocked || !pool) return;
+  unlocked = true;
+  for (const v of pool) if (!v.owner) { v.el.src = SILENT; v.el.play().then(() => { if (!v.owner) v.el.pause(); }).catch(() => {}); }
+}
+function takeVoice() {
+  return pool.find(v => !v.owner) || pool.reduce((a, b) => ((a.t || 0) < (b.t || 0) ? a : b));
+}
+function startVoice(p, fadeIn) {
+  const v = takeVoice(), now = ctx.currentTime;
+  if (v.owner && v.owner.voice === v) v.owner.voice = null;
+  v.owner = p; v.t = now; p.voice = v;
+  if (v.el.src !== p.url) v.el.src = p.url;
+  v.el.currentTime = 0;
+  v.g.gain.cancelScheduledValues(now); v.g.gain.setValueAtTime(0.0001, now); v.g.gain.linearRampToValueAtTime(1, now + fadeIn);
+  v.el.play().catch(() => { p.blocked = true; });   // 막히면 다음 터치에서 다시
+}
+function fadeVoice(v, sec) {
+  if (!v) return;
+  const now = ctx.currentTime, token = (v.token = (v.token || 0) + 1);
+  v.g.gain.cancelScheduledValues(now); v.g.gain.setValueAtTime(Math.max(0.0001, v.g.gain.value), now); v.g.gain.linearRampToValueAtTime(0.0001, now + sec);
+  setTimeout(() => { if (v.token === token && (!v.owner || v.owner.voice !== v)) { v.el.pause(); v.owner = null; } }, sec * 1000 + 150);
+}
+function tickFile(p) {               // 곡 끝 3초 전에 다음 바퀴를 겹쳐 틀어 끊김 없이 반복
+  const v = p.voice; if (!v) return;
+  const d = v.el.duration;
+  if (d && isFinite(d) && v.el.currentTime >= d - XF && !v.el.paused) { startVoice(p, XF); fadeVoice(v, XF); }
+}
+
 function startTrack(name) {
   const g = ctx.createGain(); g.gain.value = 0.0001; g.connect(master);
   g.gain.setTargetAtTime(1, ctx.currentTime, 0.6);
   const file = BGM_FILES[name];
   const p = { name, gain: g, step: 0, nextT: ctx.currentTime + 0.1, seed: Math.floor(Math.random() * 1e6), r: Math.random, file: null };
-  if (file) {                                       // mp3 파일은 브라우저 기본 재생기로 (내 컴퓨터에서 열어도 됨)
-    const el = new Audio(`assets/audio/${file}`);
-    el.loop = true; el.volume = 0;
-    p.file = el;
-    el.onerror = () => { p.file = null; };          // 파일이 없으면 직접 만든 음악으로
-    el.play().then(() => fadeEl(el, VOLUME * 1.6)).catch(() => {});
+  if (file && ensurePool()) {
+    p.file = file;
+    blobUrl(file).then(url => { if (play !== p) return; p.url = url; startVoice(p, 1.2); })
+      .catch(() => { if (play === p) { p.file = null; p.nextT = ctx.currentTime + 0.1; } });   // 못 받으면 직접 만든 음악으로
   }
   return p;
-}
-function fadeEl(el, to, ms = 1200) {
-  const from = el.volume, t0 = performance.now();
-  const f = () => { const k = Math.min(1, (performance.now() - t0) / ms); el.volume = Math.max(0, Math.min(1, from + (to - from) * k)); if (k < 1) requestAnimationFrame(f); else if (to === 0) el.pause(); };
-  requestAnimationFrame(f);
 }
 function stopTrack(p) {
   if (!p) return;
   p.gain.gain.setTargetAtTime(0.0001, ctx.currentTime, 0.4);
-  if (p.file) fadeEl(p.file, 0);
+  if (p.voice) { const v = p.voice; p.voice = null; fadeVoice(v, 1.2); }
   setTimeout(() => { try { p.gain.disconnect(); } catch { /* 이미 끊김 */ } }, 2500);
 }
 
@@ -17855,13 +17952,19 @@ const bgm = {
   play(name) { want = name; sync(); },
 };
 
-// 탭을 숨기면 쉬고, 돌아오면 다시 연주
+// 탭을 숨기면 쉬고, 돌아오면 다시 연주 (파일 음악은 <audio>도 멈췄다 이어 틂)
 document.addEventListener("visibilitychange", () => {
   if (!ctx) return;
-  if (document.hidden) ctx.suspend(); else if (on) ctx.resume();
+  if (document.hidden) { ctx.suspend(); pool?.forEach(v => { if (v.owner && !v.el.paused) { v.el.pause(); v.held = true; } }); }
+  else if (on) { ctx.resume(); pool?.forEach(v => { if (v.held) { v.held = false; v.el.play().catch(() => {}); } }); }
 });
-// 브라우저가 소리를 막아 두었다면 첫 터치에서 다시 시작
-document.addEventListener("pointerdown", () => { if (on && ctx && ctx.state === "suspended") ctx.resume(); }, { passive: true });
+// 브라우저가 소리를 막아 두었다면 첫 터치에서 다시 시작 (아이폰: 이때 <audio>를 열어 둠)
+document.addEventListener("pointerdown", () => {
+  if (!on) return;
+  if (ensure()) ensurePool();
+  unlock();
+  if (play?.blocked && play.voice) { play.blocked = false; play.voice.el.play().catch(() => { play.blocked = true; }); }
+}, { passive: true });
 
 return { bgm };
 })();
