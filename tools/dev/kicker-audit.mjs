@@ -101,3 +101,26 @@ for (const kk of ["off", "steady", "press", "compact", "wide"]) {
   console.log(`${(kk === "off" ? "전술 없음" : kk).padEnd(8)} ${String(r.n).padStart(3)}경기 득점 ${(r.gf / r.n).toFixed(2)}(${kk === "off" ? "기준" : d(r.gf / r.n, base.gf / base.n)}) 실점 ${(r.ga / r.n).toFixed(2)}(${kk === "off" ? "기준" : d(r.ga / r.n, base.ga / base.n)}) 슈팅 ${(r.shots / r.n).toFixed(1)} 유효 ${(r.on / r.n).toFixed(1)} 코너 ${(r.corn / r.n).toFixed(1)}`);
 }
 console.log(`\n발언권 있는 판 ${voiceOn}, 없는 판 ${voiceOff}${baseLost ? ` · ⚠ 끝난 뒤 베이스가 사라진 경기 ${baseLost}` : " · 베이스 전술 유지 확인"}${unfinished ? ` · ⚠ 끝나지 않은 경기 ${unfinished}` : " · autoPlay 무한 루프 없음"}`);
+
+// ── 5: 전술을 고르면 중계에 한 줄이 남는지, 하프타임엔 감독 지시 대신 내 건의를 따르는지 ──
+const lineOf = [];
+for (let k = 0; k < 6; k++) {
+  const made = makeState(k); if (!made) continue;
+  const { s, ctx } = made;
+  const m = prepareMatch(s, ctx.info, ctx.fx);
+  if (m.status !== "start") continue;
+  setBaseTactic(s, m, "press", { auto: true });
+  let kind = "line", guard = 0;
+  while (kind !== "ht" && guard++ < 400) { const r = next(s, m); kind = r.kind; if (kind === "moment") resolve(s, m, autoChoice(m)); }
+  const pre = m.feed.some(l => l.t === "오늘은 앞에서부터 압박해 몰아치기로 했다.");
+  const hadOrder = !!m.htOrder;
+  setBaseTactic(s, m, "push");                       // 하프타임 화면에서 내가 고른 것과 같은 자리
+  const orderCleared = !m.htOrder;
+  guard = 0; let k2 = "line";
+  while (k2 !== "ft" && guard++ < 800) { const r = next(s, m); k2 = r.kind; if (k2 === "moment") resolve(s, m, autoChoice(m)); }
+  const ht = m.feed.some(l => l.t === "후반은 라인을 올려 총공세로 간다.");
+  const wrong = m.feed.some(l => Object.values({ up: "후반엔 처음부터 앞으로 올라서기로 했다.", high: "후반엔 수비 라인부터 한 칸 끌어올리기로 했다.", behind: "후반엔 뺏으면 바로 뒷공간을 노리기로 했다.", calm: "후반엔 서두르지 않고 공을 돌리기로 했다.", wide: "후반엔 측면을 넓게 쓰기로 했다.", compact: "후반엔 미드필더들 간격부터 좁히기로 했다." }).includes(l.t));
+  lineOf.push({ pre, ht, orderCleared, hadOrder, wrong });
+}
+const okAll = f => lineOf.length && lineOf.every(f) ? "✓" : "⚠";
+console.log(`\n■ 전술 중계 한 줄 (${lineOf.length}경기): 경기 전 한 줄 ${okAll(x => x.pre)} · 하프타임 내 건의 한 줄 ${okAll(x => x.ht)} · 감독 지시 비움 ${okAll(x => x.orderCleared)} (원래 감독 지시가 있던 경기 ${lineOf.filter(x => x.hadOrder).length}) · 엇갈린 문장 없음 ${okAll(x => !x.wrong)}`);
