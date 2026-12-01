@@ -153,7 +153,7 @@ self.OFFLINE_FILES = [
   ["assets/img/ev_groupwork.webp","38513f61c8"],
   ["assets/img/ev_groupwork_s.webp","7481053b79"],
   ["assets/img/ev_gym.webp","c5ae7c2eaf"],
-  ["assets/img/ev_halftime.webp","de1a5bc409"],
+  ["assets/img/ev_halftime.webp","02ca811fb0"],
   ["assets/img/ev_hallway.webp","9f1a2d5dc9"],
   ["assets/img/ev_hallway_s.webp","2c42cacb3c"],
   ["assets/img/ev_holiday.webp","0f8ec8a8b1"],
