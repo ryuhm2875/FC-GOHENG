@@ -3680,7 +3680,7 @@ const HT_TALK = {
       "{me|아/야}, 잘했다. 그런데 상대도 이제 너를 알았다. 후반엔 더 붙을 거다.", "오늘 같은 날 골 하나 더 가져와야 한다. 기회 오면 욕심내도 된다.",
       "벤치에서 코치님이 네 이름만 몇 번을 불렀는지 모른다. 좋은 뜻으로.", "{me|아/야}, 첫 터치가 살아 있다. 그거 하나로 상대가 무너지고 있다."],
     choices: [
-      { label: "\"후반에도 똑같이 하겠습니다\"", reply: "그래. 잘될 때 바꾸는 거 아니다.", buff: { tag: null, bonus: 0.02 } },
+      { label: "\"후반에도 똑같이 하겠습니다\"", reply: "그래. 잘될 때 바꾸는 거 아니다.", buff: { tag: null, bonus: 0.02 }, keep: true },   // keep: 후반 전술 단계에서 '그대로 유지'를 먼저 골라 둠 (§108)
       { label: "\"더 과감하게 해 보겠습니다\"", reply: "좋다. 대신 뺏기면 바로 돌아와라.", buff: { tag: "dribble", bonus: 0.03 }, morale: 2 },
       { label: "\"동료들이 잘 받쳐 줘서요\"", reply: "그 말 동료들한테 직접 해 줘라. 후반에 더 뛰어 줄 거다.", buff: { tag: "pass", bonus: 0.025 }, s: { "mental.teamwork": 0.3 } },
     ] },
@@ -18876,7 +18876,10 @@ function showMatch(app, m, onDone) {
     };
     if (!t) return startBtn();
     // 라커룸: 감독님이 나를 따로 불러서 하는 말과 내 대답 (경기장 자리에 라커룸 그림)
-    root.querySelector("#pitch").insertAdjacentHTML("beforeend", `<div class="ht-scene" aria-hidden="true"><img src="assets/img/${m.fx.jn ? "ev_jn_halftime" : "ev_halftime"}.webp" data-name="${m.fx.jn ? "ev_jn_halftime" : "ev_halftime"}" alt="" onerror="__bgFallback(this)"></div>`);
+    // 그림은 전반 점수에 맞춰 (§108): 앞서면 _win, 비기면 draw, 지면 lose. 아직 없는 그림은 원래 그림으로 (intro.js BG_STANDIN)
+    const lead = Math.sign(m.score[0] - m.score[1]);
+    const htImg = m.fx.jn ? ["ev_jn_halftime_lose", "ev_jn_halftime", "ev_jn_halftime_win"][lead + 1] : ["ev_halftime", "ev_halftime_draw", "ev_halftime_win"][lead + 1];
+    root.querySelector("#pitch").insertAdjacentHTML("beforeend", `<div class="ht-scene" aria-hidden="true"><img src="assets/img/${htImg}.webp" data-name="${htImg}" alt="" onerror="__bgFallback(this)"></div>`);
     const face = `<div class="talk-face">${img(m.fx.jn ? "npc_jn_coach" : "npc_coach", "")}</div>`;
     ctl.innerHTML = `<div class="ht-talk ${t.mood}">
       <div class="ht-tag">${{ praise: "하프타임 · 칭찬", scold: "하프타임 · 쓴소리", calm: "하프타임 · 주문", off: "하프타임 · 교체" }[t.mood]}</div>
@@ -18887,13 +18890,21 @@ function showMatch(app, m, onDone) {
     buzz(40);
     // 라커룸 대답 뒤: 발언권이 있으면 후반 전술을 건의하는 단계가 한 번 더 나온다 (§106). 교체돼 나간 뒤에는 묻지 않음
     const htVoice = t.mood !== "off" && m.onPitch && !m.injured && tacticsVoice(state);
-    const afterTalk = html => {
+    // 전술을 묻는 말은 방금 오간 대답에 이어지게 (§108): "똑같이 하겠습니다"엔 '그대로 유지'를 먼저 골라 두고 의견만 묻는다
+    const askLine = c => c?.keep ? `감독님이 덧붙이신다. "판은 그대로 간다. 그래도 네 눈엔 어떻게 보이냐?"`
+      : t.mood === "scold" ? `감독님이 작전판을 두드리신다. "그래서, 후반은 어떻게 풀 거냐?"`
+      : `감독님이 다시 물으신다. "후반은 어떻게 갈까?"`;
+    const afterTalk = (html, c) => {
       startBtn(html + (htVoice ? `<div class="tac-pick" id="htTac">
-        <div class="tac-head"><b>후반 전술</b><span class="mute">감독님이 다시 물으신다. "후반은 어떻게 갈까?"</span></div>
+        <div class="tac-head"><b>후반 전술</b><span class="mute">${esc(askLine(c))}</span></div>
         <div class="tac-opts">${HT_TACTICS.map(x => `<button class="tac-btn" data-ht-tac="${x.k}"><b>${esc(x.label)}</b><small>${esc(x.desc)}</small></button>`).join("")}</div>
         <p class="tac-note mute">고르지 않고 후반을 시작해도 지금 그대로 간다.</p></div>` : ""), htVoice ? 14 : 8);   // 네 가지를 읽고 고를 시간
       const box = ctl.querySelector("#htTac");
       if (!box) return;
+      if (c?.keep) {   // '그대로 유지'가 먼저 골라져 있음 (바꾸면 다른 것을 누르면 됨)
+        const hold = box.querySelector('[data-ht-tac="hold"]');
+        if (hold) { hold.classList.add("on"); hold.setAttribute("aria-pressed", "true"); box.querySelector(".tac-note").innerHTML = `감독님 생각 · <b>${esc(TACTIC_NAME.hold)}</b> · 바꾸려면 다른 전술을 누른다`; }
+      }
       box.querySelectorAll("[data-ht-tac]").forEach(b => b.addEventListener("click", () => {
         const k = b.dataset.htTac;
         setBaseTactic(state, m, k);
@@ -18907,7 +18918,7 @@ function showMatch(app, m, onDone) {
       ctl.classList.remove("ask");
       sfx.play(t.mood === "scold" || t.mood === "off" ? "half" : "good");
       const buff = m.htBuff ? `<span class="chip kit">후반 ${m.htBuff.tag ? `${TAG_LABEL[m.htBuff.tag]} 선택` : "모든 선택"} 성공률 +${Math.round(m.htBuff.bonus * 1000) / 10}%p</span>` : "";
-      afterTalk(`<div class="ht-talk ${t.mood}"><div class="talk">${face}<div><div class="talk-who">${esc(staffOf(m, "coach"))}</div><p>"${esc(r?.reply || "")}"</p>${buff}</div></div></div>`);
+      afterTalk(`<div class="ht-talk ${t.mood}"><div class="talk">${face}<div><div class="talk-who">${esc(staffOf(m, "coach"))}</div><p>"${esc(r?.reply || "")}"</p>${buff}</div></div></div>`, t.choices[+b.dataset.h]);
     }));
     ctl.querySelector("[data-h]")?.focus({ preventScroll: true });
   }
@@ -19112,7 +19123,7 @@ const AUTO_MS = 4300;
 const BG_STANDIN = {
   ending_comeback: "ending_highschool", ending_regional: "ending_highschool", ending_model: "ending_graduate", ending_study: "ending_graduate", ending_supersub: "ending_bench", ending_fhs: "ending_highschool", ending_choice: "ending_highschool", ending_late: "ending_highschool",
   ev_coach_talk: "ev_office", ev_classroom_talk: "ev_classroom", ev_window: "ev_classroom", ev_dad_box: "ev_home_talk", ev_phone_day: "ev_night_phone", ev_family_table: "ev_home_talk", ev_beach_clean: "ev_beach", ev_medal_give: "ev_award", ev_tug: "ev_sportsday", ev_bench_talk: "ev_bench", ev_junior_kick: "bg_field_day", ev_teacher_call: "ev_hallway", ev_coach_bday: "ev_birthday", ev_bus_left: "ev_bus_sunset", ev_naro_family: "ev_naro",
-  ev_meeting: "bg_locker", ev_halftime: "bg_locker", ev_jn_halftime: "ev_halftime", ev_fight: "ev_classroom", ev_hallway: "ev_classroom",
+  ev_meeting: "bg_locker", ev_halftime: "bg_locker", ev_jn_halftime: "ev_halftime", ev_halftime_win: "ev_halftime", ev_halftime_draw: "ev_halftime", ev_jn_halftime_win: "ev_jn_halftime", ev_jn_halftime_lose: "ev_jn_halftime", ev_fight: "ev_classroom", ev_hallway: "ev_classroom",
   ev_cram: "ev_classroom", ev_groupwork: "ev_classroom", ev_newspaper: "ev_office", ev_award: "ev_festival",
   ev_selection: "bg_field_day", ev_scout: "bg_stadium",
   ev_rival: "bg_field_day", ev_breakwater: "bg_sea", ev_dorm_night: "ev_retreat", ev_lineup: "bg_field_day", ev_lunchbox: "bg_home", ev_dadcar: "bg_sea", ev_stands_mom: "bg_stadium", ev_injury_home: "bg_home", ev_note: "bg_home", ev_jn_camp: "ev_selection", ev_medal: "ev_welcome", ev_launch: "bg_sea", ev_bridge: "bg_sea", ev_ssukseom: "bg_sea", ev_bus_sunset: "bg_sea", ev_home_talk: "ev_birthday_home",

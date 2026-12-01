@@ -330,7 +330,7 @@ td.tn { white-space: nowrap; }
 .tac-btn { display: grid; gap: 2px; text-align: left; padding: 9px 12px; border-radius: 10px; border: 2px solid var(--line); background: var(--panel-2); color: var(--chalk); }
 .tac-btn b { font-size: 14px; }
 .tac-btn small { font-size: 12px; color: var(--mute); word-break: keep-all; }
-.tac-btn:hover { border-color: var(--kit); }
+@media (hover: hover) { .tac-btn:hover { border-color: rgba(255, 107, 26, .55); } }   /* 휴대폰은 누른 자리에 hover가 남아 고른 것처럼 보여서 마우스에서만, 고른 것(.on)보다 옅게 (§108) */
 .tac-btn.on { border-color: var(--kit); background: rgba(255, 107, 26, .16); }
 .tac-btn.on small { color: var(--chalk); }
 .tac-note { margin: 0; font-size: 12px; word-break: keep-all; }
