@@ -15502,6 +15502,8 @@ const SFX_FILES = {
   kick: "sfx_kick.mp3",                 // 슈팅 — freesound_community "Soccer Ball Kick"
   net: "sfx_net.mp3",                   // 골망 — forza1903 "A football hits the net, goal"
   groan: "sfx_groan.mp3",               // 관중 탄식 — Universfield "Crowd Disappointment Reaction"
+  cheer1: "sfx_cheer1.mp3",             // 골 환호 — arunangshubanerjee "LIVE Football Match – Stadium Crowd Cheering" 앞쪽 함성
+  cheer2: "sfx_cheer2.mp3",             // 골 환호 — 같은 파일 뒤쪽 함성 (골마다 번갈아)
   whistleShort: "sfx_whistle_short.mp3", // 짧은 휘슬 — CharlesHeffley009 "Referee Whistle" 앞부분
   whistleLong: "sfx_whistle_long.mp3",   // 긴 휘슬 — 같은 파일 뒷부분
 };
@@ -15594,7 +15596,8 @@ function whistle(t, dur, vol = 0.13) {
 }
 
 // 소리별 크기 (§105). 배경음악(파일, 약 -20 LUFS) 위로 들리게 맞춤: 골 > 휘슬 > 탄식·슈팅 > 버튼
-const VOL = { whistle: 0.42, net: 1.0, roar: 2.0, kick: 1.0, groan: 0.55 };
+const VOL = { whistle: 0.42, net: 1.0, roar: 2.0, kick: 1.0, groan: 0.55, cheer1: 0.85, cheer2: 0.75 };
+let cheerTurn = 0;   // 골 환호 두 개를 번갈아 (§110)
 
 const SOUNDS = {
   tap: () => tone(1250, { dur: 0.05, vol: 0.07, slide: -400 }),
@@ -15609,11 +15612,14 @@ const SOUNDS = {
   half: () => (clip("whistleShort", { vol: VOL.whistle }) && clip("whistleLong", { t: 0.45, vol: VOL.whistle })) || (whistle(0, 0.3), whistle(0.4, 0.55)),
   full: () => (clip("whistleShort", { vol: VOL.whistle }) && clip("whistleShort", { t: 0.42, vol: VOL.whistle }) && clip("whistleLong", { t: 0.84, vol: VOL.whistle }))
     || (whistle(0, 0.28), whistle(0.36, 0.28), whistle(0.72, 0.8)),
-  // 골: 골망 소리 + 함성(직접 만든 잡음, 예전보다 크게) + 짧은 팡파르
+  // 골(우리 팀만): 골망 소리 + 실제 관중 환호(§110, 두 개 번갈아. 파일이 없으면 직접 만든 함성) + 짧은 팡파르
   goal: () => {
     clip("net", { vol: VOL.net });
-    noise({ t: 0.12, dur: 2.4, vol: VOL.roar, freq: 700, q: 0.5, attack: 0.18 });
-    noise({ t: 0.17, dur: 2.0, vol: VOL.roar * 0.55, freq: 1800, q: 0.7, attack: 0.22 });
+    const c = (cheerTurn++ % 2) ? "cheer2" : "cheer1";
+    if (!clip(c, { t: 0.08, vol: VOL[c] })) {
+      noise({ t: 0.12, dur: 2.4, vol: VOL.roar, freq: 700, q: 0.5, attack: 0.18 });
+      noise({ t: 0.17, dur: 2.0, vol: VOL.roar * 0.55, freq: 1800, q: 0.7, attack: 0.22 });
+    }
     [523, 659, 784].forEach((f, i) => tone(f, { t: 0.3 + i * 0.09, dur: 0.5, vol: 0.09, type: "triangle" }));
   },
   concede: () => { noise({ dur: 1.1, vol: 0.12, freq: 380, q: 0.7, attack: 0.1, sweep: -200 }); tone(220, { t: 0.1, dur: 0.5, vol: 0.06, slide: -80 }); },
