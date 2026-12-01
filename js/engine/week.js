@@ -20,6 +20,7 @@ import { mail, snapshotStats } from "../state.js";
 import { CAPTAINS, STAFF } from "../../data/roster.js";
 import { INJURIES, injure } from "./injury.js";
 import { checkTraits } from "./traits.js";
+import { kickerWeekly } from "./kicker.js";
 const _bat = w => { const c = String(w).charCodeAt(String(w).length - 1); return c >= 0xAC00 && c <= 0xD7A3 && (c - 0xAC00) % 28 !== 0; };
 
 import { normal, chance, clamp, int, weighted, range } from "../rng.js";
@@ -179,6 +180,8 @@ export function endWeek(state, ctx, matchResult) {
   p.condition.morale = clamp(p.condition.morale, 0, 100);
   p.condition.fatigue = clamp(p.condition.fatigue - 8, 0, 100);
   state.relations.coach = clamp(state.relations.coach, 0, 100);
+  const newKickers = kickerWeekly(state);           // 세트피스 전담 키커 임명 (§107)
+  if (newKickers.length) report.kickers = newKickers;
 
   // 5. 부상
   const inj = p.condition.injury;

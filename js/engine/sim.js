@@ -1264,6 +1264,7 @@ function prepRestart(S) {
   else spot = [clamp(R.x, 0.5, 104.5), clamp(R.y, 0.3, 67.7)];
   R.spot = spot;
   let taker = R.taker;
+  if (!taker && S.pickTaker) taker = S.pickTaker(R.kind, team, spot) || null;   // 세트피스 전담 키커 (설정한 팀·선수만)
   if (!taker) {
     if (R.kind === "goalkick") taker = gkOf(S, team);
     else if (R.kind === "pk") taker = S.pkTaker?.(team) || S.P.filter(p => p.team === team && p.pos !== "GK").sort((a, b) => b.st.shoot - a.st.shoot)[0];

@@ -1,5 +1,7 @@
 // 경기 화면: 전광판 → 22명이 움직이는 경기장 → 문자 중계 → 내 장면 선택지
-import { staffOf, next, resolve, autoChoice, autoPlay, finishMatch, applyHalftime, STATUS_LABEL, TAG_LABEL } from "../engine/match.js";
+import { staffOf, next, resolve, autoChoice, autoPlay, finishMatch, applyHalftime, setBaseTactic, tacticsVoice, PRE_TACTICS, HT_TACTICS, TACTIC_NAME, STATUS_LABEL, TAG_LABEL } from "../engine/match.js";
+import { kickerBadges } from "../engine/kicker.js";
+import { styleOf } from "../engine/advice.js";
 import { track } from "../net/online.js";
 import { practiceGuide } from "./tutorial.js";
 import { frameNow } from "../engine/sim.js";
@@ -414,6 +416,7 @@ export function showMatch(app, m, onDone) {
   const statusLine = m.onPitch
     ? (m.status === "sub" ? STATUS_LABEL.bench : STATUS_LABEL[m.status])   // 교체 투입은 미리 알려 주지 않음
     : `${STATUS_LABEL[m.status]}${m.reason ? `: ${m.reason}` : ""}`;
+  const voiceOn = m.status === "start" && tacticsVoice(state);        // 전술 발언권 (§106): 선발로 뛰는 경기에서만
   const barPct = v => Math.round(Math.max(5, Math.min(95, 50 + (v - 50) * 3)));
   ctl.innerHTML = `<div class="prematch">
     <div class="pm-me">
@@ -427,12 +430,20 @@ export function showMatch(app, m, onDone) {
       const sk = { night: "🌙 조명 경기", dusk: "🌇 해 질 녘" }[m.sky];
       return `<div class="pm-tags"><span class="cond ${c.cls}">컨디션 ${c.label}</span><span class="mute">선택 성공률 ${mp > 0 ? "+" : ""}${mp}%p</span>
         ${wx ? `<span class="chip wx">${wx}</span>` : ""}${sk ? `<span class="chip wx">${sk}</span>` : ""}
+        ${m.status === "start" && kickerBadges(state).length ? `<span class="chip kit" title="세트피스 전담">세트피스 ${kickerBadges(state).map(x => x.badge).join("·")}</span>` : ""}
         ${role ? `<span class="chip ${m.star >= 1 ? "kit" : ""}">영향력: ${role}</span>` : ""}</div>`; })()}
     ${m.talk ? `<div class="talk">
       <div class="talk-face">${img(m.fx.jn ? (m.talk.who === "coach" ? "npc_jn_coach" : "npc_jn_assistant") : m.talk.who === "coach" ? "npc_coach" : "npc_assistant", "")}</div>
       <div><div class="talk-who">${esc(staffOf(m, m.talk.who))}</div>
         <p>"${esc(m.talk.text)}"</p>
         ${m.talk.tag ? `<span class="chip kit">지시: ${TAG_LABEL[m.talk.tag]}</span> <span class="mute" style="font-size:12px">같은 종류를 고르면 성공률 +4%p</span>` : ""}</div></div>` : ""}
+    ${voiceOn ? `<div class="tac-pick" id="tacPick">
+      <div class="tac-talk"><div class="talk-face">${img(m.fx.jn ? "npc_jn_coach" : "npc_coach", "")}</div>
+        <div><div class="talk-who">${esc(staffOf(m, "coach"))}</div>
+        <p>"오늘은 어떻게 풀어가면 좋겠나? 상대 성향은 ${esc(styleOf(m.fx.opponent.name).label)}다. 네가 보기에 맞는 걸 골라 봐라."</p></div></div>
+      <div class="tac-opts">${PRE_TACTICS.map(t => `<button class="tac-btn" data-tac="${t.k}"><b>${esc(t.label)}</b><small>${esc(t.desc)}</small></button>`).join("")}</div>
+      <p class="tac-note mute">고르지 않고 킥오프해도 된다. 그때는 감독님이 정한 대로 간다.</p>
+    </div>` : ""}
     ${fx.school ? `<div class="alert gold">🎓 오늘 ${esc(fx.school.name)}(${tierLabel(fx.school.tier)}) ${esc(fx.school.coach)}님이 직접 보러 오셨습니다. 상대는 고등학생이라 몸싸움이 버겁습니다.</div>` : ""}
     ${m.oppAce ? `<div class="alert">👀 주목할 상대: ${m.oppAce.pos} ${m.oppAce.number}번 ${esc(m.oppAce.name)} (${m.oppAce.grade}학년${m.oppAce.trait ? `, ${esc(m.oppAce.trait)}` : ""})</div>`
       : m.oppAceAbsent ? `<div class="alert">${esc(fillText("상대 에이스 {a|이/가} 오늘은 나오지 않습니다.", { a: m.oppAceAbsent }))}</div>` : ""}
@@ -445,6 +456,15 @@ export function showMatch(app, m, onDone) {
   </div>`;
   ctl.querySelector("[data-start]").addEventListener("click", () => { setScene("bg_stadium", "match"); sfx.play("kickoff"); controls(); tick(); });
   ctl.querySelector("[data-skip]").addEventListener("click", skipAll);
+  // 전술 발언권: 고른 전술을 이 경기의 베이스로 깔아 둔다 (경기 중 15초 지시와 따로 유지)
+  const tacBox = ctl.querySelector("#tacPick");
+  if (tacBox) tacBox.querySelectorAll("[data-tac]").forEach(b => b.addEventListener("click", () => {
+    const k = b.dataset.tac;
+    setBaseTactic(state, m, k);
+    sfx.play("good");
+    tacBox.querySelectorAll("[data-tac]").forEach(x => { x.classList.toggle("on", x === b); x.setAttribute("aria-pressed", String(x === b)); });
+    tacBox.querySelector(".tac-note").innerHTML = `감독님: <b>"${esc(TACTIC_NAME[k])}"(으)로 간다.</b>${k === "steady" ? ` <span class="mute">감독님 신뢰 +1</span>` : ""}`;
+  }));
 
   function controls() {
     ctl.innerHTML = `<div class="ctl-row">
@@ -552,12 +572,29 @@ export function showMatch(app, m, onDone) {
     </div>`;
     ctl.classList.add("ask");
     buzz(40);
+    // 라커룸 대답 뒤: 발언권이 있으면 후반 전술을 건의하는 단계가 한 번 더 나온다 (§106). 교체돼 나간 뒤에는 묻지 않음
+    const htVoice = t.mood !== "off" && m.onPitch && !m.injured && tacticsVoice(state);
+    const afterTalk = html => {
+      startBtn(html + (htVoice ? `<div class="tac-pick" id="htTac">
+        <div class="tac-head"><b>후반 전술</b><span class="mute">감독님이 다시 물으신다. "후반은 어떻게 갈까?"</span></div>
+        <div class="tac-opts">${HT_TACTICS.map(x => `<button class="tac-btn" data-ht-tac="${x.k}"><b>${esc(x.label)}</b><small>${esc(x.desc)}</small></button>`).join("")}</div>
+        <p class="tac-note mute">고르지 않고 후반을 시작해도 지금 그대로 간다.</p></div>` : ""));
+      const box = ctl.querySelector("#htTac");
+      if (!box) return;
+      box.querySelectorAll("[data-ht-tac]").forEach(b => b.addEventListener("click", () => {
+        const k = b.dataset.htTac;
+        setBaseTactic(state, m, k);
+        sfx.play("good");
+        box.querySelectorAll("[data-ht-tac]").forEach(x => { x.classList.toggle("on", x === b); x.setAttribute("aria-pressed", String(x === b)); });
+        box.querySelector(".tac-note").innerHTML = `감독님: <b>"${esc(TACTIC_NAME[k])}"(으)로 가자.</b>`;
+      }));
+    };
     ctl.querySelectorAll("[data-h]").forEach(b => b.addEventListener("click", () => {
       const r = applyHalftime(state, m, +b.dataset.h);
       ctl.classList.remove("ask");
       sfx.play(t.mood === "scold" || t.mood === "off" ? "half" : "good");
       const buff = m.htBuff ? `<span class="chip kit">후반 ${m.htBuff.tag ? `${TAG_LABEL[m.htBuff.tag]} 선택` : "모든 선택"} 성공률 +${Math.round(m.htBuff.bonus * 1000) / 10}%p</span>` : "";
-      startBtn(`<div class="talk">${face}<div><div class="talk-who">${esc(staffOf(m, "coach"))}</div><p>"${esc(r?.reply || "")}"</p>${buff}</div></div>`);
+      afterTalk(`<div class="ht-talk ${t.mood}"><div class="talk">${face}<div><div class="talk-who">${esc(staffOf(m, "coach"))}</div><p>"${esc(r?.reply || "")}"</p>${buff}</div></div></div>`);
     }));
     ctl.querySelector("[data-h]")?.focus({ preventScroll: true });
   }

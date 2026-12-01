@@ -1060,7 +1060,7 @@ function newGame(player) {
     relations: { coach: growthTypeOf(player.growthType).coach ?? 50, teacher: 50 },   // 출신마다 처음 감독 신뢰가 다름
     team: { roster: ROSTER.map((r, i) => ({ ...r, id: `m${i}`, ovrNow: r.ovr })) },
     record: { apps: 0, starts: 0, goals: 0, assists: 0, mom: 0, ratings: [], matches: [], leagues: [], tournaments: [], titles: [] },
-    flags: { academicLevel: 0, wasBenchInG1: false, captain: false, wore10: false, nationalChampion: false },
+    flags: { academicLevel: 0, wasBenchInG1: false, captain: false, wore10: false, nationalChampion: false, kicker: {} },
     league: null, tour: null, scouting: {}, rolls: {}, career: {},
     yearStart: null,
     inbox: [],
@@ -5904,6 +5904,72 @@ return { SCENES };
 })();
 (__fix["data/scenes.js"] || []).forEach(f => f());
 
+// ── js/engine/kicker.js
+__m["js/engine/kicker.js"] = (function () {
+const {mail} = __m["js/state.js"];
+// 세트피스 전담 키커 (CK·FK·PK): 조건을 처음 채운 주에 감독님이 임명하고 메일을 보냅니다.
+// 경기 엔진은 state.flags.kicker[key]가 켜져 있고 내가 경기장 위에 있으면 그 자리를 나에게 맡깁니다 (match.js의 S.pickTaker).
+
+const KICKER_SLOTS = [
+  { key: "corner", badge: "CK", label: "코너킥 전담", kind: "corner",
+    title: "코너킥은 이제 네가 찬다",
+    body: (n) => `${n}아, 이번 주부터 우리 코너킥은 네가 차라.\n\n코너킥 하나로 경기가 바뀌는 걸 너도 봤을 거다. 아무나 서는 자리가 아니다. 공을 올릴지, 짧게 줄지, 그 판단까지 네가 해라.\n\n부담 갖지 마라. 네 발이면 충분하다.` },
+  { key: "fk", badge: "FK", label: "프리킥 전담", kind: "fk",
+    title: "프리킥은 이제 네가 찬다",
+    body: (n) => `${n}아, 이번 주부터 프리킥은 네가 차라.\n\n골문 앞이든 멀리서든, 반칙으로 멈춘 경기를 다시 여는 건 차는 놈 몫이다. 벽 너머를 볼 줄 아는 선수가 우리 팀에 너 하나뿐이더라.\n\n연습할 때 벽 세워 놓고 한 번씩 더 차 봐라.` },
+  { key: "pk", badge: "PK", label: "페널티킥 전담", kind: "pk",
+    title: "페널티킥은 이제 네가 찬다",
+    body: (n) => `${n}아, 이번 주부터 페널티킥은 네가 차라.\n\n페널티킥은 실력보다 배짱이다. 골키퍼 눈을 보지 말고, 네가 정한 곳으로 그냥 차라. 못 넣어도 다음엔 또 네 차례다.\n\n그 자리에 설 수 있는 선수는 많지 않다.` },
+];
+
+const KICKER_KIND = { corner: "corner", fk: "fk", pk: "pk" };   // 경기 재시작 종류 → 전담 자리
+
+// 임명 조건 (plan: 공격 자리 조건과 감독 신뢰, PK는 슈팅·집중력)
+function kickerTest(state, key) {
+  const st = state.player.stats, t = st.tech, mn = st.mental;
+  if (key === "corner" || key === "fk") {
+    if (!(t.pass >= 65 || t.cross >= 65 || t.shoot >= 65)) return false;
+    return state.relations.coach >= 55;
+  }
+  if (key === "pk") {
+    if (!(t.shoot >= 68 && mn.focus >= 60)) return false;
+    return state.relations.coach >= 55 || !!state.flags.captain;
+  }
+  return false;
+}
+
+// 이번 주에 처음 채운 자리를 기록하고 감독님 메일을 보냅니다. 새로 맡은 자리 목록을 돌려줍니다
+function kickerWeekly(state) {
+  state.flags.kicker ||= {};
+  const got = KICKER_SLOTS.filter(s => !state.flags.kicker[s.key] && kickerTest(state, s.key));
+  if (!got.length) return [];
+  for (const s of got) state.flags.kicker[s.key] = true;
+  const name = state.player.name;
+  if (got.length > 1) {
+    const what = got.map(s => s.label.replace(" 전담", "")).join("·");
+    const each = got.map(s => s.key === "pk"
+      ? "페널티킥은 실력보다 배짱이다. 골키퍼 눈을 보지 말고, 네가 정한 곳으로 그냥 차라."
+      : "정지된 공을 어디로 보낼지 정하는 건 차는 놈 몫이다. 올릴지, 짧게 줄지, 그 판단까지 네가 해라.");
+    mail(state, "coach", `${what} 전담`,
+      `${name}아, 이번 주부터 우리 ${what}은 네가 차라.\n\n${[...new Set(each)].join("\n\n")}\n\n부담 갖지 마라. 연습할 때 한 번씩 더 차 보면 된다.`);
+  } else {
+    const s = got[0];
+    mail(state, "coach", s.title, s.body(name));
+  }
+  return got.map(s => s.key);
+}
+
+// 화면 표시용 배지 (FK 전담, CK 전담, PK 전담)
+function kickerBadges(state) {
+  const f = state.flags?.kicker || {};
+  return KICKER_SLOTS.filter(s => f[s.key]).map(s => ({ badge: s.badge, label: `${s.badge} 전담`, full: s.label }));
+}
+const kickerOf = (state, key) => !!(state.flags?.kicker || {})[key];
+
+return { KICKER_SLOTS, KICKER_KIND, kickerTest, kickerWeekly, kickerBadges, kickerOf };
+})();
+(__fix["js/engine/kicker.js"] || []).forEach(f => f());
+
 // ── js/engine/sim.js
 __m["js/engine/sim.js"] = (function () {
 const {rand, range, int, clamp} = __m["js/rng.js"];
@@ -7173,6 +7239,7 @@ function prepRestart(S) {
   else spot = [clamp(R.x, 0.5, 104.5), clamp(R.y, 0.3, 67.7)];
   R.spot = spot;
   let taker = R.taker;
+  if (!taker && S.pickTaker) taker = S.pickTaker(R.kind, team, spot) || null;   // 세트피스 전담 키커 (설정한 팀·선수만)
   if (!taker) {
     if (R.kind === "goalkick") taker = gkOf(S, team);
     else if (R.kind === "pk") taker = S.pkTaker?.(team) || S.P.filter(p => p.team === team && p.pos !== "GK").sort((a, b) => b.st.shoot - a.st.shoot)[0];
@@ -7873,6 +7940,7 @@ const {turnInfo} = __m["js/engine/calendar.js"];
 const {oppLineup, noteOpp} = __m["js/engine/opponents.js"];
 const {nemesisOf, nemesisAfter} = __m["js/engine/nemesis.js"];
 const {SCENES} = __m["data/scenes.js"];
+const {KICKER_KIND} = __m["js/engine/kicker.js"];
 const {createSim, setGameState, step: simStep, DT, RATE, HALF_T, playT, kickoffSetup, soSetup, soKick, soReady, soSetResult, soCancelNext, setScript, stageStart, minuteOf, meOf, gkOf, setRestart, passTo, kickLoose, pokeOut} = __m["js/engine/sim.js"];
 // 경기 엔진: 경기장 시뮬레이션(sim.js)이 실제로 경기를 굴리고, 여기서는 그 사건을 중계 문장으로 받아 적습니다.
 // 공이나 상황이 실제로 나에게 오면 그때의 자리와 압박에 맞는 장면(SITUATIONS)을 골라 멈추고 선택을 받습니다.
@@ -7895,11 +7963,13 @@ const staffOf = (m, who) => (m?.fx?.jn ? JN_STAFF : STAFF)[who === "coach" ? "co
 
 
 
+
 const LENGTH = 70;
 const MY_SLOT = { FW: 0, MF: 1, DF: 1 };        // 경기장에서 내가 서는 자리 (포지션 안 순서). 세부 포지션이 정해지면 그 자리
 const detailOf = p => { const d = p?.detailPos && DETAIL_POS[p.detailPos]; return d && d.pos === p.position ? d : null; };
 const mySlotOf = p => detailOf(p)?.slot ?? MY_SLOT[p.position];
 const HALF = 35;
+const KICKER_REACH = 55;                               // 전담 키커가 공 자리에서 이만큼(미터) 안에 있을 때만 내가 차고, 아니면 기본 키커
 const STATUS_LABEL = { start: "선발 출전", sub: "교체 출전", bench: "벤치 대기", out: "명단 제외" };
 
 // ── 문장 채우기 (받침에 맞는 조사) ───
@@ -8318,6 +8388,16 @@ function prepareMatch(state, info, fx) {
   S.noPen = {};
   Object.defineProperty(m, "sim", { value: S, enumerable: false, configurable: true, writable: true });
   m.oppBlock = oppStyle.block || "mid";
+  // 세트피스 전담 키커(§107): 재시작 자리에서 내가 경기장 위에 있으면 그 공을 내가 찹니다
+  const kickerFlags = state.flags?.kicker || {};
+  S.pickTaker = (kind, team, spot) => {
+    const k = KICKER_KIND[kind];
+    if (!k || team !== "us" || !kickerFlags[k]) return null;
+    const M = meOf(S);
+    if (!M || !M.ri || M.stun > 0) return null;                                                     // 벤치·퇴장·넘어진 상태는 기본 키커
+    if (spot && Math.hypot(M.x - spot[0], M.y - spot[1]) > KICKER_REACH) return null;              // 너무 멀면 공이 순간이동하므로 기본 키커
+    return M;
+  };
   m.oppTaste = fx.elementary ? null : OPP_TASTE[styleOf(fx.opponent.name).key] || null;   // 상대 성향에 따라 자주 나오는 장면
   m.recent = {}; for (const ids of recentOf(state)) for (const id of ids) m.recent[id] = (m.recent[id] || 0) + 1;   // 최근 경기에서 본 장면
   return m;
@@ -9368,6 +9448,64 @@ function startMoment(state, m, sit, ctx, lines, ts) {
   stageStart(S, hint);
   S.bias = null;
 }
+// ── 전·후반 베이스 전술 (감독 주도 → 발언권 해금형, §106) ─────────────────────────
+// 경기 중 15초짜리 임시 지시(setTactic)와 따로 삽니다. 임시 지시는 keep에 그 순간 상태를 저장했다가 끝나면 되돌리므로,
+// 베이스 전술을 먼저 깔아 두면 임시 지시가 끝날 때 이 상태로 돌아옵니다.
+// 보정은 ±5~8% 안으로 절제 (S.scur·S.bias·S.script 진행은 건드리지 않음)
+const PRE_TACTICS = [
+  { k: "steady", label: "감독님 기본 전술", short: "기본", desc: "준비한 그대로, 균형 유지" },
+  { k: "press", label: "전방 압박 & 몰아치기", short: "압박", desc: "앞에서부터 압박, 공격·슈팅 조금 더" },
+  { k: "compact", label: "수비 간격 & 뒷공간 역습", short: "간격", desc: "간격을 좁혀 막고, 뺏으면 뒷공간으로" },
+  { k: "wide", label: "측면 넓히기", short: "측면", desc: "폭을 넓게 쓰고 크로스를 자주" },
+];
+const HT_TACTICS = [
+  { k: "hold", label: "그대로 유지", short: "유지", desc: "전반 흐름 그대로 간다" },
+  { k: "push", label: "라인 올리고 총공세", short: "총공세", desc: "수비 라인을 올려 앞으로 밀어붙인다" },
+  { k: "lock", label: "공 돌리며 잠그기", short: "잠그기", desc: "공을 돌려 시간을 먹고 상대 공격을 줄인다" },
+  { k: "behind", label: "뒷공간 역습", short: "역습", desc: "내려서서 뺏은 뒤 한 번에 뒷공간" },
+];
+const TACTIC_NAME = Object.fromEntries([...PRE_TACTICS, ...HT_TACTICS].map(t => [t.k, t.label]));
+// 발언권: 주장 완장, 또는 포지션 1순위 + 감독 신뢰 65, 또는 감독 신뢰 75
+// (경기 전·하프타임 전술은 선발로 뛰는 경기에서만 열립니다)
+function tacticsVoice(state) {
+  if (state.flags?.captain) return true;
+  if ((state.relations?.coach ?? 0) >= 75) return true;
+  return depthChart(state).rank === 1 && (state.relations?.coach ?? 0) >= 65;
+}
+function baseEffect(S, k) {
+  if (k === "steady" || k === "hold") return;                                    // 기본·유지: 경기장 수치를 바꾸지 않음
+  if (k === "press" || k === "push") { S.style.us = { ...S.style.us, press: true, counter: true }; S.attackP.us = Math.min(0.98, S.attackP.us + (k === "push" ? 0.06 : 0.05)); S.shootMul = { ...(S.shootMul || {}), us: (S.shootMul?.us ?? 1) * 1.05 }; }
+  if (k === "compact") { S.style.us = { ...S.style.us, compact: true, counter: true }; S.attackP.them = S.attackP.them * 0.95; }
+  if (k === "wide") { S.style.us = { ...S.style.us, cross: true, wide: true }; S.attackP.us = Math.min(0.98, S.attackP.us + 0.04); }
+  if (k === "lock") { S.style.us = { ...S.style.us, keep: true, compact: true }; S.attackP.them = S.attackP.them * 0.92; }
+  if (k === "behind") { S.style.us = { ...S.style.us, counter: true }; S.attackP.us = Math.min(0.98, S.attackP.us + 0.03); }
+}
+function endBaseTactic(m) {
+  const S = m.sim, T = m.baseTactic; if (!T) return;
+  S.style.us = T.keep; S.attackP = T.att; S.shootMul = T.sm || null;
+  m.baseTactic = null;
+}
+// 전·후반 전술을 정합니다 (경기 전 / 하프타임 화면). auto: 화면 없이 자동 진행할 때(감독 신뢰 변화 없음)
+function setBaseTactic(state, m, k, { auto = false } = {}) {
+  const S = m?.sim;
+  if (!S || m.done) return null;
+  if (m.tactic) endTactic(m);                          // 임시 지시를 먼저 걷어 내고 (베이스 상태로 돌아온 뒤)
+  endBaseTactic(m);                                    // 앞서 깔아 둔 베이스도 원래대로
+  m.baseTacticKey = k;
+  if (k !== "steady" && k !== "hold") {
+    m.baseTactic = { k, keep: { ...S.style.us }, att: { ...S.attackP }, sm: S.shootMul ? { ...S.shootMul } : null };
+    baseEffect(S, k);
+  }
+  if (!auto && k === "steady" && state?.relations) state.relations.coach = clamp(state.relations.coach + 1, 0, 100);   // 감독님 뜻을 따름: 신뢰 소폭 상승
+  return m.baseTacticKey;
+}
+// 화면 없이 경기를 굴릴 때(결과만 보기·다른 경기 자동 진행): 발언권이 있으면 감독님이 정한 전술로 시작합니다
+function autoBaseTactic(state, m) {
+  if (!m || m.baseTacticKey || m.status !== "start" || !tacticsVoice(state)) return;
+  const key = styleOf(m.fx.opponent.name).key;
+  const pickIt = { press: "compact", long: "press", counter: "press", keep: "press", cross: "compact", rough: "wide", ace: "compact", low: "wide" }[key] || "steady";
+  setBaseTactic(state, m, pickIt, { auto: true });
+}
 // 경기 흐름 지시: up 몰아침(슈팅·공격 시작 늘림, 압박) / calm 공 돌리기(상대 공격 시작 줄임) / wide 측면 공격
 // high 라인 올리기(압박형 움직임) / behind 뺏으면 뒷공간(역습형 움직임) / compact 간격 좁히기 (하프타임 지시)
 function setTactic(m, k, dur = 15) {
@@ -9546,8 +9684,8 @@ function next(state, m) {
         if (chance(0.5)) { m.momentQ.unshift(m.minute); m.want = null; startMoment(state, m, sit, { cat: "recv", poss: "us", holder: M }, lines, S.t); continue; }
       }
     }
-    // 수비수: 우리 코너킥을 얻으면 (한 경기 한 번, 45%) 박스로 올라가는 장면
-    if (m.myPos === "DF" && m.onPitch && meOf(S) && !m.injured && !m.subbedOff && !m.used.dfCorner && S.restart?.kind === "corner" && S.restart.team === "us" && !S.restart.hold && S.restart.ready && !S.script.length && !S.scur && playT(S) < (m.half === 1 ? HALF_T : 2 * HALF_T) - 7) {
+    // 수비수: 우리 코너킥을 얻으면 (한 경기 한 번, 45%) 박스로 올라가는 장면. 내가 그 코너를 차는 날은 빼 (§107)
+    if (m.myPos === "DF" && m.onPitch && meOf(S) && !m.injured && !m.subbedOff && !m.used.dfCorner && S.restart?.kind === "corner" && S.restart.team === "us" && S.restart.taker !== meOf(S) && !S.restart.hold && S.restart.ready && !S.script.length && !S.scur && playT(S) < (m.half === 1 ? HALF_T : 2 * HALF_T) - 7) {
       m.used.dfCorner = true;
       const sit = SITUATIONS.find(x => x.id === "df_corner_attack");
       if (sit && chance(0.45)) { m.momentQ.unshift(m.minute); m.want = null; startMoment(state, m, sit, { cat: "set:corner", poss: "us", set: S.restart }, lines, S.t); continue; }
@@ -10741,6 +10879,7 @@ function autoChoice(m) {
 function autoPlay(state, m, { untilShootout = false } = {}) {
   let guard = 0;
   m.autoAll = true;
+  autoBaseTactic(state, m);            // 화면 없이 진행할 때: 발언권이 있으면 감독님이 전술을 정해 둔다 (전·하프타임 대기 없음)
   while (!m.done && guard++ < 5000) {
     if (untilShootout && m.so) { m.autoAll = false; return; }   // '결과만 보기'도 승부차기는 건너뛰지 않음
     if (m.pending) resolve(state, m, autoChoice(m));
@@ -10872,7 +11011,7 @@ function finishMatch(state, m) {
 // 점검 도구용 (tools/dev): 장면 조건 함수
 const _dev = { holderOk: (ctx, s, S, m) => holderOk(ctx, s, S, m), newSceneOk: (ctx, sc, S, m) => newSceneOk(ctx, sc, S, m), sitCat: s => sitCat(s), canSit: (state, m, s) => canSit(state, m, s) };
 
-return { staffOf, LENGTH, MY_SLOT, detailOf, mySlotOf, HALF, STATUS_LABEL, fill, eligibility, tagFit, TAG_LABEL, choiceTag, timingKind, timingOf, DEV, CAL, styleSim, prepareMatch, choiceMood, FLOW_RULE, next, statLine, prob, playKind, resolve, applyHalftime, autoChoice, autoPlay, finishMatch, _dev };
+return { staffOf, LENGTH, MY_SLOT, detailOf, mySlotOf, HALF, STATUS_LABEL, fill, eligibility, tagFit, TAG_LABEL, choiceTag, timingKind, timingOf, DEV, CAL, styleSim, prepareMatch, choiceMood, PRE_TACTICS, HT_TACTICS, TACTIC_NAME, tacticsVoice, setBaseTactic, FLOW_RULE, next, statLine, prob, playKind, resolve, applyHalftime, autoChoice, autoPlay, finishMatch, _dev };
 })();
 (__fix["js/engine/match.js"] || []).forEach(f => f());
 
@@ -14015,8 +14154,10 @@ const {mail, snapshotStats} = __m["js/state.js"];
 const {CAPTAINS, STAFF} = __m["data/roster.js"];
 const {INJURIES, injure} = __m["js/engine/injury.js"];
 const {checkTraits} = __m["js/engine/traits.js"];
+const {kickerWeekly} = __m["js/engine/kicker.js"];
 const {normal, chance, clamp, int, weighted, range} = __m["js/rng.js"];
 // 한 주 진행: 행동 → 경기 → 시험 → 부상 → 학업 체크 → 다음 주
+
 
 
 
@@ -14196,6 +14337,8 @@ function endWeek(state, ctx, matchResult) {
   p.condition.morale = clamp(p.condition.morale, 0, 100);
   p.condition.fatigue = clamp(p.condition.fatigue - 8, 0, 100);
   state.relations.coach = clamp(state.relations.coach, 0, 100);
+  const newKickers = kickerWeekly(state);           // 세트피스 전담 키커 임명 (§107)
+  if (newKickers.length) report.kickers = newKickers;
 
   // 5. 부상
   const inj = p.condition.injury;
@@ -18141,7 +18284,9 @@ return { createPitch };
 
 // ── js/ui/match.js
 __m["js/ui/match.js"] = (function () {
-const {staffOf, next, resolve, autoChoice, autoPlay, finishMatch, applyHalftime, STATUS_LABEL, TAG_LABEL} = __m["js/engine/match.js"];
+const {staffOf, next, resolve, autoChoice, autoPlay, finishMatch, applyHalftime, setBaseTactic, tacticsVoice, PRE_TACTICS, HT_TACTICS, TACTIC_NAME, STATUS_LABEL, TAG_LABEL} = __m["js/engine/match.js"];
+const {kickerBadges} = __m["js/engine/kicker.js"];
+const {styleOf} = __m["js/engine/advice.js"];
 const {track} = __m["js/net/online.js"];
 const {practiceGuide} = __m["js/ui/tutorial.js"];
 const {frameNow} = __m["js/engine/sim.js"];
@@ -18156,6 +18301,8 @@ const {sfx} = __m["js/ui/sfx.js"];
 const {bgm} = __m["js/ui/bgm.js"];
 const {createPitch} = __m["js/ui/pitch.js"];
 // 경기 화면: 전광판 → 22명이 움직이는 경기장 → 문자 중계 → 내 장면 선택지
+
+
 
 
 
@@ -18570,6 +18717,7 @@ function showMatch(app, m, onDone) {
   const statusLine = m.onPitch
     ? (m.status === "sub" ? STATUS_LABEL.bench : STATUS_LABEL[m.status])   // 교체 투입은 미리 알려 주지 않음
     : `${STATUS_LABEL[m.status]}${m.reason ? `: ${m.reason}` : ""}`;
+  const voiceOn = m.status === "start" && tacticsVoice(state);        // 전술 발언권 (§106): 선발로 뛰는 경기에서만
   const barPct = v => Math.round(Math.max(5, Math.min(95, 50 + (v - 50) * 3)));
   ctl.innerHTML = `<div class="prematch">
     <div class="pm-me">
@@ -18583,12 +18731,20 @@ function showMatch(app, m, onDone) {
       const sk = { night: "🌙 조명 경기", dusk: "🌇 해 질 녘" }[m.sky];
       return `<div class="pm-tags"><span class="cond ${c.cls}">컨디션 ${c.label}</span><span class="mute">선택 성공률 ${mp > 0 ? "+" : ""}${mp}%p</span>
         ${wx ? `<span class="chip wx">${wx}</span>` : ""}${sk ? `<span class="chip wx">${sk}</span>` : ""}
+        ${m.status === "start" && kickerBadges(state).length ? `<span class="chip kit" title="세트피스 전담">세트피스 ${kickerBadges(state).map(x => x.badge).join("·")}</span>` : ""}
         ${role ? `<span class="chip ${m.star >= 1 ? "kit" : ""}">영향력: ${role}</span>` : ""}</div>`; })()}
     ${m.talk ? `<div class="talk">
       <div class="talk-face">${img(m.fx.jn ? (m.talk.who === "coach" ? "npc_jn_coach" : "npc_jn_assistant") : m.talk.who === "coach" ? "npc_coach" : "npc_assistant", "")}</div>
       <div><div class="talk-who">${esc(staffOf(m, m.talk.who))}</div>
         <p>"${esc(m.talk.text)}"</p>
         ${m.talk.tag ? `<span class="chip kit">지시: ${TAG_LABEL[m.talk.tag]}</span> <span class="mute" style="font-size:12px">같은 종류를 고르면 성공률 +4%p</span>` : ""}</div></div>` : ""}
+    ${voiceOn ? `<div class="tac-pick" id="tacPick">
+      <div class="tac-talk"><div class="talk-face">${img(m.fx.jn ? "npc_jn_coach" : "npc_coach", "")}</div>
+        <div><div class="talk-who">${esc(staffOf(m, "coach"))}</div>
+        <p>"오늘은 어떻게 풀어가면 좋겠나? 상대 성향은 ${esc(styleOf(m.fx.opponent.name).label)}다. 네가 보기에 맞는 걸 골라 봐라."</p></div></div>
+      <div class="tac-opts">${PRE_TACTICS.map(t => `<button class="tac-btn" data-tac="${t.k}"><b>${esc(t.label)}</b><small>${esc(t.desc)}</small></button>`).join("")}</div>
+      <p class="tac-note mute">고르지 않고 킥오프해도 된다. 그때는 감독님이 정한 대로 간다.</p>
+    </div>` : ""}
     ${fx.school ? `<div class="alert gold">🎓 오늘 ${esc(fx.school.name)}(${tierLabel(fx.school.tier)}) ${esc(fx.school.coach)}님이 직접 보러 오셨습니다. 상대는 고등학생이라 몸싸움이 버겁습니다.</div>` : ""}
     ${m.oppAce ? `<div class="alert">👀 주목할 상대: ${m.oppAce.pos} ${m.oppAce.number}번 ${esc(m.oppAce.name)} (${m.oppAce.grade}학년${m.oppAce.trait ? `, ${esc(m.oppAce.trait)}` : ""})</div>`
       : m.oppAceAbsent ? `<div class="alert">${esc(fillText("상대 에이스 {a|이/가} 오늘은 나오지 않습니다.", { a: m.oppAceAbsent }))}</div>` : ""}
@@ -18601,6 +18757,15 @@ function showMatch(app, m, onDone) {
   </div>`;
   ctl.querySelector("[data-start]").addEventListener("click", () => { setScene("bg_stadium", "match"); sfx.play("kickoff"); controls(); tick(); });
   ctl.querySelector("[data-skip]").addEventListener("click", skipAll);
+  // 전술 발언권: 고른 전술을 이 경기의 베이스로 깔아 둔다 (경기 중 15초 지시와 따로 유지)
+  const tacBox = ctl.querySelector("#tacPick");
+  if (tacBox) tacBox.querySelectorAll("[data-tac]").forEach(b => b.addEventListener("click", () => {
+    const k = b.dataset.tac;
+    setBaseTactic(state, m, k);
+    sfx.play("good");
+    tacBox.querySelectorAll("[data-tac]").forEach(x => { x.classList.toggle("on", x === b); x.setAttribute("aria-pressed", String(x === b)); });
+    tacBox.querySelector(".tac-note").innerHTML = `감독님: <b>"${esc(TACTIC_NAME[k])}"(으)로 간다.</b>${k === "steady" ? ` <span class="mute">감독님 신뢰 +1</span>` : ""}`;
+  }));
 
   function controls() {
     ctl.innerHTML = `<div class="ctl-row">
@@ -18708,12 +18873,29 @@ function showMatch(app, m, onDone) {
     </div>`;
     ctl.classList.add("ask");
     buzz(40);
+    // 라커룸 대답 뒤: 발언권이 있으면 후반 전술을 건의하는 단계가 한 번 더 나온다 (§106). 교체돼 나간 뒤에는 묻지 않음
+    const htVoice = t.mood !== "off" && m.onPitch && !m.injured && tacticsVoice(state);
+    const afterTalk = html => {
+      startBtn(html + (htVoice ? `<div class="tac-pick" id="htTac">
+        <div class="tac-head"><b>후반 전술</b><span class="mute">감독님이 다시 물으신다. "후반은 어떻게 갈까?"</span></div>
+        <div class="tac-opts">${HT_TACTICS.map(x => `<button class="tac-btn" data-ht-tac="${x.k}"><b>${esc(x.label)}</b><small>${esc(x.desc)}</small></button>`).join("")}</div>
+        <p class="tac-note mute">고르지 않고 후반을 시작해도 지금 그대로 간다.</p></div>` : ""));
+      const box = ctl.querySelector("#htTac");
+      if (!box) return;
+      box.querySelectorAll("[data-ht-tac]").forEach(b => b.addEventListener("click", () => {
+        const k = b.dataset.htTac;
+        setBaseTactic(state, m, k);
+        sfx.play("good");
+        box.querySelectorAll("[data-ht-tac]").forEach(x => { x.classList.toggle("on", x === b); x.setAttribute("aria-pressed", String(x === b)); });
+        box.querySelector(".tac-note").innerHTML = `감독님: <b>"${esc(TACTIC_NAME[k])}"(으)로 가자.</b>`;
+      }));
+    };
     ctl.querySelectorAll("[data-h]").forEach(b => b.addEventListener("click", () => {
       const r = applyHalftime(state, m, +b.dataset.h);
       ctl.classList.remove("ask");
       sfx.play(t.mood === "scold" || t.mood === "off" ? "half" : "good");
       const buff = m.htBuff ? `<span class="chip kit">후반 ${m.htBuff.tag ? `${TAG_LABEL[m.htBuff.tag]} 선택` : "모든 선택"} 성공률 +${Math.round(m.htBuff.bonus * 1000) / 10}%p</span>` : "";
-      startBtn(`<div class="talk">${face}<div><div class="talk-who">${esc(staffOf(m, "coach"))}</div><p>"${esc(r?.reply || "")}"</p>${buff}</div></div>`);
+      afterTalk(`<div class="ht-talk ${t.mood}"><div class="talk">${face}<div><div class="talk-who">${esc(staffOf(m, "coach"))}</div><p>"${esc(r?.reply || "")}"</p>${buff}</div></div></div>`);
     }));
     ctl.querySelector("[data-h]")?.focus({ preventScroll: true });
   }
@@ -19283,11 +19465,13 @@ const {isImportant} = __m["js/state.js"];
 const {JN_STAFF} = __m["js/engine/jn.js"];
 const {getPath} = __m["js/rng.js"];
 const {REL_ROLES, rivalGap, captainScore} = __m["js/engine/relations.js"];
+const {kickerBadges} = __m["js/engine/kicker.js"];
 const {isBirthdayWeek} = __m["js/engine/birthday.js"];
 const {blessedThisTerm} = __m["js/engine/events.js"];
 const {goalProgress} = __m["js/engine/goals.js"];
 const {jnFixture, JN_WEEK} = __m["js/engine/jn.js"];
 // 게임 안 화면들: 홈, 선수, 팀, 일정, 메시지
+
 
 
 
@@ -19365,6 +19549,15 @@ function fcCard(state, { big = false } = {}) {
 }
 const jerseyCard = state => `<section class="cardwrap">${fcCard(state)}
   <div class="card-under"><span title="코치 평가">잠재력 ${stars(state.player.coachStars)}</span></div></section>`;
+
+// 세트피스 전담 배지 (CK·FK·PK, §107). 선수·팀 화면에 같이 보입니다
+function kickerPanel(state) {
+  const b = kickerBadges(state);
+  if (!b.length) return "";
+  return `<section class="panel kicker-panel"><h2>세트피스 전담 <small>${b.map(x => x.badge).join(" · ")}</small></h2>
+    <div class="kick-badges">${b.map(x => `<span class="kick-badge" title="${esc(x.full)}"><b>${x.badge}</b><small>전담</small></span>`).join("")}</div>
+    <p class="mute" style="font-size:12px;margin:8px 0 0">경기에 나가 있을 때 이 자리에서 공을 찹니다.</p></section>`;
+}
 
 // 다음 경기 타일
 const shield = name => crest(name, { size: 54, cls: "shield" });
@@ -19666,7 +19859,7 @@ function playerView(state, tab = "stats") {
   }
   const tabs = [["stats", "능력치"], ["body", "신체"], ["traits", "특성"], ["record", "기록"]];
   return `<div class="cols">
-    <div>${jerseyCard(state)}</div>
+    <div>${jerseyCard(state)}${kickerPanel(state)}</div>
     <section class="panel">
       <div class="tabs" role="tablist">${tabs.map(([k, l]) => `<button role="tab" data-ptab="${k}" aria-selected="${tab === k}">${l}</button>`).join("")}</div>
       ${body}
@@ -19775,7 +19968,7 @@ function teamView(state, tab = "league") {
       .sort((a, b) => b.g - a.g || ["FW", "MF", "DF"].indexOf(a.position) - ["FW", "MF", "DF"].indexOf(b.position) || b.ovrNow - a.ovrNow);
     body = `<h2>고흥FC U-15 <small>${rows.length}명</small></h2>
       <table class="tbl"><thead><tr><th>번호</th><th>이름</th><th>학년</th><th>포지션</th><th class="r">OVR</th></tr></thead><tbody>
-      ${rows.map(r => `<tr class="${r.me ? "me" : ""}"><td class="num">${r.number}</td><td>${esc(r.name)}</td><td>중${r.g}</td>
+      ${rows.map(r => `<tr class="${r.me ? "me" : ""}"><td class="num">${r.number}</td><td>${esc(r.name)}${r.me ? kickerBadges(state).map(x => ` <span class="kick-chip">${x.label}</span>`).join("") : ""}</td><td>중${r.g}</td>
         <td><span class="pos-tag ${r.position}">${r.position}</span></td><td class="r num">${fl(r.ovrNow)}</td></tr>`).join("")}
       </tbody></table>
       <p class="mute" style="font-size:12px;margin:10px 0 0">선수 명단은 data/roster.js 파일에서 바꿀 수 있습니다.</p>`;
