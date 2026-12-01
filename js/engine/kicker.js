@@ -5,13 +5,13 @@ import { mail } from "../state.js";
 export const KICKER_SLOTS = [
   { key: "corner", badge: "CK", label: "코너킥 전담", kind: "corner",
     title: "코너킥은 이제 네가 찬다",
-    body: (n) => `${n}아, 이번 주부터 우리 코너킥은 네가 차라.\n\n코너킥 하나로 경기가 바뀌는 걸 너도 봤을 거다. 아무나 서는 자리가 아니다. 공을 올릴지, 짧게 줄지, 그 판단까지 네가 해라.\n\n부담 갖지 마라. 네 발이면 충분하다.` },
+    body: (n) => `${n}, 이번 주부터 우리 코너킥은 네가 차라.\n\n코너킥 하나로 경기가 바뀌는 걸 너도 봤을 거다. 아무나 서는 자리가 아니다. 공을 올릴지, 짧게 줄지, 그 판단까지 네가 해라.\n\n부담 갖지 마라. 네 발이면 충분하다.` },
   { key: "fk", badge: "FK", label: "프리킥 전담", kind: "fk",
     title: "프리킥은 이제 네가 찬다",
-    body: (n) => `${n}아, 이번 주부터 프리킥은 네가 차라.\n\n골문 앞이든 멀리서든, 반칙으로 멈춘 경기를 다시 여는 건 차는 놈 몫이다. 벽 너머를 볼 줄 아는 선수가 우리 팀에 너 하나뿐이더라.\n\n연습할 때 벽 세워 놓고 한 번씩 더 차 봐라.` },
+    body: (n) => `${n}, 이번 주부터 프리킥은 네가 차라.\n\n골문 앞이든 멀리서든, 멈춘 경기를 다시 여는 건 결국 차는 사람 몫이다. 벽 너머를 볼 줄 아는 선수가 우리 팀에 너 하나뿐이더라.\n\n연습할 때 벽 세워 놓고 한 번씩 더 차 봐라.` },
   { key: "pk", badge: "PK", label: "페널티킥 전담", kind: "pk",
     title: "페널티킥은 이제 네가 찬다",
-    body: (n) => `${n}아, 이번 주부터 페널티킥은 네가 차라.\n\n페널티킥은 실력보다 배짱이다. 골키퍼 눈을 보지 말고, 네가 정한 곳으로 그냥 차라. 못 넣어도 다음엔 또 네 차례다.\n\n그 자리에 설 수 있는 선수는 많지 않다.` },
+    body: (n) => `${n}, 이번 주부터 페널티킥은 네가 차라.\n\n페널티킥은 실력보다 배짱이다. 골키퍼 눈을 보지 말고, 네가 정한 곳으로 그냥 차라. 못 넣어도 다음엔 또 네 차례다.\n\n그 자리에 설 수 있는 선수는 많지 않다.` },
 ];
 
 export const KICKER_KIND = { corner: "corner", fk: "fk", pk: "pk" };   // 경기 재시작 종류 → 전담 자리
@@ -36,14 +36,16 @@ export function kickerWeekly(state) {
   const got = KICKER_SLOTS.filter(s => !state.flags.kicker[s.key] && kickerTest(state, s.key));
   if (!got.length) return [];
   for (const s of got) state.flags.kicker[s.key] = true;
-  const name = state.player.name;
+  // 부르는 이름: 세 글자면 이름만, 받침 있으면 "아" 없으면 "야" (민준아, 지후야) — 다른 대사의 {given|아/야}와 같음 (§108)
+  const full = state.player.name, given = full.length === 3 ? full.slice(1) : full;
+  const last = given.charCodeAt(given.length - 1), name = given + (last >= 0xAC00 && last <= 0xD7A3 && (last - 0xAC00) % 28 ? "아" : "야");
   if (got.length > 1) {
     const what = got.map(s => s.label.replace(" 전담", "")).join("·");
     const each = got.map(s => s.key === "pk"
       ? "페널티킥은 실력보다 배짱이다. 골키퍼 눈을 보지 말고, 네가 정한 곳으로 그냥 차라."
-      : "정지된 공을 어디로 보낼지 정하는 건 차는 놈 몫이다. 올릴지, 짧게 줄지, 그 판단까지 네가 해라.");
+      : "멈춰 있는 공을 어디로 보낼지는 차는 사람이 정하는 거다. 올릴지, 짧게 줄지, 그 판단까지 네가 해라.");
     mail(state, "coach", `${what} 전담`,
-      `${name}아, 이번 주부터 우리 ${what}은 네가 차라.\n\n${[...new Set(each)].join("\n\n")}\n\n부담 갖지 마라. 연습할 때 한 번씩 더 차 보면 된다.`);
+      `${name}, 이번 주부터 우리 ${what}은 네가 차라.\n\n${[...new Set(each)].join("\n\n")}\n\n부담 갖지 마라. 연습할 때 한 번씩 더 차 보면 된다.`);
   } else {
     const s = got[0];
     mail(state, "coach", s.title, s.body(name));

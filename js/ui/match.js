@@ -585,7 +585,7 @@ export function showMatch(app, m, onDone) {
       startBtn(html + (htVoice ? `<div class="tac-pick" id="htTac">
         <div class="tac-head"><b>후반 전술</b><span class="mute">${esc(askLine(c))}</span></div>
         <div class="tac-opts">${HT_TACTICS.map(x => `<button class="tac-btn" data-ht-tac="${x.k}"><b>${esc(x.label)}</b><small>${esc(x.desc)}</small></button>`).join("")}</div>
-        <p class="tac-note mute">고르지 않고 후반을 시작해도 지금 그대로 간다.</p></div>` : ""), htVoice ? 14 : 8);   // 네 가지를 읽고 고를 시간
+        <p class="tac-note mute">안 골라도 지금 전술 그대로 후반이 시작된다.</p></div>` : ""), htVoice ? 14 : 8);   // 네 가지를 읽고 고를 시간
       const box = ctl.querySelector("#htTac");
       if (!box) return;
       if (c?.keep) {   // '그대로 유지'가 먼저 골라져 있음 (바꾸면 다른 것을 누르면 됨)

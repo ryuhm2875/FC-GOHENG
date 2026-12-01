@@ -5913,13 +5913,13 @@ const {mail} = __m["js/state.js"];
 const KICKER_SLOTS = [
   { key: "corner", badge: "CK", label: "코너킥 전담", kind: "corner",
     title: "코너킥은 이제 네가 찬다",
-    body: (n) => `${n}아, 이번 주부터 우리 코너킥은 네가 차라.\n\n코너킥 하나로 경기가 바뀌는 걸 너도 봤을 거다. 아무나 서는 자리가 아니다. 공을 올릴지, 짧게 줄지, 그 판단까지 네가 해라.\n\n부담 갖지 마라. 네 발이면 충분하다.` },
+    body: (n) => `${n}, 이번 주부터 우리 코너킥은 네가 차라.\n\n코너킥 하나로 경기가 바뀌는 걸 너도 봤을 거다. 아무나 서는 자리가 아니다. 공을 올릴지, 짧게 줄지, 그 판단까지 네가 해라.\n\n부담 갖지 마라. 네 발이면 충분하다.` },
   { key: "fk", badge: "FK", label: "프리킥 전담", kind: "fk",
     title: "프리킥은 이제 네가 찬다",
-    body: (n) => `${n}아, 이번 주부터 프리킥은 네가 차라.\n\n골문 앞이든 멀리서든, 반칙으로 멈춘 경기를 다시 여는 건 차는 놈 몫이다. 벽 너머를 볼 줄 아는 선수가 우리 팀에 너 하나뿐이더라.\n\n연습할 때 벽 세워 놓고 한 번씩 더 차 봐라.` },
+    body: (n) => `${n}, 이번 주부터 프리킥은 네가 차라.\n\n골문 앞이든 멀리서든, 멈춘 경기를 다시 여는 건 결국 차는 사람 몫이다. 벽 너머를 볼 줄 아는 선수가 우리 팀에 너 하나뿐이더라.\n\n연습할 때 벽 세워 놓고 한 번씩 더 차 봐라.` },
   { key: "pk", badge: "PK", label: "페널티킥 전담", kind: "pk",
     title: "페널티킥은 이제 네가 찬다",
-    body: (n) => `${n}아, 이번 주부터 페널티킥은 네가 차라.\n\n페널티킥은 실력보다 배짱이다. 골키퍼 눈을 보지 말고, 네가 정한 곳으로 그냥 차라. 못 넣어도 다음엔 또 네 차례다.\n\n그 자리에 설 수 있는 선수는 많지 않다.` },
+    body: (n) => `${n}, 이번 주부터 페널티킥은 네가 차라.\n\n페널티킥은 실력보다 배짱이다. 골키퍼 눈을 보지 말고, 네가 정한 곳으로 그냥 차라. 못 넣어도 다음엔 또 네 차례다.\n\n그 자리에 설 수 있는 선수는 많지 않다.` },
 ];
 
 const KICKER_KIND = { corner: "corner", fk: "fk", pk: "pk" };   // 경기 재시작 종류 → 전담 자리
@@ -5944,14 +5944,16 @@ function kickerWeekly(state) {
   const got = KICKER_SLOTS.filter(s => !state.flags.kicker[s.key] && kickerTest(state, s.key));
   if (!got.length) return [];
   for (const s of got) state.flags.kicker[s.key] = true;
-  const name = state.player.name;
+  // 부르는 이름: 세 글자면 이름만, 받침 있으면 "아" 없으면 "야" (민준아, 지후야) — 다른 대사의 {given|아/야}와 같음 (§108)
+  const full = state.player.name, given = full.length === 3 ? full.slice(1) : full;
+  const last = given.charCodeAt(given.length - 1), name = given + (last >= 0xAC00 && last <= 0xD7A3 && (last - 0xAC00) % 28 ? "아" : "야");
   if (got.length > 1) {
     const what = got.map(s => s.label.replace(" 전담", "")).join("·");
     const each = got.map(s => s.key === "pk"
       ? "페널티킥은 실력보다 배짱이다. 골키퍼 눈을 보지 말고, 네가 정한 곳으로 그냥 차라."
-      : "정지된 공을 어디로 보낼지 정하는 건 차는 놈 몫이다. 올릴지, 짧게 줄지, 그 판단까지 네가 해라.");
+      : "멈춰 있는 공을 어디로 보낼지는 차는 사람이 정하는 거다. 올릴지, 짧게 줄지, 그 판단까지 네가 해라.");
     mail(state, "coach", `${what} 전담`,
-      `${name}아, 이번 주부터 우리 ${what}은 네가 차라.\n\n${[...new Set(each)].join("\n\n")}\n\n부담 갖지 마라. 연습할 때 한 번씩 더 차 보면 된다.`);
+      `${name}, 이번 주부터 우리 ${what}은 네가 차라.\n\n${[...new Set(each)].join("\n\n")}\n\n부담 갖지 마라. 연습할 때 한 번씩 더 차 보면 된다.`);
   } else {
     const s = got[0];
     mail(state, "coach", s.title, s.body(name));
@@ -9461,15 +9463,15 @@ const PRE_TACTICS = [
 const HT_TACTICS = [
   { k: "hold", label: "그대로 유지", short: "유지", desc: "전반 흐름 그대로 간다" },
   { k: "push", label: "라인 올리고 총공세", short: "총공세", desc: "수비 라인을 올려 앞으로 밀어붙인다" },
-  { k: "lock", label: "공 돌리며 잠그기", short: "잠그기", desc: "공을 돌려 시간을 먹고 상대 공격을 줄인다" },
-  { k: "behind", label: "뒷공간 역습", short: "역습", desc: "내려서서 뺏은 뒤 한 번에 뒷공간" },
+  { k: "lock", label: "공 돌리며 잠그기", short: "잠그기", desc: "공을 돌리며 시간을 끌고, 상대에게 공을 덜 준다" },
+  { k: "behind", label: "뒷공간 역습", short: "역습", desc: "내려앉아 버티다가, 뺏으면 한 번에 뒷공간으로" },
 ];
 const TACTIC_NAME = Object.fromEntries([...PRE_TACTICS, ...HT_TACTICS].map(t => [t.k, t.label]));
 // 전술을 정했을 때 중계에 남는 한 줄 (경기 시작 / 후반 시작)
 const TACTIC_LINE = {
   steady: "오늘은 감독님이 준비한 기본 전술로 간다.", press: "오늘은 앞에서부터 압박해 몰아치기로 했다.",
-  compact: "오늘은 간격을 좁혀 막고, 뺏으면 뒷공간으로 가기로 했다.", wide: "오늘은 측면을 넓게 쓰기로 했다.",
-  push: "후반은 라인을 올려 총공세로 간다.", lock: "후반은 공을 돌리며 잠그기로 했다.", behind: "후반은 내려서서 뒷공간 역습으로 간다.", hold: "후반은 전반 흐름 그대로 간다.",
+  compact: "오늘은 간격을 좁혀 버티다가, 뺏으면 뒷공간을 노린다.", wide: "오늘은 측면을 넓게 쓰기로 했다.",
+  push: "후반은 라인을 올려 총공세로 간다.", lock: "후반은 공을 돌리면서 시간을 끌기로 했다.", behind: "후반은 내려서서 뒷공간 역습으로 간다.", hold: "후반은 전반 흐름 그대로 간다.",
 };
 // 발언권: 주장 완장, 또는 포지션 1순위 + 감독 신뢰 65, 또는 감독 신뢰 75
 // (경기 전·하프타임 전술은 선발로 뛰는 경기에서만 열립니다)
@@ -18898,7 +18900,7 @@ function showMatch(app, m, onDone) {
       startBtn(html + (htVoice ? `<div class="tac-pick" id="htTac">
         <div class="tac-head"><b>후반 전술</b><span class="mute">${esc(askLine(c))}</span></div>
         <div class="tac-opts">${HT_TACTICS.map(x => `<button class="tac-btn" data-ht-tac="${x.k}"><b>${esc(x.label)}</b><small>${esc(x.desc)}</small></button>`).join("")}</div>
-        <p class="tac-note mute">고르지 않고 후반을 시작해도 지금 그대로 간다.</p></div>` : ""), htVoice ? 14 : 8);   // 네 가지를 읽고 고를 시간
+        <p class="tac-note mute">안 골라도 지금 전술 그대로 후반이 시작된다.</p></div>` : ""), htVoice ? 14 : 8);   // 네 가지를 읽고 고를 시간
       const box = ctl.querySelector("#htTac");
       if (!box) return;
       if (c?.keep) {   // '그대로 유지'가 먼저 골라져 있음 (바꾸면 다른 것을 누르면 됨)

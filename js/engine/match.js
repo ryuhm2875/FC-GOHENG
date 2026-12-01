@@ -1518,15 +1518,15 @@ export const PRE_TACTICS = [
 export const HT_TACTICS = [
   { k: "hold", label: "그대로 유지", short: "유지", desc: "전반 흐름 그대로 간다" },
   { k: "push", label: "라인 올리고 총공세", short: "총공세", desc: "수비 라인을 올려 앞으로 밀어붙인다" },
-  { k: "lock", label: "공 돌리며 잠그기", short: "잠그기", desc: "공을 돌려 시간을 먹고 상대 공격을 줄인다" },
-  { k: "behind", label: "뒷공간 역습", short: "역습", desc: "내려서서 뺏은 뒤 한 번에 뒷공간" },
+  { k: "lock", label: "공 돌리며 잠그기", short: "잠그기", desc: "공을 돌리며 시간을 끌고, 상대에게 공을 덜 준다" },
+  { k: "behind", label: "뒷공간 역습", short: "역습", desc: "내려앉아 버티다가, 뺏으면 한 번에 뒷공간으로" },
 ];
 export const TACTIC_NAME = Object.fromEntries([...PRE_TACTICS, ...HT_TACTICS].map(t => [t.k, t.label]));
 // 전술을 정했을 때 중계에 남는 한 줄 (경기 시작 / 후반 시작)
 const TACTIC_LINE = {
   steady: "오늘은 감독님이 준비한 기본 전술로 간다.", press: "오늘은 앞에서부터 압박해 몰아치기로 했다.",
-  compact: "오늘은 간격을 좁혀 막고, 뺏으면 뒷공간으로 가기로 했다.", wide: "오늘은 측면을 넓게 쓰기로 했다.",
-  push: "후반은 라인을 올려 총공세로 간다.", lock: "후반은 공을 돌리며 잠그기로 했다.", behind: "후반은 내려서서 뒷공간 역습으로 간다.", hold: "후반은 전반 흐름 그대로 간다.",
+  compact: "오늘은 간격을 좁혀 버티다가, 뺏으면 뒷공간을 노린다.", wide: "오늘은 측면을 넓게 쓰기로 했다.",
+  push: "후반은 라인을 올려 총공세로 간다.", lock: "후반은 공을 돌리면서 시간을 끌기로 했다.", behind: "후반은 내려서서 뒷공간 역습으로 간다.", hold: "후반은 전반 흐름 그대로 간다.",
 };
 // 발언권: 주장 완장, 또는 포지션 1순위 + 감독 신뢰 65, 또는 감독 신뢰 75
 // (경기 전·하프타임 전술은 선발로 뛰는 경기에서만 열립니다)
