@@ -18,6 +18,7 @@ import { turnInfo } from "./calendar.js";
 import { oppLineup, noteOpp } from "./opponents.js";
 import { nemesisOf, nemesisAfter } from "./nemesis.js";
 import { SCENES } from "../../data/scenes.js";
+import { KICKER_KIND } from "./kicker.js";
 import { createSim, setGameState, step as simStep, DT, RATE, HALF_T, playT, kickoffSetup, soSetup, soKick, soReady, soSetResult, soCancelNext, setScript, stageStart, minuteOf, meOf, gkOf, setRestart, passTo, kickLoose, pokeOut } from "./sim.js";
 
 export const LENGTH = 70;
@@ -25,6 +26,7 @@ export const MY_SLOT = { FW: 0, MF: 1, DF: 1 };        // 경기장에서 내가
 export const detailOf = p => { const d = p?.detailPos && DETAIL_POS[p.detailPos]; return d && d.pos === p.position ? d : null; };
 export const mySlotOf = p => detailOf(p)?.slot ?? MY_SLOT[p.position];
 export const HALF = 35;
+const KICKER_REACH = 55;                               // 전담 키커가 공 자리에서 이만큼(미터) 안에 있을 때만 내가 차고, 아니면 기본 키커
 export const STATUS_LABEL = { start: "선발 출전", sub: "교체 출전", bench: "벤치 대기", out: "명단 제외" };
 
 // ── 문장 채우기 (받침에 맞는 조사) ───
@@ -443,6 +445,16 @@ export function prepareMatch(state, info, fx) {
   S.noPen = {};
   Object.defineProperty(m, "sim", { value: S, enumerable: false, configurable: true, writable: true });
   m.oppBlock = oppStyle.block || "mid";
+  // 세트피스 전담 키커(§107): 재시작 자리에서 내가 경기장 위에 있으면 그 공을 내가 찹니다
+  const kickerFlags = state.flags?.kicker || {};
+  S.pickTaker = (kind, team, spot) => {
+    const k = KICKER_KIND[kind];
+    if (!k || team !== "us" || !kickerFlags[k]) return null;
+    const M = meOf(S);
+    if (!M || !M.ri || M.stun > 0) return null;                                                     // 벤치·퇴장·넘어진 상태는 기본 키커
+    if (spot && Math.hypot(M.x - spot[0], M.y - spot[1]) > KICKER_REACH) return null;              // 너무 멀면 공이 순간이동하므로 기본 키커
+    return M;
+  };
   m.oppTaste = fx.elementary ? null : OPP_TASTE[styleOf(fx.opponent.name).key] || null;   // 상대 성향에 따라 자주 나오는 장면
   m.recent = {}; for (const ids of recentOf(state)) for (const id of ids) m.recent[id] = (m.recent[id] || 0) + 1;   // 최근 경기에서 본 장면
   return m;
@@ -1493,6 +1505,74 @@ function startMoment(state, m, sit, ctx, lines, ts) {
   stageStart(S, hint);
   S.bias = null;
 }
+// ── 전·후반 베이스 전술 (감독 주도 → 발언권 해금형, §106) ─────────────────────────
+// 경기 중 15초짜리 임시 지시(setTactic)와 따로 삽니다. 임시 지시는 keep에 그 순간 상태를 저장했다가 끝나면 되돌리므로,
+// 베이스 전술을 먼저 깔아 두면 임시 지시가 끝날 때 이 상태로 돌아옵니다.
+// 보정은 ±5~8% 안으로 절제 (S.scur·S.bias·S.script 진행은 건드리지 않음)
+export const PRE_TACTICS = [
+  { k: "steady", label: "감독님 기본 전술", short: "기본", desc: "준비한 그대로, 균형 유지" },
+  { k: "press", label: "전방 압박 & 몰아치기", short: "압박", desc: "앞에서부터 압박, 공격·슈팅 조금 더" },
+  { k: "compact", label: "수비 간격 & 뒷공간 역습", short: "간격", desc: "간격을 좁혀 막고, 뺏으면 뒷공간으로" },
+  { k: "wide", label: "측면 넓히기", short: "측면", desc: "폭을 넓게 쓰고 크로스를 자주" },
+];
+export const HT_TACTICS = [
+  { k: "hold", label: "그대로 유지", short: "유지", desc: "전반 흐름 그대로 간다" },
+  { k: "push", label: "라인 올리고 총공세", short: "총공세", desc: "수비 라인을 올려 앞으로 밀어붙인다" },
+  { k: "lock", label: "공 돌리며 잠그기", short: "잠그기", desc: "공을 돌려 시간을 먹고 상대 공격을 줄인다" },
+  { k: "behind", label: "뒷공간 역습", short: "역습", desc: "내려서서 뺏은 뒤 한 번에 뒷공간" },
+];
+export const TACTIC_NAME = Object.fromEntries([...PRE_TACTICS, ...HT_TACTICS].map(t => [t.k, t.label]));
+// 전술을 정했을 때 중계에 남는 한 줄 (경기 시작 / 후반 시작)
+const TACTIC_LINE = {
+  steady: "오늘은 감독님이 준비한 기본 전술로 간다.", press: "오늘은 앞에서부터 압박해 몰아치기로 했다.",
+  compact: "오늘은 간격을 좁혀 막고, 뺏으면 뒷공간으로 가기로 했다.", wide: "오늘은 측면을 넓게 쓰기로 했다.",
+  push: "후반은 라인을 올려 총공세로 간다.", lock: "후반은 공을 돌리며 잠그기로 했다.", behind: "후반은 내려서서 뒷공간 역습으로 간다.", hold: "후반은 전반 흐름 그대로 간다.",
+};
+// 발언권: 주장 완장, 또는 포지션 1순위 + 감독 신뢰 65, 또는 감독 신뢰 75
+// (경기 전·하프타임 전술은 선발로 뛰는 경기에서만 열립니다)
+export function tacticsVoice(state) {
+  if (state.flags?.captain) return true;
+  if ((state.relations?.coach ?? 0) >= 75) return true;
+  return depthChart(state).rank === 1 && (state.relations?.coach ?? 0) >= 65;
+}
+function baseEffect(S, k) {
+  if (k === "steady" || k === "hold") return;                                    // 기본·유지: 경기장 수치를 바꾸지 않음
+  if (k === "press" || k === "push") { S.style.us = { ...S.style.us, press: true, counter: true }; S.attackP.us = Math.min(0.98, S.attackP.us + (k === "push" ? 0.06 : 0.05)); S.shootMul = { ...(S.shootMul || {}), us: (S.shootMul?.us ?? 1) * 1.05 }; }
+  if (k === "compact") { S.style.us = { ...S.style.us, compact: true, counter: true }; S.attackP.them = S.attackP.them * 0.95; }
+  if (k === "wide") { S.style.us = { ...S.style.us, cross: true, wide: true }; S.attackP.us = Math.min(0.98, S.attackP.us + 0.04); }
+  if (k === "lock") { S.style.us = { ...S.style.us, keep: true, compact: true }; S.attackP.them = S.attackP.them * 0.92; }
+  if (k === "behind") { S.style.us = { ...S.style.us, counter: true }; S.attackP.us = Math.min(0.98, S.attackP.us + 0.03); }
+}
+function endBaseTactic(m) {
+  const S = m.sim, T = m.baseTactic; if (!T) return;
+  S.style.us = T.keep; S.attackP = T.att; S.shootMul = T.sm || null;
+  m.baseTactic = null;
+}
+// 전·후반 전술을 정합니다 (경기 전 / 하프타임 화면). auto: 화면 없이 자동 진행할 때(감독 신뢰 변화 없음)
+export function setBaseTactic(state, m, k, { auto = false } = {}) {
+  const S = m?.sim;
+  if (!S || m.done) return null;
+  if (m.tactic) endTactic(m);                          // 임시 지시를 먼저 걷어 내고 (베이스 상태로 돌아온 뒤)
+  endBaseTactic(m);                                    // 앞서 깔아 둔 베이스도 원래대로
+  m.baseTacticKey = k;
+  if (k !== "steady" && k !== "hold") {
+    m.baseTactic = { k, keep: { ...S.style.us }, att: { ...S.attackP }, sm: S.shootMul ? { ...S.shootMul } : null };
+    baseEffect(S, k);
+  }
+  if (m.half2Pending) {                                 // 하프타임에 내가 건의한 후반 전술: 감독님의 정해진 하프타임 지시와 엇갈리므로 내 쪽으로 바꾼다
+    m.htOrder = null;
+    m.htNote = TACTIC_LINE[k] || null;
+  }
+  if (!auto && k === "steady" && state?.relations) state.relations.coach = clamp(state.relations.coach + 1, 0, 100);   // 감독님 뜻을 따름: 신뢰 소폭 상승
+  return m.baseTacticKey;
+}
+// 화면 없이 경기를 굴릴 때(결과만 보기·다른 경기 자동 진행): 발언권이 있으면 감독님이 정한 전술로 시작합니다
+function autoBaseTactic(state, m) {
+  if (!m || m.baseTacticKey || m.status !== "start" || !tacticsVoice(state)) return;
+  const key = styleOf(m.fx.opponent.name).key;
+  const pickIt = { press: "compact", long: "press", counter: "press", keep: "press", cross: "compact", rough: "wide", ace: "compact", low: "wide" }[key] || "steady";
+  setBaseTactic(state, m, pickIt, { auto: true });
+}
 // 경기 흐름 지시: up 몰아침(슈팅·공격 시작 늘림, 압박) / calm 공 돌리기(상대 공격 시작 줄임) / wide 측면 공격
 // high 라인 올리기(압박형 움직임) / behind 뺏으면 뒷공간(역습형 움직임) / compact 간격 좁히기 (하프타임 지시)
 function setTactic(m, k, dur = 15) {
@@ -1554,6 +1634,7 @@ function kickoffLines(state, m) {
   const intro = STYLE_INTRO[styleOf(m.fx.opponent.name).key];
   if (intro && !m.fx.elementary) L(`오늘 상대 · ${m.fx.opponent.name} — ${intro[0]}. ${intro[1]}`, "info");
   L(say(LINES.kickoff, { us: m.fx.usName || TEAM_NAME }), "whistle");
+  if (m.baseTacticKey && TACTIC_LINE[m.baseTacticKey]) L(TACTIC_LINE[m.baseTacticKey], "info");   // 감독님이 정한 오늘 전술 (§106)
   if (m.bond && m.status === "start") L(m.bond.line, "me");   // 예전 선택이 돌아오는 순간
   if (m.status !== "start") L(m.status === "bench" || m.status === "sub" ? "벤치에서 경기를 지켜본다. 언제 부를지 모른다." : (m.reason || "관중석에서 경기를 지켜본다."));
   if (m.restNote) L(m.restNote, "coach");
@@ -1627,6 +1708,7 @@ export function next(state, m) {
     kickoffSetup(S, "them", true);
     lines.push({ t: say(LINES.secondHalf, {}), k: "whistle", minute: HALF, ts: S.t, half2: true });
     if (m.htOrder) { setTactic(m, m.htOrder, 45); lines.push({ t: HT_ORDER_LINE[m.htOrder], k: "info", minute: HALF, ts: S.t }); m.htOrder = null; }   // 하프타임 지시: 후반 처음 15분
+    else if (m.htNote) { lines.push({ t: m.htNote, k: "info", minute: HALF, ts: S.t }); m.htNote = null; }   // 내가 건의한 후반 전술 (§106)
   }
   const t0 = S.t;
   let kind = "line";
@@ -1671,8 +1753,8 @@ export function next(state, m) {
         if (chance(0.5)) { m.momentQ.unshift(m.minute); m.want = null; startMoment(state, m, sit, { cat: "recv", poss: "us", holder: M }, lines, S.t); continue; }
       }
     }
-    // 수비수: 우리 코너킥을 얻으면 (한 경기 한 번, 45%) 박스로 올라가는 장면
-    if (m.myPos === "DF" && m.onPitch && meOf(S) && !m.injured && !m.subbedOff && !m.used.dfCorner && S.restart?.kind === "corner" && S.restart.team === "us" && !S.restart.hold && S.restart.ready && !S.script.length && !S.scur && playT(S) < (m.half === 1 ? HALF_T : 2 * HALF_T) - 7) {
+    // 수비수: 우리 코너킥을 얻으면 (한 경기 한 번, 45%) 박스로 올라가는 장면. 내가 그 코너를 차는 날은 빼 (§107)
+    if (m.myPos === "DF" && m.onPitch && meOf(S) && !m.injured && !m.subbedOff && !m.used.dfCorner && S.restart?.kind === "corner" && S.restart.team === "us" && S.restart.taker !== meOf(S) && !S.restart.hold && S.restart.ready && !S.script.length && !S.scur && playT(S) < (m.half === 1 ? HALF_T : 2 * HALF_T) - 7) {
       m.used.dfCorner = true;
       const sit = SITUATIONS.find(x => x.id === "df_corner_attack");
       if (sit && chance(0.45)) { m.momentQ.unshift(m.minute); m.want = null; startMoment(state, m, sit, { cat: "set:corner", poss: "us", set: S.restart }, lines, S.t); continue; }
@@ -2866,6 +2948,7 @@ export function autoChoice(m) {
 export function autoPlay(state, m, { untilShootout = false } = {}) {
   let guard = 0;
   m.autoAll = true;
+  autoBaseTactic(state, m);            // 화면 없이 진행할 때: 발언권이 있으면 감독님이 전술을 정해 둔다 (전·하프타임 대기 없음)
   while (!m.done && guard++ < 5000) {
     if (untilShootout && m.so) { m.autoAll = false; return; }   // '결과만 보기'도 승부차기는 건너뛰지 않음
     if (m.pending) resolve(state, m, autoChoice(m));

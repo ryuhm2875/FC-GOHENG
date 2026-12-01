@@ -19,6 +19,7 @@ import { isImportant } from "../state.js";
 import { JN_STAFF } from "../engine/jn.js";
 import { getPath } from "../rng.js";
 import { REL_ROLES, rivalGap, captainScore } from "../engine/relations.js";
+import { kickerBadges } from "../engine/kicker.js";
 import { isBirthdayWeek } from "../engine/birthday.js";
 import { blessedThisTerm } from "../engine/events.js";
 import { goalProgress } from "../engine/goals.js";
@@ -77,6 +78,15 @@ export function fcCard(state, { big = false } = {}) {
 }
 export const jerseyCard = state => `<section class="cardwrap">${fcCard(state)}
   <div class="card-under"><span title="코치 평가">잠재력 ${stars(state.player.coachStars)}</span></div></section>`;
+
+// 세트피스 전담 배지 (CK·FK·PK, §107). 선수·팀 화면에 같이 보입니다
+function kickerPanel(state) {
+  const b = kickerBadges(state);
+  if (!b.length) return "";
+  return `<section class="panel kicker-panel"><h2>세트피스 전담 <small>${b.map(x => x.badge).join(" · ")}</small></h2>
+    <div class="kick-badges">${b.map(x => `<span class="kick-badge" title="${esc(x.full)}"><b>${x.badge}</b><small>전담</small></span>`).join("")}</div>
+    <p class="mute" style="font-size:12px;margin:8px 0 0">경기에 나가 있을 때 이 자리에서 공을 찹니다.</p></section>`;
+}
 
 // 다음 경기 타일
 const shield = name => crest(name, { size: 54, cls: "shield" });
@@ -378,7 +388,7 @@ export function playerView(state, tab = "stats") {
   }
   const tabs = [["stats", "능력치"], ["body", "신체"], ["traits", "특성"], ["record", "기록"]];
   return `<div class="cols">
-    <div>${jerseyCard(state)}</div>
+    <div>${jerseyCard(state)}${kickerPanel(state)}</div>
     <section class="panel">
       <div class="tabs" role="tablist">${tabs.map(([k, l]) => `<button role="tab" data-ptab="${k}" aria-selected="${tab === k}">${l}</button>`).join("")}</div>
       ${body}
@@ -487,7 +497,7 @@ export function teamView(state, tab = "league") {
       .sort((a, b) => b.g - a.g || ["FW", "MF", "DF"].indexOf(a.position) - ["FW", "MF", "DF"].indexOf(b.position) || b.ovrNow - a.ovrNow);
     body = `<h2>고흥FC U-15 <small>${rows.length}명</small></h2>
       <table class="tbl"><thead><tr><th>번호</th><th>이름</th><th>학년</th><th>포지션</th><th class="r">OVR</th></tr></thead><tbody>
-      ${rows.map(r => `<tr class="${r.me ? "me" : ""}"><td class="num">${r.number}</td><td>${esc(r.name)}</td><td>중${r.g}</td>
+      ${rows.map(r => `<tr class="${r.me ? "me" : ""}"><td class="num">${r.number}</td><td>${esc(r.name)}${r.me ? kickerBadges(state).map(x => ` <span class="kick-chip">${x.label}</span>`).join("") : ""}</td><td>중${r.g}</td>
         <td><span class="pos-tag ${r.position}">${r.position}</span></td><td class="r num">${fl(r.ovrNow)}</td></tr>`).join("")}
       </tbody></table>
       <p class="mute" style="font-size:12px;margin:10px 0 0">선수 명단은 data/roster.js 파일에서 바꿀 수 있습니다.</p>`;

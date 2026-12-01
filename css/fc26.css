@@ -317,3 +317,28 @@ td.tn { white-space: nowrap; }
   .pitch .dot.scorer .ring, .goal-flash .gf-band, .goal-flash .gf-band::after, .goal-flash .gf-word, .goal-flash .gf-who, .pitch-wrap .goal-flash { animation: none !important; }
   .goal-flash .gf-band::after { display: none; }
 }
+
+/* ── 전술 발언권 (경기 전·하프타임, §106) ───────────────────────── */
+.tac-pick { display: grid; gap: 8px; padding: 10px 12px; border-radius: 12px; background: rgba(255, 255, 255, .04); border: 1px solid var(--line); }
+.tac-talk { display: flex; gap: 10px; align-items: flex-start; font-size: 14px; }
+.tac-talk .talk-face { width: 40px; height: 40px; border-radius: 8px; overflow: hidden; flex: none; }
+.tac-talk p { margin: 2px 0 0; word-break: keep-all; }
+.tac-head { display: flex; flex-wrap: wrap; align-items: baseline; gap: 8px; font-size: 14px; }
+.tac-head .mute { font-size: 12.5px; }
+.tac-opts { display: grid; gap: 6px; }
+@media (min-width: 560px) { .tac-opts { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+.tac-btn { display: grid; gap: 2px; text-align: left; padding: 9px 12px; border-radius: 10px; border: 2px solid var(--line); background: var(--panel-2); color: var(--chalk); }
+.tac-btn b { font-size: 14px; }
+.tac-btn small { font-size: 12px; color: var(--mute); word-break: keep-all; }
+.tac-btn:hover { border-color: var(--kit); }
+.tac-btn.on { border-color: var(--kit); background: rgba(255, 107, 26, .16); }
+.tac-btn.on small { color: var(--chalk); }
+.tac-note { margin: 0; font-size: 12px; word-break: keep-all; }
+.tac-note b { color: var(--kit-2); }
+
+/* ── 세트피스 전담 키커 배지 (§107) ─────────────────────────────── */
+.kick-badges { display: flex; flex-wrap: wrap; gap: 6px; }
+.kick-badge { display: inline-flex; align-items: baseline; gap: 3px; padding: 3px 9px; border-radius: 8px; border: 1px solid var(--kit, #FF6B1A); background: rgba(255, 107, 26, .14); }
+.kick-badge b { font-family: var(--fc); font-style: italic; font-weight: 800; font-size: 19px; letter-spacing: .02em; color: var(--kit-2, #FF9A5C); }
+.kick-badge small { font-size: 11px; color: var(--mute); }
+.kick-chip { display: inline-block; margin-left: 5px; padding: 1px 6px; border-radius: 6px; font-size: 11px; font-weight: 700; background: rgba(255, 107, 26, .18); color: var(--kit-2, #FF9A5C); white-space: nowrap; }

@@ -27,6 +27,7 @@ for (let k = 0; k < N; k++) {
   const lv = 45 + (k % 5) * 8;
   for (const g of ["tech", "phys", "mental"]) for (const q in s.player.stats[g]) s.player.stats[g][q] = lv;
   s.relations.coach = 95;
+  if (process.env.KICKER) s.flags.kicker = { corner: true, fk: true, pk: true };   // 세트피스 전담 키커가 차는 경기를 점검 (§107)
   let ctx; for (let i = 0; i < 60; i++) { ctx = beginWeek(s); if (ctx.fx) break; endWeek(s, ctx, null); }
   if (!ctx.fx) continue;
   const m = prepareMatch(s, ctx.info, ctx.fx);
