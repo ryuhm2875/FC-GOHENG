@@ -18753,7 +18753,7 @@ function showMatch(app, m, onDone) {
     ${voiceOn ? `<div class="tac-pick" id="tacPick">
       <div class="tac-talk"><div class="talk-face">${img(m.fx.jn ? "npc_jn_coach" : "npc_coach", "")}</div>
         <div><div class="talk-who">${esc(staffOf(m, "coach"))}</div>
-        <p>"오늘은 어떻게 풀어가면 좋겠나? 상대 성향은 ${esc(styleOf(m.fx.opponent.name).label)}다. 네가 보기에 맞는 걸 골라 봐라."</p></div></div>
+        <p>"오늘은 어떻게 풀어가면 좋겠나? 상대는 ${esc(styleOf(m.fx.opponent.name).label)}. 네가 보기에 맞는 걸 골라 봐라."</p></div></div>
       <div class="tac-opts">${PRE_TACTICS.map(t => `<button class="tac-btn" data-tac="${t.k}"><b>${esc(t.label)}</b><small>${esc(t.desc)}</small></button>`).join("")}</div>
       <p class="tac-note mute">고르지 않고 킥오프해도 된다. 그때는 감독님이 정한 대로 간다.</p>
     </div>` : ""}
@@ -18776,7 +18776,7 @@ function showMatch(app, m, onDone) {
     setBaseTactic(state, m, k);
     sfx.play("good");
     tacBox.querySelectorAll("[data-tac]").forEach(x => { x.classList.toggle("on", x === b); x.setAttribute("aria-pressed", String(x === b)); });
-    tacBox.querySelector(".tac-note").innerHTML = `감독님: <b>"${esc(TACTIC_NAME[k])}"(으)로 간다.</b>${k === "steady" ? ` <span class="mute">감독님 신뢰 +1</span>` : ""}`;
+    tacBox.querySelector(".tac-note").innerHTML = `감독님 확정 · <b>${esc(TACTIC_NAME[k])}</b>${k === "steady" ? ` <span class="mute">감독님 신뢰 +1</span>` : ""}`;
   }));
 
   function controls() {
@@ -18899,7 +18899,7 @@ function showMatch(app, m, onDone) {
         setBaseTactic(state, m, k);
         sfx.play("good");
         box.querySelectorAll("[data-ht-tac]").forEach(x => { x.classList.toggle("on", x === b); x.setAttribute("aria-pressed", String(x === b)); });
-        box.querySelector(".tac-note").innerHTML = `감독님: <b>"${esc(TACTIC_NAME[k])}"(으)로 가자.</b>`;
+        box.querySelector(".tac-note").innerHTML = `후반 전술 확정 · <b>${esc(TACTIC_NAME[k])}</b>`;
       }));
     };
     ctl.querySelectorAll("[data-h]").forEach(b => b.addEventListener("click", () => {
