@@ -479,8 +479,8 @@ function goalNote(m, team, min, ts) {
   const behind = team === "us" ? m.trailed.us : m.trailed.them;
   // 골 뒤 한 줄 (같은 문장이 반복되지 않게 몇 가지 중에서 고름)
   const N = {
-    tie:   [["동점골! 승부는 다시 원점이다.", "균형을 맞췄다! 이제부터 다시 시작이다."], ["동점을 허용했다.", "다시 동점이 됐다. 아쉽다."]],
-    flip:  [["역전골! 경기를 뒤집었다!", "뒤집었다! 벤치가 모두 일어섰다!"], ["역전을 허용했다…", "경기가 뒤집혔다. 다시 따라가야 한다."]],
+    tie:   [["동점골! 승부는 다시 원점이다.", "균형을 맞췄다! 이제부터 다시 시작이다."], ["동점골을 내줬다.", "다시 동점이 됐다. 아쉽다."]],
+    flip:  [["역전골! 경기를 뒤집었다!", "뒤집었다! 벤치가 모두 일어섰다!"], ["역전골을 내줬다…", "경기가 뒤집혔다. 다시 따라가야 한다."]],
     first: [["선제골! 경기장 분위기가 우리 쪽으로 넘어온다.", "먼저 골문을 열었다!"], ["먼저 실점했다.", "선제골을 내줬다. 아직 시간은 많다."]],
     ahead: [["앞서 나가는 골!", "다시 앞서 간다!"], ["다시 리드를 내줬다.", "상대가 다시 앞서 나간다."]],
     more:  [["달아나는 골! 격차를 벌린다.", "한 골 더! 상대가 고개를 숙인다."], ["격차가 벌어진다.", "두 골 차 이상. 따라가기가 버거워진다."]],
@@ -2144,7 +2144,7 @@ export function resolve(state, m, ci, timing = null) {
   if (out === "acro") finish((pl.stats.phys.jump + pl.stats.phys.agility + pl.stats.tech.shoot) / 3 + 2, LINES.acroGoal, LINES.acroMiss, LINES.acroMiss, "head");
   if (out === "card") m.stats.us.cards++;
   if (out === "decoy" && scSit.screen) teammateFinish(0.3, SCREEN_GOAL, SCREEN_MISS, false, "long");   // 골키퍼 시야를 가린 사이 동료의 중거리 슈팅
-  else if (out === "decoy" && scSit.dummy) { v.mate = v.wing || v.mate; teammateFinish(0.34, ["{mate|이/가} 그대로 밀어 넣었다! 골!", "흘려 보낸 공을 {mate|이/가} 마무리! 골!"], LINES.assistMiss, false); }   // 흘려 보낸 공을 뒤에서 뛰어든 동료가
+  else if (out === "decoy" && scSit.dummy) { v.mate = v.wing || v.mate; teammateFinish(0.34, ["{mate|이/가} 그대로 밀어 넣었다! 골!", "흘려보낸 공을 {mate|이/가} 마무리! 골!"], LINES.assistMiss, false); }   // 흘려 보낸 공을 뒤에서 뛰어든 동료가
   else if (out === "decoy") teammateFinish(0.3, ["{mate|이/가} 빈 공간에서 마무리한다! 골!", "내가 비운 자리로 {mate|이/가} 뛰어들었다! 골!"], LINES.assistMiss, false);   // 도움은 아니지만 공간을 만든 몫
   // 골키퍼 앞 장면: 동료의 슈팅을 골키퍼가 잡거나(시야를 못 가렸을 때·흘러나온 공을 노렸는데 잡았을 때) 쳐 냄(흘러나온 공을 내가)
   if (scSit.screen && (out === "miss" && !/방향/.test(c.label) || out === "shot" && /쳐 낼/.test(c.label))) {

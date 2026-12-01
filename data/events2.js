@@ -280,7 +280,7 @@ export const EVENTS_MORE = [
         result: "\"두 권이면 충분해. 세 번째는 네가 고를 거다.\" 선생님 말씀이 맞았다." },
     ] },
   { id: "t_poem", bg: "ev_present", school: true, who: "teacher",
-    text: "국어 시간, 시 한 편을 낭송하시던 {teacher}께서 갑자기 너를 지목하신다. \"다음 연은 {given|이가/가} 읽어 볼래?\"",
+    text: "국어 시간, 시 한 편을 낭송하시던 {teacher}께서 갑자기 나를 지목하신다. \"다음 연은 {given|이가/가} 읽어 볼래?\"",
     choices: [
       { label: "또박또박 읽는다", fx: { s: { "mental.confidence": 0.5, "student.academic": 0.5 }, teacher: 2 },
         result: "목소리가 떨렸지만 끝까지 읽었다. 선생님이 '쉼표에서 쉴 줄 아는구나' 하셨다." },

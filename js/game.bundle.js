@@ -2116,16 +2116,16 @@ const SITUATIONS = [
     choices: [
       { label: "원터치로 내준다", by: { trail: ["시간 없다, 원터치로 앞으로 내준다", "한 골이 급하다."], lead: ["서두를 것 없다, 원터치로 안전하게 내준다", "공을 오래 끌 이유가 없다."], rain: ["미끄러운 잔디, 원터치로 빨리 내준다", "공이 물을 먹어 무겁다."] }, stats: { "tech.firstTouch": 0.5, "tech.pass": 0.5 }, diff: -2, win: "keep", lose: "turnover",
         winText: ["원터치로 깔끔하게 {mate}에게 연결했다.", "서두르지 않았다. 원터치로 깔끔하게 {mate}에게 연결했다."], loseText: ["패스가 짧았다. 상대가 가로챈다.", "발끝이 급했다. 패스가 짧았다. 상대가 가로챈다."] },
-      { label: "드리블로 탈압박", by: { trail: ["둘이 와도 뚫는다, 드리블로 탈압박", "물러설 데가 없다."], lead: ["공을 지키며 드리블로 탈압박", "공은 내가 지킨다."], rain: ["젖은 잔디 위로 드리블로 탈압박", "젖은 잔디가 오히려 공을 빠르게 굴렸다."] }, stats: { "tech.dribble": 0.5, "phys.agility": 0.5 }, diff: 5, win: "keyPass", lose: "danger",
+      { label: "드리블로 탈압박", by: { trail: ["둘이 와도 뚫는다, 드리블로 탈압박", "물러설 데가 없다."], lead: ["공을 지키며 드리블로 탈압박", "공은 내가 지킨다."], rain: ["젖은 잔디, 드리블로 탈압박", "젖은 잔디가 오히려 공을 빠르게 굴렸다."] }, stats: { "tech.dribble": 0.5, "phys.agility": 0.5 }, diff: 5, win: "keyPass", lose: "danger",
         winText: ["한 명, 두 명 벗겨 내고 앞으로! 공간이 열렸다.", "좁은 공간에서 한 명, 두 명 벗겨 내고 앞으로! 공간이 열렸다."], loseText: ["압박에 갇혔다. 상대 역습이다!", "둘이 동시에 좁혀 왔다. 압박에 갇혔다. 상대 역습이다!"] },
       { label: "뒤로 돌린다", by: { trail: ["다시 만들자, 뒤로 돌린다", "조급해하지 않기로 했다."], lead: ["시간을 쓰며 뒤로 돌린다", "시계는 우리 편이다."] }, stats: { "tech.pass": 1 }, diff: -14, win: "keep", lose: "turnover",
-        winText: ["안전하게 수비에게 돌렸다.", "무리하지 않고 안전하게 수비에게 돌렸다."], loseText: ["백패스가 약했다!", "너무 약하게 찼다. 백패스가 약했다!"] },
+        winText: ["안전하게 수비에게 돌렸다.", "무리하지 않고 안전하게 수비에게 돌렸다."], loseText: ["백패스가 약했다!", "너무 살살 찼다. 백패스가 짧다!"] },
     ] },
   { id: "mf_space", pos: ["MF"], zone: "mid", weight: 3,
     text: ["앞이 열렸다. 공격수들이 뛰기 시작한다.", "상대 미드필더가 올라간 사이 공간이 생겼다.", "공을 받았는데 아무도 달려들지 않는다. 앞쪽에서 공격수들이 먼저 뛰기 시작한다.", "상대 중원이 벌어졌다. 그 틈 너머로 우리 공격수들이 뛰어나가는 게 보인다."],
     choices: [
       { label: "스루패스", by: { trail: ["스루패스, 지금 아니면 없다", "지금 아니면 없다."], lead: ["스루패스로 쐐기를 노린다", "쐐기를 박을 기회다."], rain: ["스루패스, 젖은 잔디라 힘을 빼고", "젖은 잔디에선 공이 더 미끄러진다."], wind: ["스루패스, 바람까지 계산해서", "바람까지 계산했다."] }, stats: { "tech.pass": 0.7, "mental.focus": 0.3 }, diff: 6, win: "assist", lose: "turnover",
-        winText: ["수비 사이로 찔러 넣은 공이 {mate} 발 앞에 떨어진다!", "타이밍이 딱 맞았다. 수비 사이로 찔러 넣은 공이 {mate} 발 앞에 떨어진다!"], loseText: ["패스가 조금 길었다. 골키퍼가 잡는다.", "조금만 덜 찼어도 됐는데. 패스가 조금 길었다. 골키퍼가 잡는다."] },
+        winText: ["수비 사이로 찔러 넣은 공이 {mate} 발 앞에 떨어진다!", "타이밍이 딱 맞았다. 수비 사이로 찔러 넣은 공이 {mate} 발 앞에 떨어진다!"], loseText: ["패스가 조금 길었다. 골키퍼가 잡는다.", "조금만 덜 찼어도 됐는데. 패스가 길었다. 골키퍼가 잡는다."] },
       { label: "직접 몰고 간다", by: { trail: ["내가 간다, 직접 몰고 간다", "내가 해결한다."], lead: ["시간을 쓰며 직접 몰고 간다", "공은 내가 지킨다."] }, stats: { "tech.dribble": 0.5, "phys.speed": 0.5 }, diff: 5, win: "shot", lose: "turnover",
         winText: ["하프라인부터 단독 돌파! 박스 앞까지 왔다.", "망설임이 없었다. 하프라인부터 단독 돌파! 박스 앞까지 왔다."], loseText: ["태클에 걸렸다.", "한 명을 넘자마자 태클에 걸렸다."] },
       { label: "박스 앞까지 몰고 가 때린다", by: { trail: ["한 방이 필요하다, 박스 앞까지 몰고 가 때린다", "한 방이 필요하다."], lead: ["여기서 끝내자, 박스 앞까지 몰고 가 때린다", "확실히 끝낼 차례다."], rain: ["젖은 공으로, 박스 앞까지 몰고 가 때린다", "젖은 공은 다루기 어렵다."] }, stats: { "tech.shoot": 1 }, diff: 14, win: "shot", lose: "miss",
@@ -2163,7 +2163,7 @@ const SITUATIONS = [
       { label: "태클", stats: { "tech.defense": 0.6, "phys.speed": 0.4 }, diff: 4, win: "win", lose: "danger",
         winText: ["미끄러지듯 들어간 태클, 공만 정확히 빼냈다!"], loseText: ["태클이 늦었다! {opp|이/가} 빠져나간다."] },
       { label: "거리를 두고 막기", stats: { "tech.defense": 0.5, "mental.focus": 0.5 }, diff: -3, win: "win", lose: "turnover",
-        winText: ["거리를 유지하며 슈팅 각도를 지웠다."], loseText: ["크로스를 허용했다."] },
+        winText: ["거리를 유지하며 슈팅 각도를 지웠다."], loseText: ["결국 크로스가 올라갔다."] },
     ] },
   { id: "df_cross", intro: false, poss: "them", pos: ["DF"], zone: "def", weight: 3,
     text: ["상대 측면에서 크로스가 올라온다.", "높은 공이 박스로 온다. 상대 장신 선수가 들어온다."],
@@ -2187,7 +2187,7 @@ const SITUATIONS = [
     text: ["상대가 수비 뒷공간을 노리고 있다."],
     choices: [
       { label: "라인 올리기", stats: { "mental.focus": 0.6, "mental.teamwork": 0.4 }, diff: 4, win: "win", lose: "danger",
-        winText: ["동시에 올라섰다. 오프사이드!"], loseText: ["혼자 늦었다! 오프사이드가 아니다!"] },
+        winText: ["동시에 올라섰다. 오프사이드!"], loseText: ["혼자 늦게 올라섰다! 오프사이드가 아니다!"] },
       { label: "같이 뛴다", stats: { "phys.speed": 0.7, "phys.stamina": 0.3 }, diff: 2, win: "win", lose: "danger",
         winText: ["끝까지 따라붙어 공을 먼저 걷어 냈다."], loseText: ["{opp|이/가} 한 발 빨랐다."] },
     ] },
@@ -2217,7 +2217,7 @@ const SITUATIONS = [
   { id: "att_corner_head", intro: false, pos: ["FW", "MF", "DF"], zone: "att", weight: 1,
     text: ["코너킥. 문전에 양 팀 선수들이 엉켜 있다. 공이 날아온다.", "우리 팀 코너킥. 키커가 손을 들어 신호를 보내고 공을 올린다."],
     choices: [
-      { label: "니어포스트로 뛰어들어 헤더", by: { trail: ["이게 끝일지도, 니어포스트로 뛰어들어 헤더", "이게 끝일지도 모른다."], lead: ["쐐기를 노리며 니어포스트로 뛰어들어 헤더", "쐐기를 박을 기회다."], rain: ["미끄러운 공, 니어포스트로 뛰어들어 헤더", "젖은 공이 빠르게 미끄러져 왔다."] }, stats: { "phys.jump": 0.5, "phys.speed": 0.2, "tech.shoot": 0.3 }, diff: 6, win: "head", lose: "miss", physical: true,
+      { label: "니어포스트로 뛰어들어 헤더", by: { trail: ["마지막일지도 모른다, 니어포스트로 뛰어들어 헤더", "이게 마지막 기회일지도 모른다."], lead: ["쐐기를 노리며 니어포스트로 뛰어들어 헤더", "쐐기를 박을 기회다."], rain: ["미끄러운 공, 니어포스트로 뛰어들어 헤더", "젖은 공이 빠르게 미끄러져 왔다."] }, stats: { "phys.jump": 0.5, "phys.speed": 0.2, "tech.shoot": 0.3 }, diff: 6, win: "head", lose: "miss", physical: true,
         winText: ["수비 앞을 먼저 잘라 들어가 머리를 갖다 댔다!"], loseText: ["한 발 늦었다. 수비가 먼저 걷어 낸다."] },
       { label: "뒤로 빠져 흘러나오는 공 노리기", by: { trail: ["한 번만 와라, 뒤로 빠져 흘러나오는 공 노리기", "한 번만 와라 싶었다."], lead: ["침착하게, 뒤로 빠져 흘러나오는 공 노리기"], rain: ["젖은 공은 어디로 튈지 모른다, 뒤로 빠져 흘러나오는 공 노리기", "젖은 공은 어디로 튈지 모른다."] }, stats: { "mental.focus": 0.5, "tech.shoot": 0.5 }, diff: 2, win: "longShot", lose: "keep",
         winText: ["예상대로 공이 흘러나왔다. 그대로 발을 휘두른다!"], loseText: ["공이 반대쪽으로 흘렀다. 자리를 지킨다."] },
@@ -2294,8 +2294,8 @@ const SITUATIONS = [
         winText: ["타이밍이 딱 맞았다! 라인을 깨고 골키퍼와 마주했다!"], loseText: ["한 발 먼저 나갔다. 부심 깃발이 올라간다. 오프사이드."] },
       { label: "내려와서 받아 준다", stats: { "tech.firstTouch": 0.6, "mental.teamwork": 0.4 }, diff: -6, win: "keyPass", lose: "turnover",
         winText: ["내려와 받아 주고 측면으로 벌렸다. {mate|이/가} 달려 들어간다."], loseText: ["받는 순간 뒤에서 수비가 발을 넣었다."] },
-      { label: "오프사이드 라인을 세고 반 박자 늦게 출발한다", requires: { "student.academic": 66, "mental.focus": 62 }, stats: { "student.academic": 0.5, "mental.focus": 0.3, "phys.speed": 0.2 }, diff: 0, win: "shot", lose: "offside",
-        winText: ["마지막 수비수의 발끝을 끝까지 봤다. 반 박자 늦게 뛰어 라인을 깼다. 깃발은 그대로다. 골키퍼와 마주했다!", "수비 라인이 올라서는 걸 보고 한 박자 참았다. 그다음에 뛰었다. 라인을 깨고 골키퍼와 마주했다!"], loseText: ["셌는데도 반 발이 앞섰다. 부심 깃발이 올라간다. 오프사이드."] },
+      { label: "오프사이드 라인을 보고 반 박자 늦게 출발한다", requires: { "student.academic": 66, "mental.focus": 62 }, stats: { "student.academic": 0.5, "mental.focus": 0.3, "phys.speed": 0.2 }, diff: 0, win: "shot", lose: "offside",
+        winText: ["마지막 수비수의 발끝을 끝까지 봤다. 반 박자 늦게 뛰어 라인을 깼다. 깃발은 그대로다. 골키퍼와 마주했다!", "수비 라인이 올라서는 걸 보고 한 박자 참았다. 그다음에 뛰었다. 라인을 깨고 골키퍼와 마주했다!"], loseText: ["끝까지 봤는데도 반 발 먼저 나갔다. 부심 깃발이 올라간다. 오프사이드."] },
     ] },
   { id: "fw_volley", intro: false, pos: ["FW", "MF"], zone: "att", weight: 5,
     text: ["높이 뜬 공이 허리 높이로 박스 앞에 떨어진다."],
@@ -2417,7 +2417,7 @@ const SITUATIONS = [
       { label: "상대 공격수를 막는다", stats: { "phys.strength": 0.6, "mental.competitive": 0.4 }, diff: 2, win: "win", lose: "danger", physical: true,
         winText: ["상대 공격수가 뛰지 못하게 몸으로 막았다. 공은 골라인 밖으로."], loseText: ["놓쳤다! {opp|이/가} 자유롭게 머리를 갖다 댄다!"] },
       { label: "손을 쓰지 않고 어깨로만 깨끗하게 막는다", requires: { "student.attitude": 70, "tech.defense": 60 }, stats: { "tech.defense": 0.5, "student.attitude": 0.3, "phys.strength": 0.2 }, diff: 2, win: "win", lose: "danger", physical: true, trust: 1,
-        winText: ["손은 등 뒤로 뺐다. 어깨로만 버티며 먼저 머리를 갖다 대 걷어 냈다. 주심이 반칙 없이 그대로 진행시킨다.", "팔은 몸에 붙였다. 어깨를 먼저 넣고 머리로 공을 걷어 냈다. 휘슬은 울리지 않는다."], loseText: ["깨끗하게 붙었지만 {opp|이/가} 한 뼘 더 높이 떴다!"] },
+        winText: ["손은 등 뒤로 뺐다. 어깨로만 버티며 먼저 머리를 갖다 대 걷어 냈다. 주심은 반칙을 불지 않는다.", "팔은 몸에 붙였다. 어깨를 먼저 넣고 머리로 공을 걷어 냈다. 휘슬은 울리지 않는다."], loseText: ["깨끗하게 붙었지만 {opp|이/가} 한 뼘 더 높이 떴다!"] },
     ] },
 
   // ── 추가 장면: 포지션별 두 개씩 (spot: 공이 놓이는 자리 [[x0,x1],[y0,y1]], 없으면 zone 기본값) ──
@@ -2516,7 +2516,7 @@ const SITUATIONS = [
       { label: "코너 플래그 앞에서 공을 지킨다", stats: { "phys.strength": 0.6, "mental.focus": 0.4 }, diff: -4, win: "keep", lose: "turnover", physical: true,
         winText: ["상대 둘이 달라붙었지만 공은 끝까지 내 발밑에 있다. 스로인을 얻었다."], loseText: ["몸싸움에 밀려 공을 빼앗겼다."] },
       { label: "박스 안으로 파고든다", stats: { "tech.dribble": 0.6, "phys.agility": 0.4 }, diff: 8, win: "shot", lose: "turnover",
-        winText: ["수비가 시간 끌 거라 생각한 순간, 안으로 치고 들어갔다!"], loseText: ["안으로 꺾다가 공을 흘렸다."] },
+        winText: ["내가 시간을 끌 거라고 수비가 생각한 순간, 안으로 치고 들어갔다!"], loseText: ["안으로 꺾다가 공을 흘렸다."] },
     ] },
   { id: "fw_chase", intro: false, pos: ["FW"], zone: "mid", weight: 2,
     text: ["길게 넘어온 공을 잡았다. 상대 센터백 {opp|이/가} 바로 옆에서 따라붙는다."],
@@ -2568,7 +2568,7 @@ const SITUATIONS = [
       { label: "웃어 넘기고 다음 공에서 보여 준다", requires: { "mental.confidence": 66, "mental.focus": 60 }, stats: { "mental.confidence": 0.6, "mental.focus": 0.4 }, diff: 2, win: "shot", lose: "keep",
         winText: ["씩 웃고 돌아섰다. 다음 공에서 {opp}의 등 뒤로 빠져나갔다!"], loseText: ["웃긴 했는데, 다음 공은 오지 않았다."] },
       { label: "고개 숙여 인사하고 돌아선다", requires: { "student.attitude": 70, "mental.confidence": 60 }, stats: { "student.attitude": 0.6, "mental.confidence": 0.4 }, diff: -4, win: "keep", lose: "keep", trust: 1,
-        winText: ["{opp}에게 꾸벅 인사하고 돌아섰다. 오히려 {opp|이/가} 당황해 주심 눈치를 본다. 벤치에서 감독님이 고개를 끄덕인다.", "말없이 웃으며 고개를 숙였다. {opp|이/가} 머쓱하게 물러선다. 주심이 {opp}에게 주의를 준다."], loseText: ["인사는 했는데 {opp|은/는} 계속 말을 건다. 그래도 더 엮이지 않았다."] },
+        winText: ["{opp}에게 꾸벅 인사하고 돌아섰다. 오히려 {opp|이/가} 당황해 주심 눈치를 본다. 벤치에서 감독님이 고개를 끄덕이신다.", "말없이 웃으며 고개를 숙였다. {opp|이/가} 머쓱하게 물러선다. 주심이 {opp}에게 주의를 준다."], loseText: ["인사는 했는데 {opp|은/는} 계속 말을 건다. 그래도 더 엮이지 않았다."] },
     ] },
   { id: "fw_slide_finish", intro: false, pos: ["FW"], zone: "att", weight: 3, spot: [[96, 100], [36, 42]],
     text: ["{mate}의 땅볼 크로스가 골키퍼와 수비 사이로 빠르게 흐른다. 먼 쪽 골대 앞이다!"],
@@ -2615,7 +2615,7 @@ const SITUATIONS = [
       { label: "빠르게 던져 주고 다시 받는다", stats: { "mental.focus": 0.6, "tech.firstTouch": 0.4 }, diff: -4, win: "keep", lose: "turnover",
         winText: ["상대가 자리 잡기 전에 던졌다. 다시 받아 공격을 이어 간다."], loseText: ["던진 공을 상대가 가로챘다."] },
       { label: "박스 쪽으로 길게 던진다", requires: { "phys.strength": 64, "phys.stamina": 60 }, stats: { "phys.strength": 0.7, "phys.stamina": 0.3 }, diff: 5, win: "keyPass", lose: "turnover", physical: true,
-        winText: ["롱 스로인이 박스 한가운데로 날아간다! 문전이 혼전이다!"], loseText: ["공이 짧았다. 수비가 머리로 걷어 낸다."] },
+        winText: ["롱 스로인이 박스 한가운데로 날아간다! 골문 앞이 혼전이다!"], loseText: ["공이 짧았다. 수비가 머리로 걷어 낸다."] },
       { label: "가까운 동료 발밑으로 던진다", stats: { "mental.teamwork": 0.6, "mental.focus": 0.4 }, diff: -8, win: "keep", lose: "turnover",
         winText: ["가까이 다가온 동료 발밑에 정확히 던져 줬다. 공을 지킨다."], loseText: ["던진 공을 상대가 가로챘다."] },
     ] },
@@ -2640,7 +2640,7 @@ const SITUATIONS = [
   { id: "mf_split", pos: ["MF"], zone: "mid", weight: 2, oppForm: ["442", "4231", "352"],
     text: ["중앙에서 공을 잡았다. 앞에 상대 미드필더 둘이 나란히 섰다. 둘 사이가 조금 벌어져 있다."],
     choices: [
-      { label: "둘 사이로 치고 들어간다", by: { trail: ["물러설 데가 없다, 둘 사이로 치고 들어간다", "물러설 데가 없다."], lead: ["여기서 끝내자, 둘 사이로 치고 들어간다"], rain: ["젖은 잔디 위로 둘 사이로 치고 들어간다", "젖은 잔디가 공을 빠르게 굴렸다."] }, stats: { "tech.dribble": 0.5, "phys.agility": 0.5 }, diff: 5, win: "shot", lose: "danger",
+      { label: "둘 사이로 치고 들어간다", by: { trail: ["물러설 데가 없다, 둘 사이로 치고 들어간다", "물러설 데가 없다."], lead: ["여기서 끝내자, 둘 사이로 치고 들어간다"], rain: ["젖은 잔디, 둘 사이로 치고 들어간다", "젖은 잔디가 공을 빠르게 굴렸다."] }, stats: { "tech.dribble": 0.5, "phys.agility": 0.5 }, diff: 5, win: "shot", lose: "danger",
         winText: ["좁은 틈을 비집고 빠져나왔다!"], loseText: ["두 명 사이에 끼었다. 공을 빼앗겼다."] },
       { label: "측면으로 벌려 준다", by: { trail: ["빨리, 측면으로 벌려 준다", "시간이 없다."], lead: ["넓게 쓰자, 측면으로 벌려 준다", "넓게 쓰면 시간이 간다."], wind: ["바람을 계산하고 측면으로 벌려 준다", "바람까지 계산했다."] }, stats: { "tech.pass": 0.8, "mental.teamwork": 0.2 }, diff: -6, win: "keep", lose: "turnover",
         winText: ["측면의 {mate}에게 넓게 벌렸다."], loseText: ["벌린 공이 라인을 넘어갔다."] },
@@ -2676,7 +2676,7 @@ const SITUATIONS = [
         winText: ["달려오던 그대로 공을 감았다! 먼 쪽 구석을 향한다!"], loseText: ["감긴 공이 골대를 비켜 간다."] },
     ] },
   { id: "mf_rally", intro: false, pos: ["MF", "DF"], zone: "mid", weight: 2, trailing: true,
-    text: ["실점 뒤, 동료들 고개가 숙여졌다. 공이 나에게 왔다.", "뒤지고 있다. 다들 말이 없어졌다. 공을 잡고 둘러본다."],
+    text: ["실점 뒤, 동료들이 고개를 떨궜다. 공이 나에게 왔다.", "뒤지고 있다. 다들 말이 없어졌다. 공을 잡고 둘러본다."],
     choices: [
       { label: "공을 잡고 소리쳐 대형을 세운다", stats: { "mental.teamwork": 0.6, "mental.confidence": 0.4 }, diff: -4, win: "keep", lose: "turnover",
         winText: ["\"아직 시간 많아! 하나씩!\" 동료들이 고개를 든다."], loseText: ["소리치는 사이 공을 빼앗겼다."] },
@@ -2756,7 +2756,7 @@ const SITUATIONS = [
     text: ["박스 안. {opp|이/가} 일부러 내 다리에 걸려 넘어지려는 것 같다."],
     choices: [
       { label: "두 손을 들고 한 발 떨어진다", stats: { "mental.focus": 0.8, "mental.teamwork": 0.2 }, diff: -6, win: "win", lose: "danger",
-        winText: ["손을 번쩍 들고 물러섰다. 넘어진 {opp|이/가} 오히려 경고를 받는다."], loseText: ["물러선 틈에 {opp|이/가} 일어나 슈팅을 한다!"] },
+        winText: ["손을 번쩍 들고 물러섰다. 넘어진 {opp|이/가} 오히려 경고를 받는다."], loseText: ["물러선 틈에 {opp|이/가} 일어나 그대로 때린다!"] },
       { label: "그대로 붙어 공을 뺏는다", stats: { "tech.defense": 0.7, "phys.agility": 0.3 }, diff: 4, win: "win", lose: "pkAgainst",
         winText: ["넘어지기 전에 공부터 빼냈다."], loseText: ["{opp|이/가} 넘어졌다. 주심이 휘슬을 분다. 페널티킥!"] },
     ] },
@@ -3048,7 +3048,7 @@ const SITUATIONS = [
       { label: "그대로 버티고 앞으로 찔러 준다", stats: { "tech.pass": 0.6, "phys.strength": 0.4 }, diff: 4, win: "killPass", lose: "turnover",
         winText: ["비틀거리면서도 고개를 들었다. 수비 사이로 찌른 공이 {mate}에게 정확히 간다!"], loseText: ["균형을 잃었다. 패스가 힘없이 굴러간다."] },
       { label: "넘어져서 프리킥을 받는다", stats: { "mental.focus": 0.7, "phys.agility": 0.3 }, diff: -6, win: "setPiece", lose: "turnover",
-        winText: ["주심이 다시 휘슬을 분다. 좋은 위치에서 프리킥이다."], loseText: ["어드밴티지가 이미 선언됐다. 주심은 그냥 일어나라고 한다."] },
+        winText: ["주심이 다시 휘슬을 분다. 좋은 위치에서 프리킥이다."], loseText: ["이미 어드밴티지를 줬다. 주심은 그냥 일어나라고 한다."] },
       { label: "직접 끌고 박스 안으로 들어간다", stats: { "tech.dribble": 0.6, "mental.competitive": 0.4 }, diff: 7, win: "shot", lose: "turnover",
         winText: ["넘어질 뻔한 몸을 그대로 앞으로 던졌다. 수비가 따라오지 못한다!"], loseText: ["무리였다. 두 번째 수비가 공을 걷어 낸다."] },
     ] },
@@ -3079,7 +3079,7 @@ const SITUATIONS = [
       { label: "공을 밖으로 차 내 경기를 멈춘다", by: { trail: ["지고 있어도, 공을 밖으로 차 내 경기를 멈춘다", "지고 있어도 이건 지켜야 한다."], lead: ["페어플레이, 공을 밖으로 차 내 경기를 멈춘다"] }, stats: { "mental.teamwork": 0.7, "mental.focus": 0.3 }, diff: -10, win: "keep", lose: "keep",
         winText: ["공을 터치라인 밖으로 차 냈다. 양 팀 관중석에서 박수가 나온다. 재개 후 상대가 공을 우리에게 돌려준다."], loseText: ["공을 밖으로 찼다. 상대가 스로인을 우리에게 돌려준다."] },
       { label: "주심이 불 때까지 계속 플레이한다", by: { trail: ["한 골이 급하다, 주심이 불 때까지 계속 플레이한다", "한 골이 급했다."] }, stats: { "tech.pass": 0.6, "mental.focus": 0.4 }, diff: 2, win: "keyPass", lose: "turnover",
-        winText: ["앞으로 빠르게 연결했다. 상대 벤치에서 항의가 쏟아진다. 주심은 그대로 진행시킨다."], loseText: ["서두른 패스가 끊겼다. 관중석에서 야유도 섞여 나온다."] },
+        winText: ["앞으로 빠르게 연결했다. 상대 벤치에서 항의가 쏟아진다. 주심은 경기를 그대로 둔다."], loseText: ["서두른 패스가 끊겼다. 관중석에서 야유도 섞여 나온다."] },
     ] },
   // ── 현대 축구 장면 (경기장 움직임과 함께 추가. 연출은 data/scenes.js) ──
   { id: "mf_halfspace_turn", intro: false, pos: ["MF"], zone: "att", weight: 3, oppForm: ["442", "4231", "433"],
@@ -3108,7 +3108,7 @@ const SITUATIONS = [
     choices: [
       { label: "센터백 사이로 내려가 받는다", by: { trail: ["다시 만들자, 센터백 사이로 내려가 받는다", "조급해하지 않기로 했다."], lead: ["침착하게 센터백 사이로 내려가 받는다", "침착했다."] }, stats: { "tech.firstTouch": 0.5, "tech.pass": 0.5 }, diff: -4, win: "keep", lose: "danger",
         winText: ["센터백 사이에서 받아 돌아섰다. 상대 공격수 둘이 한꺼번에 따돌려졌다."], loseText: ["내려와 받는 순간 뒤에서 발이 들어왔다. 우리 골문 앞이다!"] },
-      { label: "압박 뒤 공간에서 기다린다", by: { trail: ["급해도, 압박 뒤 공간에서 기다린다"], lead: ["역습을 노리며 압박 뒤 공간에서 기다린다"] }, stats: { "mental.focus": 0.6, "tech.firstTouch": 0.4 }, diff: 3, win: "keyPass", lose: "turnover",
+      { label: "상대 압박 뒤쪽 빈 곳에서 기다린다", by: { trail: ["급해도, 상대 압박 뒤쪽 빈 곳에서 기다린다"], lead: ["역습을 노리며 상대 압박 뒤쪽 빈 곳에서 기다린다"] }, stats: { "mental.focus": 0.6, "tech.firstTouch": 0.4 }, diff: 3, win: "keyPass", lose: "turnover",
         winText: ["상대 공격수 등 뒤에서 받았다. 몸을 돌리니 앞이 다 열려 있다!"], loseText: ["센터백의 패스가 나에게 오기 전에 끊겼다."] },
       { label: "골키퍼에게 돌리라고 손짓한다", by: { trail: ["처음부터 다시, 골키퍼에게 돌리라고 손짓한다", "처음부터 다시다."], lead: ["시간을 쓰자, 골키퍼에게 돌리라고 손짓한다", "시계는 우리 편이다."] }, stats: { "mental.teamwork": 0.7, "mental.focus": 0.3 }, diff: -9, win: "keep", lose: "turnover",
         winText: ["골키퍼를 거쳐 반대편으로 돌았다. 압박이 한쪽으로 쏠린 사이 빠져나간다."], loseText: ["골키퍼의 킥이 짧았다. 상대 미드필더가 머리로 따낸다."] },
@@ -3150,7 +3150,7 @@ const SITUATIONS = [
         winText: ["골키퍼에게 돌리자 상대 공격수가 따라붙는다. 그 사이 반대편이 텅 비었다."], loseText: ["돌린 공이 느렸다. 상대 공격수가 골키퍼 앞까지 쫓아온다!"] },
       { label: "반대편 측면 수비에게 길게 벌린다", stats: { "tech.pass": 0.6, "tech.firstTouch": 0.4 }, diff: 2, win: "keep", lose: "turnover",
         winText: ["압박 반대편으로 공을 옮겼다. 상대가 다시 뛰어야 한다."], loseText: ["패스가 휘었다. 상대 측면 공격수가 가로챈다."] },
-      { label: "압박 뒤 미드필더에게 바로 찌른다", stats: { "tech.pass": 0.7, "mental.confidence": 0.3 }, diff: 6, win: "keyPass", lose: "danger",
+      { label: "압박 너머 미드필더에게 바로 찌른다", stats: { "tech.pass": 0.7, "mental.confidence": 0.3 }, diff: 6, win: "keyPass", lose: "danger",
         winText: ["압박을 한 번에 건너뛰었다. 미드필더가 앞을 보고 공을 잡는다!"], loseText: ["끊겼다! 골문 바로 앞이다!"] },
     ] },
   { id: "df_high_line_cover", intro: false, poss: "them", pos: ["DF"], zone: "def", weight: 2,
@@ -3247,7 +3247,7 @@ const SITUATIONS = [
     text: ["공을 잡고 고개를 들었다. 상대 수비 라인이 높이 올라와 있다. 우리 공격수가 뒷공간을 노린다.", "상대 공격을 끊었다. 앞을 보니 우리 공격수가 수비 뒤로 뛸 준비를 하고 있다.", "공을 잡고 숨을 골랐다. 상대 수비들이 겁 없이 올라와 있다. 그 등 뒤로 우리 공격수가 어깨를 낮춘다.", "공을 따냈다. 멀리서 우리 공격수가 손가락으로 수비 뒤쪽을 가리킨다. 거기가 비어 있다."],
     choices: [
       { label: "수비 뒤로 길게 띄운다", by: { trail: ["한 번에 간다, 수비 뒤로 길게 띄운다", "시간이 없다. 한 번에 간다."], lead: ["쐐기를 노리며 수비 뒤로 길게 띄운다", "쐐기를 박을 기회다."], rain: ["물 먹은 잔디 위로는 못 굴린다, 수비 뒤로 길게 띄운다", "물웅덩이 위로는 굴릴 수 없다."], wind: ["바람을 계산하고 수비 뒤로 길게 띄운다", "바람까지 계산했다."] }, stats: { "tech.pass": 0.6, "tech.cross": 0.4 }, diff: 5, win: "assist", lose: "turnover",
-        winText: ["수비 머리 위로 길게! {mate|이/가} 뒷공간으로 빠져나가 혼자 달린다!", "눈이 마주쳤다. 수비 머리 위로 길게! {mate|이/가} 뒷공간으로 빠져나가 혼자 달린다!"], loseText: ["너무 길었다. 골키퍼가 나와서 잡는다.", "생각은 좋았는데 발에 힘이 실렸다. 너무 길었다. 골키퍼가 나와서 잡는다."] },
+        winText: ["수비 머리 위로 길게! {mate|이/가} 뒷공간으로 빠져나가 혼자 달린다!", "눈이 마주쳤다. 수비 머리 위로 길게! {mate|이/가} 뒷공간으로 빠져나가 혼자 달린다!"], loseText: ["너무 길었다. 골키퍼가 나와서 잡는다.", "생각은 좋았는데 힘이 과했다. 공이 길었다. 골키퍼가 나와서 잡는다."] },
       { label: "공격수 발밑으로 정확히 붙여 준다", by: { trail: ["급할수록, 공격수 발밑으로 정확히 붙여 준다", "급할수록 정확해야 한다."], lead: ["공을 지키며 공격수 발밑으로 정확히 붙여 준다", "공을 잃지 않는 게 먼저다."], rain: ["비가 와도 낮게, 공격수 발밑으로 정확히 붙여 준다", "공이 물을 먹어 무겁다."], wind: ["바람을 피해 낮게, 공격수 발밑으로 정확히 붙여 준다", "바람이 셀 땐 낮게 차는 게 답이다."] }, stats: { "tech.pass": 0.7, "mental.focus": 0.3 }, diff: 0, win: "keyPass", lose: "turnover",
         winText: ["공격수 발밑에 정확히 붙였다. {mate|이/가} 돌아서서 앞을 본다.", "띄우지 않고 낮게 깔았다. 공격수 발밑에 정확히 붙였다. {mate|이/가} 돌아서서 앞을 본다."], loseText: ["패스가 수비 발에 걸렸다.", "길이 좁았다. 패스가 수비 발에 걸렸다."] },
       { label: "가까운 미드필더에게 짧게 준다", by: { trail: ["다시 만들자, 가까운 미드필더에게 짧게 준다", "조급해하지 않기로 했다."], lead: ["시간을 쓰며 가까운 미드필더에게 짧게 준다", "시계는 우리 편이다."], wind: ["바람이 세다, 가까운 미드필더에게 짧게 준다", "바람이 세다."] }, stats: { "tech.pass": 0.7, "mental.teamwork": 0.3 }, diff: -8, win: "keep", lose: "turnover",
@@ -3322,7 +3322,7 @@ const SITUATIONS = [
       { label: "몇 걸음 몰고 나가 측면으로 벌린다", by: { trail: ["빨리, 몇 걸음 몰고 나가 측면으로 벌린다", "시간이 없다."], lead: ["침착하게 몇 걸음 몰고 나가 측면으로 벌린다", "침착했다."] }, stats: { "tech.dribble": 0.3, "tech.pass": 0.7 }, diff: -2, win: "keep", lose: "turnover",
         winText: ["몇 걸음 몰고 나가 상대를 끌어낸 뒤 측면의 {mate}에게 벌렸다.", "여유를 갖고 몇 걸음 몰고 나가 상대를 끌어낸 뒤 측면의 {mate}에게 벌렸다."], loseText: ["측면으로 벌린 패스가 {opp}의 발에 걸렸다.", "발끝이 무뎠다. 측면으로 벌린 패스가 {opp}의 발에 걸렸다."] },
       { label: "멈춰 서서 골키퍼에게 돌린다", by: { trail: ["처음부터 다시, 멈춰 서서 골키퍼에게 돌린다", "처음부터 다시다."], lead: ["시간을 쓰며 멈춰 서서 골키퍼에게 돌린다", "시계는 우리 편이다."] }, stats: { "mental.focus": 0.6, "tech.pass": 0.4 }, diff: -8, win: "keep", lose: "turnover",
-        winText: ["멈춰 서서 상대를 기다리게 했다. 골키퍼 {gk}에게 돌려 다시 시작한다.", "서두를 이유가 없다. 멈춰 서서 상대를 기다리게 했다. 골키퍼 {gk}에게 돌려 다시 시작한다."], loseText: ["돌려준 공이 짧았다. {opp|이/가} 달려들어 가로챈다!", "방심한 게 컸다. 돌려준 공이 짧았다. {opp|이/가} 달려들어 가로챈다!"] },
+        winText: ["멈춰 서서 상대가 다가오길 기다렸다. 골키퍼 {gk}에게 돌려 다시 시작한다.", "서두를 이유가 없다. 멈춰 서서 상대가 다가오길 기다렸다. 골키퍼 {gk}에게 돌려 다시 시작한다."], loseText: ["돌려준 공이 짧았다. {opp|이/가} 달려들어 가로챈다!", "방심한 게 컸다. 돌려준 공이 짧았다. {opp|이/가} 달려들어 가로챈다!"] },
     ] },
   // 수비수: 우리 공격이 끊기고 2 대 2 역습
   { id: "df_counter_2v2", intro: false, poss: "them", pos: ["DF"], zone: "mid", weight: 2,
@@ -3381,7 +3381,7 @@ const SITUATIONS = [
     ] },
   // 미드필더: 측면에서 셋이 삼각형
   { id: "mf_wing_triangle", pos: ["MF"], zone: "att", weight: 2.5,
-    text: ["{side} 측면에서 공을 잡았다. {wing}, 올라온 풀백과 삼각형이 만들어졌다. 상대 둘이 좁혀 온다.", "{side} 측면, 나와 {wing}, 그리고 풀백. 셋이 짧게 주고받을 거리다. 상대가 이쪽으로 몰린다."],
+    text: ["{side} 측면에서 공을 잡았다. 나와 {wing}, 올라온 풀백까지 셋이 삼각형을 이뤘다. 상대 둘이 좁혀 온다.", "{side} 측면, 나와 {wing}, 그리고 풀백. 셋이 짧게 주고받을 거리다. 상대가 이쪽으로 몰린다."],
     choices: [
       { label: "짧게 주고받으며 뚫고 나간다", stats: { "tech.pass": 0.5, "tech.firstTouch": 0.3, "mental.teamwork": 0.2 }, diff: 4, win: "keyPass", lose: "turnover",
         winText: ["{wing|과/와} 원터치로 주고받아 다시 받았다. 측면이 뚫렸다! 문전으로 크로스! {mate|이/가} 뛰어든다!"], loseText: ["주고받던 패스가 {opp}의 발에 걸렸다."] },
@@ -3395,9 +3395,9 @@ const SITUATIONS = [
     text: ["{opp2|이/가} 내 옆을 지나 우리 박스 쪽으로 뛰어든다. 공은 {opp|이/가} 가지고 있다.", "공을 가진 {opp|이/가} 고개를 든다. 그 순간 {opp2|이/가} 내 뒤로 빠져 박스를 향해 달린다.", "{opp|이/가} 공을 멈춰 세운다. 줄 곳을 찾는 눈이다. 내 시야 끝에서 {opp2|이/가} 슬그머니 우리 박스 쪽으로 출발한다.", "공은 {opp}의 발밑에 있다. 더 급한 쪽은 따로 있다. {opp2|이/가} 내 어깨를 스치며 우리 박스로 뛰어든다."],
     choices: [
       { label: "끝까지 따라간다", by: { trail: ["더는 물러설 곳이 없다, 끝까지 따라간다", "더는 내줄 수 없다."], lead: ["이 한 점을 지킨다, 끝까지 따라간다", "이 한 점을 지켜야 한다."] }, stats: { "phys.stamina": 0.5, "mental.focus": 0.5 }, diff: 2, win: "win", lose: "danger",
-        winText: ["끝까지 따라붙었다. {opp|이/가} {opp2}에게 주려던 패스를 내가 끊어 냈다!", "눈을 떼지 않고 끝까지 따라붙었다. {opp|이/가} {opp2}에게 주려던 패스를 내가 끊어 냈다!"], loseText: ["따라가다 한 발 늦었다. {opp2|이/가} 박스 안에서 공을 받았다!", "반 박자 늦었다. 따라가다 한 발 늦었다. {opp2|이/가} 박스 안에서 공을 받았다!"] },
+        winText: ["끝까지 따라붙었다. {opp|이/가} {opp2}에게 주려던 패스를 내가 끊어 냈다!", "눈을 떼지 않고 끝까지 따라붙었다. {opp|이/가} {opp2}에게 주려던 패스를 내가 끊어 냈다!"], loseText: ["따라가다 한 발 늦었다. {opp2|이/가} 박스 안에서 공을 받았다!", "한순간 눈을 뗐다. 따라가다 한 발 늦었다. {opp2|이/가} 박스 안에서 공을 받았다!"] },
       { label: "공 쪽을 막고 동료에게 맡긴다", by: { trail: ["동료를 믿는다, 공 쪽을 막고 동료에게 맡긴다"], lead: ["침착하게 공 쪽을 막고 동료에게 맡긴다", "침착했다."] }, stats: { "mental.teamwork": 0.6, "tech.defense": 0.4 }, diff: -2, win: "win", lose: "danger",
-        winText: ["공 쪽을 막아섰다. 앞으로 줄 곳이 없다. {opp|이/가} 결국 뒤로 돌린다.", "동료를 믿고 공 쪽을 막아섰다. 앞으로 줄 곳이 없다. {opp|이/가} 결국 뒤로 돌린다."], loseText: ["맡긴 줄 알았는데 아무도 없었다. {opp2|이/가} 혼자 공을 받았다!", "소통이 어긋났다. 맡긴 줄 알았는데 아무도 없었다. {opp2|이/가} 혼자 공을 받았다!"] },
+        winText: ["공 쪽을 막아섰다. 앞으로 줄 곳이 없다. {opp|이/가} 결국 뒤로 돌린다.", "동료를 믿고 공 쪽을 막아섰다. 앞으로 줄 곳이 없다. {opp|이/가} 결국 뒤로 돌린다."], loseText: ["맡긴 줄 알았는데 아무도 없었다. {opp2|이/가} 혼자 공을 받았다!", "말이 엇갈렸다. 맡긴 줄 알았는데 아무도 없었다. {opp2|이/가} 혼자 공을 받았다!"] },
       { label: "멈춰 서서 오프사이드를 노린다", by: { trail: ["모험이다, 멈춰 서서 오프사이드를 노린다", "한번 해 보기로 했다."], lead: ["라인을 맞춰 멈춰 서서 오프사이드를 노린다"] }, stats: { "mental.focus": 0.7, "mental.teamwork": 0.3 }, diff: 4, win: "win", lose: "danger",
         winText: ["멈춰 섰다. {opp2|이/가} 수비 라인보다 먼저 나갔다. 오프사이드!", "라인을 맞춰 멈춰 섰다. {opp2|이/가} 수비 라인보다 먼저 나갔다. 오프사이드!"], loseText: ["깃발은 올라가지 않았다. {opp2|이/가} 혼자 골키퍼와 마주했다!", "타이밍이 어긋났다. 깃발은 올라가지 않았다. {opp2|이/가} 혼자 골키퍼와 마주했다!"] },
     ] },
@@ -3528,7 +3528,7 @@ const SITUATIONS = [
     text: ["반대편 측면에서 크로스가 올라오려 한다. 내 등 뒤 먼 쪽 포스트로 {opp|이/가} 슬금슬금 빠진다."],
     choices: [
       { label: "몸을 반쯤 열어 공과 사람을 같이 본다", stats: { "mental.focus": 0.6, "phys.jump": 0.4 }, diff: -1, win: "win", lose: "danger",
-        winText: ["몸을 반쯤 열어 공과 {opp|을/를} 한눈에 뒀다. 날아온 크로스를 먼저 머리로 걷어 냈다."], loseText: ["공을 보는 사이 {opp|이/가} 등 뒤에서 뛰어올랐다!"] },
+        winText: ["몸을 반쯤 열어 공과 {opp|을/를} 한눈에 담았다. 날아온 크로스를 먼저 머리로 걷어 냈다."], loseText: ["공을 보는 사이 {opp|이/가} 등 뒤에서 뛰어올랐다!"] },
       { label: "그 상대에게 바짝 붙어 같이 뛴다", stats: { "phys.strength": 0.6, "phys.jump": 0.4 }, diff: 1, win: "win", lose: "danger", physical: true,
         winText: ["어깨를 붙이고 같이 뛰었다. {opp|이/가} 제대로 뛰어오르지 못한다. 공은 골라인 밖으로 나갔다."], loseText: ["붙었지만 크로스가 우리 둘 머리 위로 넘어 뒤로 떨어진다!"] },
       { label: "골키퍼와 소리쳐 정리한다", stats: { "mental.teamwork": 0.7, "mental.focus": 0.3 }, diff: -3, win: "win", lose: "danger",
@@ -3549,7 +3549,7 @@ const SITUATIONS = [
     text: ["반대편에서 상대 윙백이 깊숙이 올라와 크로스를 올리려 한다. 투톱 중 하나인 {opp|이/가} 내 등 뒤 먼 쪽 포스트로 슬금슬금 빠진다."],
     choices: [
       { label: "몸을 반쯤 열어 공과 사람을 같이 본다", stats: { "mental.focus": 0.6, "phys.jump": 0.4 }, diff: -1, win: "win", lose: "danger",
-        winText: ["몸을 반쯤 열어 공과 {opp|을/를} 한눈에 뒀다. 날아온 크로스를 먼저 머리로 걷어 냈다."], loseText: ["공을 보는 사이 {opp|이/가} 등 뒤에서 뛰어올랐다!"] },
+        winText: ["몸을 반쯤 열어 공과 {opp|을/를} 한눈에 담았다. 날아온 크로스를 먼저 머리로 걷어 냈다."], loseText: ["공을 보는 사이 {opp|이/가} 등 뒤에서 뛰어올랐다!"] },
       { label: "그 상대에게 바짝 붙어 같이 뛴다", stats: { "phys.strength": 0.6, "phys.jump": 0.4 }, diff: 1, win: "win", lose: "danger", physical: true,
         winText: ["어깨를 붙이고 같이 뛰었다. {opp|이/가} 제대로 뛰어오르지 못한다. 공은 골라인 밖으로 나갔다."], loseText: ["붙었지만 크로스가 우리 둘 머리 위로 넘어 뒤로 떨어진다!"] },
       { label: "골키퍼와 소리쳐 정리한다", stats: { "mental.teamwork": 0.7, "mental.focus": 0.3 }, diff: -3, win: "win", lose: "danger",
@@ -3583,7 +3583,7 @@ const SITUATIONS = [
       { label: "태클", stats: { "tech.defense": 0.6, "phys.speed": 0.4 }, diff: 4, win: "win", lose: "danger",
         winText: ["미끄러지듯 들어간 태클, 공만 정확히 빼냈다!"], loseText: ["태클이 늦었다! {opp|이/가} 빠져나간다."] },
       { label: "거리를 두고 막기", stats: { "tech.defense": 0.5, "mental.focus": 0.5 }, diff: -3, win: "win", lose: "turnover",
-        winText: ["거리를 유지하며 슈팅 각도를 지웠다."], loseText: ["크로스를 허용했다."] },
+        winText: ["거리를 유지하며 슈팅 각도를 지웠다."], loseText: ["결국 크로스가 올라갔다."] },
     ] },
   { id: "f433_dm_side", intro: false, pos: ["MF"], zone: "att", weight: 3, oppForm: ["433"],
     text: ["상대 수비형 미드필더가 혼자다. 그 옆 빈자리, 측면과 중앙 사이에서 몸을 반쯤 열고 공을 받았다. 바깥으로 {mate|이/가} 겹쳐 뛰어 올라간다."],
@@ -3677,7 +3677,7 @@ const HALFTIME_TALK = {
 const HT_TALK = {
   praise: {
     text: ["{me|아/야}, 전반 좋았다. 공 잡을 때마다 상대가 뒤로 물러서더라.", "전반에 네가 제일 많이 뛰었다. 다들 봤다.", "오늘 몸 가볍네. 그 느낌 그대로 들고 나가라.",
-      "{me|아/야}, 잘했다. 그런데 상대도 이제 너를 알았다. 후반엔 더 붙을 거다.", "오늘 같은 날 골 하나 더 가져와야 한다. 기회 오면 욕심내도 된다.",
+      "{me|아/야}, 잘했다. 그런데 상대도 이제 너를 파악했다. 후반엔 더 붙을 거다.", "오늘 같은 날 골 하나 더 가져와야 한다. 기회 오면 욕심내도 된다.",
       "벤치에서 코치님이 네 이름만 몇 번을 불렀는지 모른다. 좋은 뜻으로.", "{me|아/야}, 첫 터치가 살아 있다. 그거 하나로 상대가 무너지고 있다."],
     choices: [
       { label: "\"후반에도 똑같이 하겠습니다\"", reply: "그래. 잘될 때 바꾸는 거 아니다.", buff: { tag: null, bonus: 0.02 }, keep: true },   // keep: 후반 전술 단계에서 '그대로 유지'를 먼저 골라 둠 (§108)
@@ -3830,7 +3830,7 @@ const PLAYS = [
   ] },
   // ② 미끼 런 + 2선 침투: 공격수가 측면으로 빠져 수비를 끌고, 2선 미드필더가 빈 중앙 뒷공간으로 쇄도
   { id: "decoy", weight: 2, finish: "shot", minX: 44, steps: [
-    { who: "MF", at: [58, "C"], t: ["{a|이/가} 중원에서 공을 잡고 고개를 든다. 앞에서 자리가 바뀐다.", "{a|이/가} 공을 받아 앞을 살핀다. 공격수가 미리 움직인다."] },
+    { who: "MF", at: [58, "C"], t: ["{a|이/가} 중원에서 공을 잡고 고개를 든다. 앞쪽 선수들이 자리를 바꾼다.", "{a|이/가} 공을 받아 앞을 살핀다. 공격수가 미리 움직인다."] },
     { who: "FW", at: [74, "W"], t: ["공격수 {a|이/가} 측면으로 빠져 수비를 끌고 나온다!", "{a|이/가} 공을 받아 바깥으로 흘리며 수비 둘을 데리고 간다!"] },
     { who: "MF", at: [84, "C"], behind: true, t: ["그 틈에 {a|이/가} 빈 중앙 뒷공간으로 쏟아져 들어간다!", "미끼에 수비가 쏠린 사이, {a|이/가} 중앙으로 쇄도한다!"] },
   ] },
@@ -3843,7 +3843,7 @@ const PLAYS = [
   // ④ 템포 전환: 앞이 막히면 한 번 뒤로 물렸다가 반대편 비어 있는 측면으로 크게 스위치
   { id: "recycleSwitch", weight: 2, finish: "shot", minX: 60, maxX: 88, steps: [
     { who: "MF", at: [76, "H"], t: ["{a|이/가} 앞이 막히자 템포를 한 번 늦춘다.", "수비가 촘촘하다. {a|이/가} 공을 잡고 뒤를 본다."] },
-    { who: "DF", at: [54, "H"], t: ["{a|이/가} 뒤에서 공을 받아 판을 다시 짠다.", "한 번 뒤로 물렀다. {a|이/가} 고개를 든다."] },
+    { who: "DF", at: [54, "H"], t: ["{a|이/가} 뒤에서 공을 받아 판을 다시 짠다.", "한 번 뒤로 돌렸다. {a|이/가} 고개를 든다."] },
     { who: "MF", at: [66, "WO"], t: ["반대편의 {a|이/가} 넓게 서서 기다린다. 그쪽이 비었다.", "{a|이/가} 반대쪽 측면에서 공을 잡아 놓는다."] },
     { who: "MF", at: [88, "WO"], same: true, t: ["{a|이/가} 빈 측면을 타고 치고 올라간다! 수비가 아직 넘어오지 못했다.", "{a|이/가} 반대편에서 속도를 올린다!"] },
   ] },
@@ -3870,7 +3870,7 @@ const FINISH = {
            "{a|이/가} 반 박자 빠르게 때린다!", "{a}의 감아 차기!", "{a|이/가} 수비 사이로 슈팅 각을 만든다. 슈팅!"],
   header: ["{a}의 헤더!", "{a|이/가} 솟구쳐 머리를 갖다 댄다!", "{a|이/가} 수비 사이에서 머리를 돌린다!", "{a}의 머리에 정확히 걸렸다!", "{a|이/가} 몸을 날려 머리로 받는다!"],
   long:   ["{a}의 중거리 슈팅!", "{a|이/가} 먼 거리에서 과감하게 때린다!", "{a|이/가} 박스 밖에서 그대로 때린다!"],
-  fk:     ["{a}의 프리킥! 벽을 향해 감아 찬다!", "{a|이/가} 감아 찬다!"],
+  fk:     ["{a}의 프리킥! 벽을 넘기려 감아 찬다!", "{a|이/가} 감아 찬다!"],
   pk:     ["{a|이/가} 키커로 나선다. 달려간다…", "{a}의 페널티킥!"],
   chip:   ["{a|이/가} 달려 나온 골키퍼 머리 위로 살짝 띄운다!", "{a}의 칩슛! 공이 천천히 골문으로…"],
 };
@@ -3964,7 +3964,7 @@ const TO_ME = {
 // 능력치를 키울수록 경기에서 할 수 있는 일이 늘어나는 구조입니다.
 const SIGNATURE = {
   fw_1v1: { label: "개인기로 무너뜨린다", requires: { "tech.dribble": 68 }, stats: { "tech.dribble": 0.7, "phys.agility": 0.3 }, diff: -4,
-    win: "shot", lose: "turnover", winText: ["헛다리 두 번에 수비수가 주저앉았다! 슈팅 각이 열렸다!"], loseText: ["너무 많이 보여 줬다. 수비가 공만 걷어 낸다."] },
+    win: "shot", lose: "turnover", winText: ["헛다리 두 번에 수비수가 주저앉았다! 슈팅 각이 열렸다!"], loseText: ["개인기를 너무 부렸다. 수비가 공만 쏙 빼 간다."] },
   fw_through: { label: "골키퍼 키를 넘긴다", requires: { "tech.shoot": 70 }, stats: { "tech.shoot": 0.6, "mental.confidence": 0.4 }, diff: 6,
     win: "chip", lose: "miss", winText: ["달려 나온 골키퍼 머리 위로 살짝 띄웠다. 공이 천천히 골문으로…"], loseText: ["너무 높았다. 크로스바 위로."] },
   fw_cross: { label: "몸을 날려 다이빙 헤더", requires: { "phys.jump": 68 }, stats: { "phys.jump": 0.6, "mental.competitive": 0.4 }, diff: 4,
@@ -4044,7 +4044,7 @@ const PREMATCH = [
   { who: "assistant", when: "hs", tag: "pass", t: "고등학교 감독님이 보신다. 화려한 거 말고, 공 주고 움직이는 거. 그걸 보러 오신 거다." },
   { who: "coach", when: "hs", tag: "physical", t: "형들이다. 몸으로 밀릴 거다. 그래도 한 번은 버텨 봐라. 그 한 번을 보러 오신 거다." },
   { who: "coach", when: "tired", tag: "safe", t: "너 오늘 다리 무거워 보인다. 아끼면서 뛰어. 무리한 질주는 하지 마라." },
-  { who: "assistant", when: "tired", tag: "pass", t: "오늘은 짧게 주고 많이 움직이지 마라. 아낀 힘은 후반에 써라." },
+  { who: "assistant", when: "tired", tag: "pass", t: "오늘은 짧게 주고, 많이 뛰지는 마라. 아낀 힘은 후반에 써라." },
   { who: "coach", when: "star", tag: "pass", t: "상대가 너만 본다. 그럼 너 말고 다른 애가 비겠지. 그걸 이용해." },
   { who: "assistant", when: "star", tag: "shoot", t: "수비 둘이 붙어도 너는 슈팅 각 나온다. 주눅 들지 마." },
   // ── 추가 지시 ──
@@ -4105,7 +4105,7 @@ const SIM_LINES = {
   behind:    ["{b|이/가} 수비 뒤로 빠져나갔다! {a}의 패스가 정확했다.", "{a}의 패스가 수비 뒤로 떨어진다. {b|이/가} 먼저 닿았다!", "라인을 깨고 {b|이/가} 혼자 달린다!"],
   gkOut:     ["골키퍼 {gk|이/가} 각을 좁히며 뛰쳐나온다!", "{gk|이/가} 앞으로 달려 나온다. 1 대 1이다!"],
   roundGK:   ["{a|이/가} 골키퍼까지 제쳤다! 골문이 비었다!", "{a|이/가} 몸을 한 번 흔들어 골키퍼를 주저앉혔다!"],
-  boxRun:    ["{a}의 크로스! 문전으로 {n}명이 뛰어든다.", "{a|이/가} 공을 띄운다. 니어와 먼 쪽으로 동시에 뛰어든다!"],
+  boxRun:    ["{a}의 크로스! 문전으로 {n}명이 뛰어든다.", "{a|이/가} 공을 띄운다. 가까운 쪽과 먼 쪽으로 동시에 뛰어든다!"],
   chase:     ["{d|이/가} 끝까지 따라붙는다!", "{d|이/가} 전력으로 쫓아간다. 경주다!"],
   // 팀 성향이 경기장에 실제로 보일 때 (sim.js styleWatch·압박·역습). Them: 상대 팀, Us: 우리 팀(감독 지시)
   lineHighThem: ["상대가 수비 라인을 하프라인 가까이 끌어올렸다. 숨 돌릴 틈이 없다.", "상대 수비 넷이 하프라인 근처까지 올라와 있다. 뒤가 비었다."],
@@ -4113,7 +4113,7 @@ const SIM_LINES = {
   gegenThem:    ["공을 잃자마자 {a|과/와} {b|이/가} 한꺼번에 달려든다.", "{a|이/가} 곧장 달려들고 {b}도 옆을 막는다. 잃자마자 되찾으러 온다."],
   gegenUs:      ["잃자마자 {a|과/와} {b|이/가} 같이 달려든다!", "{a|이/가} 바로 달려들고 {b}도 옆을 막는다. 다시 뺏으러 간다."],
   sitDeepThem:  ["상대는 내려앉아 기다린다. 거의 다 자기 진영에 있다.", "상대가 자기 진영에 촘촘히 내려섰다. 공격수 하나만 앞에 남겨 두고."],
-  counterGoThem:["뺏자마자 {a|이/가} 앞으로 길게 찬다. 역습이다!", "{a}의 한 번에 넘기는 패스. 상대가 곧장 역습으로 나온다!"],
+  counterGoThem:["뺏자마자 {a|이/가} 앞으로 길게 찬다. 역습이다!", "{a}의 롱패스 한 방. 상대가 곧장 역습으로 나온다!"],
   keepLongThem: ["상대가 공을 오래 돌린다. 우리 선수들이 끌려다닌다.", "상대는 서두르지 않는다. 짧은 패스가 끝없이 이어진다."],
   keepLongUs:   ["우리가 공을 오래 돌린다. 상대가 따라다니느라 바쁘다.", "서두르지 않는다. 짧은 패스로 공을 지킨다."],
   boxLoadThem:  ["상대가 측면으로 벌렸다. 박스 안에 셋이 들어와 기다린다.", "또 측면이다. 상대 선수들이 박스 안으로 몰려든다."],
@@ -4264,7 +4264,7 @@ const LIFE = [
   { id: "tc_tired", from: "teacher", cond: s => s.player.condition.fatigue >= 65, title: "보건실 다녀와", body: "얼굴이 많이 안 좋다. 5교시 체육은 빠지고 보건실 가서 좀 쉬어라. 체육 선생님께는 말해 둘게." },
   { id: "dad_away", from: "dad", when: { months: [7, 8, 1, 2] }, title: "대회 응원", body: "대회 기간에 맞춰 휴가 냈다.\n관중석에 있을 거다.\n…다치지만 마라잉." },
   // ── 감독·코치 ──
-  { id: "co_video", from: "assist", cond: s => last(s)?.minutes > 0, title: "영상 보내 줌", body: "지난 경기에서 네가 나온 장면만 잘라서 너한테 보냈다. 공 받기 전 위치를 봐라. 반 발짝만 앞에 있었으면 됐다." },
+  { id: "co_video", from: "assist", cond: s => last(s)?.minutes > 0, title: "영상 보내 줌", body: "지난 경기에서 네가 나온 장면만 잘라서 보냈다. 공 받기 전 위치를 봐라. 반 발짝만 앞에 있었으면 됐다." },
   { id: "co_early", from: "coach", cond: s => s.relations.coach >= 65, title: "내일 15분 일찍", body: "내일 훈련 15분 일찍 나와라. 따로 할 얘기 있다. 혼나는 거 아니다." },
   { id: "co_diet", from: "assist", title: "음료수 그만", body: "운동장 옆 자판기 탄산 그만 마셔라. 다 보인다. 물 마셔라 물." },
   { id: "co_weather", from: "assist", when: { months: [7, 8] }, title: "폭염 주의", body: "낮 훈련은 4시 이후로 미룬다. 물병 두 개 챙겨라. 어지러우면 바로 말하고." },
@@ -4331,7 +4331,7 @@ const LIFE = [
   { id: "gr_cold", from: "group", when: { months: [12, 1, 2] }, title: "핫팩", body: "{mate2}: 핫팩 남는 사람?\n\n{mate}: 나 세 개 있음\n\n{assistant}: 핫팩 붙이고 뛰다 화상 입는다. 주머니에만 넣어라" },
   { id: "gr_bus", from: "group", title: "원정 버스", body: "{assistant}: 내일 원정 버스 7시 출발. 7시 1분에 오면 걸어서 와라\n\n{mate}: 넵!!\n\n{mate2}: 알람 세 개 맞춤" },
   // ── 담임 선생님 ──
-  { id: "tc_note", from: "teacher", school: true, title: "알림장", body: "이번 주 금요일까지 진로 희망 조사서 제출입니다. 축구부 친구들은 훈련 일정 때문에 늦어도 되니 꼭 내 주세요." },
+  { id: "tc_note", from: "teacher", school: true, title: "알림장", body: "이번 주 금요일까지 진로 희망 조사서 제출입니다. 축구부 친구들은 훈련 일정 때문에 조금 늦어도 괜찮으니 꼭 내 주세요." },
   { id: "tc_book2", from: "teacher", school: true, title: "책 한 권", body: "운동하느라 바쁘겠지만, 한 달에 책 한 권은 읽자. 선생님이 교실 뒤에 몇 권 꽂아 놨다. 빌려 가도 된다." },
   { id: "tc_cheer", from: "teacher", cond: matchWeek, title: "주말 경기", body: "이번 주말 경기 있다면서? 반 친구들이랑 응원 메시지 모아 봤다. 다치지만 말고 와." },
   // ── 부모님 (더) ──
@@ -4461,7 +4461,7 @@ const ACE_TALK = {
   // 내 포지션 - 상대 에이스 포지션
   matchup: {
     "DF-FW": ["네가 제일 많이 붙을 거다. 등 뒤로 돌아 들어가는 움직임을 놓치지 마라.", "결국 너랑 저 선수 싸움이다. 첫 번째 경합에서 밀리지 마라."],
-    "DF-MF": ["앞에서 공이 나오는 출발점이다. 패스 길을 먼저 읽어라."],
+    "DF-MF": ["저 선수에게서 상대 공격이 시작된다. 패스 길을 먼저 읽어라."],
     "DF-DF": ["세트피스 때 저 선수가 올라온다. 코너킥 때 꼭 붙어라."],
     "MF-FW": ["공이 그쪽으로 가기 전에 끊는 게 네 몫이다."],
     "MF-MF": ["중원에서 너랑 정면으로 부딪힌다. 공 잡으면 바로 붙어라.", "저 선수가 편하게 공을 잡으면 우리가 진다. 네가 먼저 다가가라."],
@@ -4905,7 +4905,7 @@ const STYLES = [
   { key: "press", label: "전방 압박이 강한 팀", stat: "tech.firstTouch", tips: ["공을 받기 전에 주변을 먼저 봐라. 원터치로 내주는 선택이 안전하다.", "이 팀은 첫 10분에 미친 듯이 뛴다. 그 시간만 버티면 뒤에 공간이 생긴다.", "골키퍼한테 돌리는 것도 겁내지 마라. 압박을 한 번 벗기면 그다음은 우리 차례다."] },
   { key: "long", label: "롱볼과 높이로 밀어붙이는 팀", stat: "phys.jump", tips: ["공중볼 경합이 많을 거다. 세컨드볼 위치를 먼저 잡아라.", "머리싸움에서 지더라도 떨어지는 공은 우리가 먼저 줍자. 그게 이 경기의 반이다.", "키 큰 공격수 하나만 보고 차는 팀이다. 그 선수 등 뒤를 비우지 마라."] },
   { key: "counter", label: "빠른 역습을 노리는 팀", stat: "phys.speed", tips: ["공을 뺏기는 순간이 제일 위험하다. 무리한 드리블은 아껴라.", "우리가 공격할 때 한 명은 꼭 뒤에 남겨라. 이 팀은 세 번 패스로 골문 앞까지 온다.", "뺏기면 바로 따라붙어라. 뺏긴 뒤 3초가 제일 위험하다."] },
-  { key: "keep", label: "공을 오래 돌리는 팀", stat: "phys.stamina", tips: ["많이 뛰어야 하는 경기다. 후반에 체력이 갈린다.", "공 쫓아다니다 지치면 지는 거다. 따라가지 말고 길목에 서 있어라.", "점유율은 줘도 된다. 대신 공을 뺏었을 때 한 번에 찔러라."] },
+  { key: "keep", label: "공을 오래 돌리는 팀", stat: "phys.stamina", tips: ["많이 뛰어야 하는 경기다. 후반엔 체력 싸움이다.", "공 쫓아다니다 지치면 지는 거다. 따라가지 말고 길목에 서 있어라.", "점유율은 줘도 된다. 대신 공을 뺏었을 때 한 번에 찔러라."] },
   { key: "rough", label: "몸싸움이 거친 팀", stat: "phys.strength", tips: ["부딪힐 때 버티는 쪽이 이긴다. 등지는 플레이를 조심해라.", "넘어져도 바로 일어나라. 아픈 척하면 이 팀은 더 세게 들어온다.", "몸으로 밀리면 공을 빨리 내줘라. 공이 사람보다 빠르다."] },
   { key: "cross", label: "측면 크로스가 많은 팀", stat: "mental.focus", tips: ["양쪽 날개가 빠르다. 크로스 올라오기 전에 박스 안 자리부터 잡아라.", "크로스는 막는 것보다 올라오기 전에 끊는 게 쉽다. 측면에서 한 발 먼저 붙어라.", "반대편 포스트를 비우지 마라. 이 팀 골은 대부분 거기서 나온다."] },
   { key: "low", label: "수비를 내리고 버티는 팀", stat: "tech.pass", tips: ["공은 우리가 오래 잡을 거다. 서두르면 역습 맞는다. 옆으로 흔들다가 한 번에 찔러라.", "박스 앞에 열 명이 서 있을 거다. 중거리 하나가 경기를 연다.", "이런 팀은 한 골 먹으면 무너진다. 선제골이 전부다."] },
@@ -5008,7 +5008,7 @@ function meetingScript(state, fx) {
   } else {
     const ourStr = teamStrength(state, true) * 0.6 + 50 * 0.4;
     const diff = fx.opponent.strength - ourStr;
-    const diffLine = diff > 5 ? pick(["솔직히 쉽지 않은 상대다. 버티는 시간이 길 거다.", "한 수 위인 팀이다. 대신 이런 팀한테 이기면 그게 오래 간다.", "전력만 보면 우리가 밀린다. 그래서 더 재미있는 경기다.", "다들 겁먹은 얼굴 하지 마라. 저쪽도 사람이다."])
+    const diffLine = diff > 5 ? pick(["솔직히 쉽지 않은 상대다. 버티는 시간이 길 거다.", "한 수 위인 팀이다. 대신 이런 팀한테 이기면 그게 오래간다.", "전력만 보면 우리가 밀린다. 그래서 더 재미있는 경기다.", "다들 겁먹은 얼굴 하지 마라. 저쪽도 사람이다."])
       : diff > 2 ? pick(["만만치 않다. 집중력 싸움이 될 거다.", "조금 앞서는 팀이다. 실점만 늦추면 기회는 온다.", "비슷해 보여도 경험이 많은 팀이다. 흔들리지 마라."])
       : diff > -2 ? pick(["해 볼 만한 상대다. 먼저 실수하는 쪽이 진다.", "딱 우리만 한 팀이다. 누가 더 많이 뛰느냐다.", "50 대 50이다. 세트피스 하나가 갈라 놓을 거다.", "누가 먼저 한 발 더 뛰느냐. 그게 다다."])
       : pick(["우리가 할 것만 하면 된다. 그래도 방심하는 순간 뒤집힌다.", "전력은 우리가 앞선다. 이런 경기를 쉽게 이겨야 강팀이다.", "이겨야 본전인 경기다. 일찍 골 넣고 편하게 가자.", "쉬운 경기라고 생각하는 순간 어려워진다."]);
@@ -5048,7 +5048,7 @@ function meetingScript(state, fx) {
     card = { title: fx.opponent.name, sub: `${fx.compLabel}${fx.round ? ` ${fx.round}` : ""}`, rows };
     // 따로 불러서 하는 이야기
     const an = `${STAFF.assistant}님`;
-    N(pick([`미팅이 끝나고 ${an}이 너를 따로 부르신다.`, `다들 일어서는데 ${an}이 네 어깨를 툭 치신다.`, `${an}이 너만 잠깐 남으라고 손짓하신다.`]));
+    N(pick([`미팅이 끝나고 ${an}이 나를 따로 부르신다.`, `다들 일어서는데 ${an}이 내 어깨를 툭 치신다.`, `${an}이 나만 잠깐 남으라고 손짓하신다.`]));
     const lv = levelWord(getPath(p.stats, style.stat));
     const st = STAT_LABEL[style.stat];
     const isTech = String(style.stat).startsWith("tech.");
@@ -5075,7 +5075,7 @@ function meetingScript(state, fx) {
   else if (fx.ko) ctx.push(pick(["토너먼트다. 지면 그대로 짐 싸서 고흥 내려간다.", "오늘 지면 숙소 짐부터 싸야 한다. 그 생각만 해도 다리가 움직일 거다.", "토너먼트에서 다음은 없다. 70분 동안 후회 남기지 마라."]));
   if (sk <= -3) ctx.push(pick([`${-sk}연패다. 남 탓 하지 마라. 나부터 반성하고 있다. 오늘은 한 발씩만 더 뛰자.`, `${-sk}경기째 못 이겼다. 고개 숙이지 마라. 오늘 끊으면 된다.`]));
   else if (sk <= -2) ctx.push(pick(["두 경기 연속 졌다. 지는 데 익숙해지면 안 된다.", "연패는 오늘 여기서 끊는다. 다들 눈빛부터 바꿔라."]));
-  else if (sk >= 4) ctx.push(pick([`${sk}연승이다. 이럴 때가 제일 위험하다. 들뜨는 순간 무너진다.`, `${sk}연승 했다고 상대가 알아서 져 주지 않는다. 오늘도 처음처럼.`]));
+  else if (sk >= 4) ctx.push(pick([`${sk}연승이다. 이럴 때가 제일 위험하다. 들뜨는 순간 무너진다.`, `${sk}연승했다고 상대가 알아서 져 주지 않는다. 오늘도 처음처럼.`]));
   else if (sk >= 2) ctx.push(pick(["요즘 흐름 좋다. 그 흐름은 우리가 만든 거다. 오늘도 이어 가자.", "이기는 맛 봤으면, 그 맛 잊지 마라."]));
   if (exam) ctx.push(pick(["시험 기간인데 경기까지 있다. 공부하느라 고생 많다. 오늘 70분은 축구만 생각해라.", "시험 기간에 운동장 나온 것만으로도 대단하다. 그래도 경기장에선 핑계 없다."]));
   else if (info.vacation && !tour && chance(0.5)) ctx.push(pick(["방학이라고 몸이 풀리면 안 된다. 다른 팀은 지금 이 순간에도 뛰고 있다.", "방학 동안 쌓은 게 오늘 나온다."]));
@@ -5119,7 +5119,7 @@ function meetingScript(state, fx) {
       buff: { tag: "physical", bonus: 0.03, label: "몸싸움 선택 성공률 +3%p" }, fx: { morale: 2 } });
     ch.push({ label: "\"지시대로 하겠습니다\"", who: "coach", reply: pick(["그래. 오늘은 그게 제일 어렵고, 제일 중요하다.", "좋다. 약속한 대로만 하면 진다고 해도 할 말 있다."]),
       buff: { tag: null, bonus: 0.015, label: "모든 선택 성공률 +1.5%p" }, fx: { coach: 0.5 } });
-    ch.push({ label: `${asst}님께 궁금한 걸 여쭤본다`, who: "assist", reply: pick(["좋은 질문이다. 그런 걸 물어보는 선수가 오래 간다.", "그건 경기장에서 직접 확인해 봐라. 대신 하나만 기억해라. 공 받기 전에 한 번 더 봐라."]),
+    ch.push({ label: `${asst}님께 궁금한 걸 여쭤본다`, who: "assist", reply: pick(["좋은 질문이다. 그런 걸 물어보는 선수가 오래간다.", "그건 경기장에서 직접 확인해 봐라. 대신 하나만 기억해라. 공 받기 전에 한 번 더 봐라."]),
       buff: { tag: null, bonus: 0.01, label: "모든 선택 성공률 +1%p" }, fx: { s: { "mental.focus": 0.3 } } });
   }
   return { lines: L, card, choices: ch.slice(0, 3), coach: coachName, assistant: asst };
@@ -5141,7 +5141,7 @@ function jnSelectedNews(state) {
     : ["이모들 단톡방에 벌써 올렸어 😅 할머니는 전화 받자마자 우셨어. 밥 꼭 챙겨 먹고잉.", "아빠가 퇴근길에 전화해서 세 번이나 물어보더라. '진짜 전남 대표래?' 그래, 진짜래."]));
   mail(state, "dad", "축하한다", pick(["회사 사람들한테 자랑했다. 아빠가 원래 이런 사람 아닌 거 알지? 오늘은 봐줘라.",
     `${given}아, 고흥에서 전남까지 왔다. 다음은 어디까지 갈지 아빠는 그게 궁금하다.`]));
-  mail(state, "teacher", "교무실에 소문 다 났다", pick(["교무실에 소문 다 났다. 교장 선생님이 조회 때 말씀하실 수도 있으니 마음의 준비해라. 대회 기간 수업은 공결 처리된다. 대신 돌아오면 노트는 짝꿍한테 빌려 봐라.",
+  mail(state, "teacher", "교무실에 소문 다 났다", pick(["교무실에 소문 다 났다. 교장 선생님이 조회 때 말씀하실 수도 있으니 마음의 준비를 해라. 대회 기간 수업은 공결 처리된다. 대신 돌아오면 노트는 짝꿍한테 빌려 봐라.",
     "축하한다. 선생님은 축구는 잘 모르지만, 네가 운동장에서 제일 늦게 들어오는 건 안다. 대회 기간 수업은 공결 처리된다. 몸 조심하고 와라."]));
   mail(state, "group", again ? "또 전남 대표!" : "전남 대표 발표", chatText(state, pick(again
     ? ["{mate}: 또 뽑혔대 ㅋㅋ 2년 연속 전남 대표\n\n{mentor}: 이번엔 메달 걸고 와라\n\n{friend}: 노란 유니폼 또 입냐 ㅋㅋ 잘 어울리긴 함"]
@@ -5240,7 +5240,7 @@ function matchMails(state, m, res, notes) {
   if (cup) body.push(`${STAFF.assistant}: ${res.result === "승" ? pick(["중계로 봤다. 거기 코치님 말 잘 듣고, 숙소 들어가면 얼음찜질부터 해라.", "잘했다. 고흥은 다 보고 있다. 오늘 밤엔 휴대폰 보지 말고 일찍 자라."]) : pick(["고개 들어라. 전남에서 뽑힌 것부터가 실력이다. 고흥에서 기다린다.", "버스 타기 전에 같이 뛴 애들한테 인사하고 와라. 고등학교 가면 또 만난다."])}`);
   else body.push(`${STAFF.assistant}: ${res.result === "패" ? pick(["월요일엔 영상 보면서 실점 장면 짚고 간다.", "오늘 진 거 오늘까지만 생각해라. 월요일에 다시 시작한다.", "고개 숙이고 집에 가지 마라. 월요일에 영상 보자."])
     : res.result === "승" ? pick(["월요일은 회복 훈련. 무리하지 마라.", "오늘 잘했다. 월요일엔 가볍게 몸만 푼다.", "이긴 날일수록 일찍 자라. 월요일 회복 훈련 빠지지 말고."])
-    : pick(["월요일은 회복 훈련. 무리하지 마라.", "비긴 경기는 아쉬움이 오래 간다. 월요일에 털고 가자.", "승점 1점도 소중하다. 월요일은 가볍게 간다."])}`);
+    : pick(["월요일은 회복 훈련. 무리하지 마라.", "비긴 경기는 아쉬움이 오래간다. 월요일에 털고 가자.", "승점 1점도 소중하다. 월요일은 가볍게 간다."])}`);
   mail(state, "group", `${fx.compLabel}${fx.round ? ` ${fx.round}` : ""}: ${fx.usName || TEAM_NAME} ${res.gf} : ${res.ga} ${fx.opponent.name}${res.shootout ? ` (승부차기 ${res.shootout.us}:${res.shootout.them})` : ""}`, body.join("\n\n"));
 
   for (const n of notes) if (typeof n === "object") mailFrom(state, n.from, "scout", n.title, n.body);
@@ -5449,7 +5449,7 @@ function weeklyAdvice(state, rep) {
     if (p.condition.morale >= 35) return false;
     const [who, title, body] = staged("morale", [
       ["mom", "괜찮니?", `요즘 말수가 줄었네\n경기 못 뛰어서 그래?\n마음이 가라앉으면 훈련도 잘 안 된대\n\n이번 주엔 아빠랑 셋이 외식하든지\n친구들이랑 바람 좀 쐬고 와\n그래도 괜찮아`],
-      ["dad", "아빠 얘기 하나", `아빠가 중학교 때 1년 내내 벤치에 앉아 있었던 거 아냐?\n\n그때 그만뒀으면 지금도 후회했을 거다.\n잘 안 풀리는 때는 누구한테나 온다. 오래 가지 않는다.`],
+      ["dad", "아빠 얘기 하나", `아빠가 중학교 때 1년 내내 벤치에 앉아 있었던 거 아냐?\n\n그때 그만뒀으면 지금도 후회했을 거다.\n잘 안 풀리는 때는 누구한테나 온다. 오래가지 않는다.`],
       ["mom", "엄마는 네 편이야", `경기 결과는 엄마한테 하나도 안 중요해\n네가 웃고 다니는 게 중요하지\n\n하고 싶은 말 있으면 언제든 해잉\n안 해도 되고`],
     ]);
     mail(state, who, title, body);
@@ -8424,8 +8424,8 @@ function goalNote(m, team, min, ts) {
   const behind = team === "us" ? m.trailed.us : m.trailed.them;
   // 골 뒤 한 줄 (같은 문장이 반복되지 않게 몇 가지 중에서 고름)
   const N = {
-    tie:   [["동점골! 승부는 다시 원점이다.", "균형을 맞췄다! 이제부터 다시 시작이다."], ["동점을 허용했다.", "다시 동점이 됐다. 아쉽다."]],
-    flip:  [["역전골! 경기를 뒤집었다!", "뒤집었다! 벤치가 모두 일어섰다!"], ["역전을 허용했다…", "경기가 뒤집혔다. 다시 따라가야 한다."]],
+    tie:   [["동점골! 승부는 다시 원점이다.", "균형을 맞췄다! 이제부터 다시 시작이다."], ["동점골을 내줬다.", "다시 동점이 됐다. 아쉽다."]],
+    flip:  [["역전골! 경기를 뒤집었다!", "뒤집었다! 벤치가 모두 일어섰다!"], ["역전골을 내줬다…", "경기가 뒤집혔다. 다시 따라가야 한다."]],
     first: [["선제골! 경기장 분위기가 우리 쪽으로 넘어온다.", "먼저 골문을 열었다!"], ["먼저 실점했다.", "선제골을 내줬다. 아직 시간은 많다."]],
     ahead: [["앞서 나가는 골!", "다시 앞서 간다!"], ["다시 리드를 내줬다.", "상대가 다시 앞서 나간다."]],
     more:  [["달아나는 골! 격차를 벌린다.", "한 골 더! 상대가 고개를 숙인다."], ["격차가 벌어진다.", "두 골 차 이상. 따라가기가 버거워진다."]],
@@ -10089,7 +10089,7 @@ function resolve(state, m, ci, timing = null) {
   if (out === "acro") finish((pl.stats.phys.jump + pl.stats.phys.agility + pl.stats.tech.shoot) / 3 + 2, LINES.acroGoal, LINES.acroMiss, LINES.acroMiss, "head");
   if (out === "card") m.stats.us.cards++;
   if (out === "decoy" && scSit.screen) teammateFinish(0.3, SCREEN_GOAL, SCREEN_MISS, false, "long");   // 골키퍼 시야를 가린 사이 동료의 중거리 슈팅
-  else if (out === "decoy" && scSit.dummy) { v.mate = v.wing || v.mate; teammateFinish(0.34, ["{mate|이/가} 그대로 밀어 넣었다! 골!", "흘려 보낸 공을 {mate|이/가} 마무리! 골!"], LINES.assistMiss, false); }   // 흘려 보낸 공을 뒤에서 뛰어든 동료가
+  else if (out === "decoy" && scSit.dummy) { v.mate = v.wing || v.mate; teammateFinish(0.34, ["{mate|이/가} 그대로 밀어 넣었다! 골!", "흘려보낸 공을 {mate|이/가} 마무리! 골!"], LINES.assistMiss, false); }   // 흘려 보낸 공을 뒤에서 뛰어든 동료가
   else if (out === "decoy") teammateFinish(0.3, ["{mate|이/가} 빈 공간에서 마무리한다! 골!", "내가 비운 자리로 {mate|이/가} 뛰어들었다! 골!"], LINES.assistMiss, false);   // 도움은 아니지만 공간을 만든 몫
   // 골키퍼 앞 장면: 동료의 슈팅을 골키퍼가 잡거나(시야를 못 가렸을 때·흘러나온 공을 노렸는데 잡았을 때) 쳐 냄(흘러나온 공을 내가)
   if (scSit.screen && (out === "miss" && !/방향/.test(c.label) || out === "shot" && /쳐 낼/.test(c.label))) {
@@ -11485,7 +11485,7 @@ const EVENTS_MORE = [
         result: "\"두 권이면 충분해. 세 번째는 네가 고를 거다.\" 선생님 말씀이 맞았다." },
     ] },
   { id: "t_poem", bg: "ev_present", school: true, who: "teacher",
-    text: "국어 시간, 시 한 편을 낭송하시던 {teacher}께서 갑자기 너를 지목하신다. \"다음 연은 {given|이가/가} 읽어 볼래?\"",
+    text: "국어 시간, 시 한 편을 낭송하시던 {teacher}께서 갑자기 나를 지목하신다. \"다음 연은 {given|이가/가} 읽어 볼래?\"",
     choices: [
       { label: "또박또박 읽는다", fx: { s: { "mental.confidence": 0.5, "student.academic": 0.5 }, teacher: 2 },
         result: "목소리가 떨렸지만 끝까지 읽었다. 선생님이 '쉼표에서 쉴 줄 아는구나' 하셨다." },
@@ -12139,7 +12139,7 @@ const EVENTS_STORY = [
         result: "'3학년엔 선발로 뛰는 거 보여 줄게요.' 다음 날 아침, 그 쪽지 옆에 하트 자석이 하나 더 붙어 있었다." },
     ] },
   { id: "p_admission", family: true, once: true, date: [[10, 3]], when: { grades: [3] }, bg: "ev_family_table", who: "dad",
-    text: "저녁 식탁. 진학 이야기가 나왔다. 엄마는 공부도 놓지 않을 학교를, 아빠는 네가 가고 싶은 곳을 말하라고 하신다. 두 분이 동시에 나를 본다.",
+    text: "저녁 식탁. 진학 이야기가 나왔다. 엄마는 공부도 놓지 않을 학교를 말씀하시고, 아빠는 내가 가고 싶은 곳을 말해 보라고 하신다. 두 분이 동시에 나를 본다.",
     choices: [
       { label: "축구를 제일 잘할 수 있는 곳에 가고 싶다고 말한다", fx: { morale: 4, s: { "mental.competitive": 0.6 } },
         result: "엄마가 한숨을 쉬다가 웃으셨다. \"대신 성적표는 계속 보여 줘.\" 아빠가 내 어깨를 두 번 두드리셨다." },
@@ -13009,7 +13009,7 @@ const EVENTS = [
       { label: "일찍 잔다", fx: { fatigue: -8 }, result: "다음 주부터 하계훈련이다. 눈을 감자마자 잠들었다." },
     ] },
   { id: "summer_camp", bg: "ev_summer", fixed: true, who: "coach",
-    text: "{coach}: \"이번 주는 합숙이다. 휴대폰 걷는다. 하계대회 전까지 몸을 만든다.\" 이번 주 훈련은 효과가 크게 오르고 피로도 더 쌓인다. 어디에 집중할까?",
+    text: "{coach}: \"이번 주는 합숙이다. 휴대폰 걷는다. 하계대회 전까지 몸을 만든다.\" 이번 주 훈련은 효과가 큰 만큼 피로도 많이 쌓인다. 어디에 집중할까?",
     choices: [
       { label: "기술 (볼 터치, 슈팅)", fx: { camp: true, s: { "tech.firstTouch": 1, "tech.shoot": 1, "tech.dribble": 1 }, fatigue: 6 }, result: "하루 천 번 볼 터치. 공이 발에 붙기 시작했다." },
       { label: "체력 (오르막 달리기)", fx: { camp: true, s: { "phys.stamina": 1.5, "phys.speed": 1 }, fatigue: 10 }, result: "팔영산 오르막을 다섯 번 뛰었다. 토할 것 같았는데, 다리가 단단해졌다." },
@@ -13611,10 +13611,10 @@ const TAG_OF = {
 const VS_STYLE = {
   "tech.firstTouch": ["주말 상대는 전방 압박이 세다. 공 받을 때 첫 터치에서 다 갈린다.", "주말에 붙을 팀은 앞에서부터 몰아붙인다. 받기 전에 보는 습관, 이번 주에 들여라."],
   "phys.jump": ["주말 상대는 롱볼로 밀어붙인다. 공중볼에서 밀리면 끝이다.", "이번 주 상대는 키 큰 공격수 하나 보고 차는 팀이다. 머리싸움 준비해 둬라."],
-  "phys.speed": ["주말 상대는 역습이 빠르다. 한 발 늦으면 바로 실점이다.", "이번 주 상대는 세 번 패스로 골문까지 온다. 발을 키워 둬라."],
+  "phys.speed": ["주말 상대는 역습이 빠르다. 한 발 늦으면 바로 실점이다.", "이번 주 상대는 세 번 패스로 골문까지 온다. 스피드를 키워 둬라."],
   "phys.stamina": ["주말 상대는 공을 오래 돌린다. 후반에 다리 남아 있는 쪽이 이긴다.", "이번 주는 많이 뛰는 경기가 된다. 체력부터 채워라."],
   "phys.strength": ["주말 상대는 몸싸움이 거칠다. 부딪혀서 버텨야 한다.", "이번 주 상대는 밀어붙이는 팀이다. 몸 만들어 둬라."],
-  "mental.focus": ["주말 상대는 측면 크로스가 많다. 박스 안에서 한순간도 놓치지 마라.", "이번 주 상대는 집중력 싸움이다. 머리부터 정리해 둬라."],
+  "mental.focus": ["주말 상대는 측면 크로스가 많다. 박스 안에서 한순간도 놓치지 마라.", "이번 주는 집중력 싸움이다. 머리부터 정리해 둬라."],
   "tech.pass": ["주말 상대는 내려앉아 버틴다. 패스 한 번으로 열어야 한다.", "이번 주 상대는 박스 앞에 다 서 있을 거다. 찔러 주는 패스 연습해 둬라."],
   "tech.defense": ["주말 상대는 에이스 하나가 다 한다. 그 선수를 묶어야 한다.", "이번 주 상대 에이스가 혼자 경기를 끌고 다닌다. 수비 훈련 빼먹지 마라."],
 };
@@ -13692,7 +13692,7 @@ function judgeOrder(state, chosenIds) {
     log.lastCall = state.calendar.turn;
     state.relations.coach = Math.max(0, state.relations.coach - 1);
     const call = [   // 두 번째부터는 말이 달라짐 (같은 글이 반복되던 것, §74)
-      ["끝나고 잠깐 보자", "세 주째 내가 한 말이 너한테 안 들어가는 것 같다.\n\n네 생각이 있으면 말로 해라. 말없이 다른 걸 하는 건 생각이 아니라 고집이다."],
+      ["끝나고 잠깐 보자", "3주째 내가 한 말이 너한테 안 들어가는 것 같다.\n\n네 생각이 있으면 말로 해라. 말없이 다른 걸 하는 건 생각이 아니라 고집이다."],
       ["또 같은 얘기를 하게 되는구나", "지난번에 한 얘기, 기억하고 있을 거라 믿었다.\n\n내 지시가 틀렸다고 생각하면 와서 따져라. 그건 얼마든지 들어 준다. 듣고도 안 하는 건 다른 문제다."],
       ["다음 명단 이야기", "이번엔 말로 끝내지 않겠다. 다음 경기 명단은 지시를 지킨 선수부터 채운다.\n\n네 자리는 네가 지켜라."],
     ][(log.calls = (log.calls || 0) + 1) <= 3 ? log.calls - 1 : 1 + (log.calls % 2)];
@@ -13787,7 +13787,7 @@ const ENDINGS = [
 
   { id: "fhsChoice", grade: "B", title: "뛸 수 있는 곳으로", img: "ending_choice",
     cond: c => c.tier === "footballHS" && !!c.skippedHigher,
-    story: c => `${c.skippedLabel}에서도 연락이 왔다. 한참을 고민하다가 ${c.schoolName}에 가기로 했다.\n\n거기 가면 벤치가 아니라 1학년부터 뛸 수 있다. 감독님은 아무 말 없이 어깨만 두 번 두드렸다.\n\n아깝다는 말을 들을 때마다 대답은 같았다. "뛰어야 늘어요."`,
+    story: c => `${c.skippedLabel}에서도 연락이 왔다. 한참을 고민하다가 ${c.schoolName}에 가기로 했다.\n\n거기 가면 벤치가 아니라 1학년부터 뛸 수 있다. 감독님은 아무 말 없이 어깨만 두 번 두드리셨다.\n\n아깝다는 말을 들을 때마다 대답은 같았다. "뛰어야 늘어요."`,
     later: c => `${c.schoolName}에서 보낸 3년 동안 공식 경기에 빠진 날이 거의 없었다. 3학년 때는 주장 완장도 찼다.\n\n그사이 더 큰 학교로 간 동기 몇은 벤치에서 고등학교를 마쳤다. 누가 옳았는지는 아무도 모른다.\n\n다만 운동장에서 보낸 시간만큼은 누구에게도 지지 않는다.` },
 
   { id: "fhsGrow", grade: "B", title: "계속 자라는 중", img: "ending_fhs",
@@ -16242,7 +16242,7 @@ const INFO = {
   passing:  { title: "패스 훈련", tag: "PASSING DRILL", how: "동료 등번호를 1부터 6까지 순서대로 빠르게 누르세요. 흰 유니폼 상대를 누르면 끊깁니다.", btn: null },
   dribble:  { title: "드리블 훈련", tag: "DRIBBLE DRILL", how: "공을 몰고 가며 앞에 놓인 마네킹과 콘을 왼쪽·오른쪽으로 피하세요. 12초 동안 몰고 가면 끝입니다. 방향키나 화면을 밀어서도 움직일 수 있습니다.", btn: null },
   weight:   { title: "웨이트 트레이닝", tag: "STRENGTH", how: "줄어드는 원이 주황 테두리에 닿는 순간 누르세요. 여섯 번 들어 올립니다.", btn: "들어 올리기" },
-  defend:   { title: "수비 훈련", tag: "1 ON 1 DEFENDING", how: "조끼 입은 동료와 1대1입니다. 어깨가 기우는 쪽(주황 화살표)으로 ◀ ▶ 옮겨 서고, 초록 띠 안에 들어왔을 때 태클하세요. 여섯 번 막습니다.", btn: null },
+  defend:   { title: "수비 훈련", tag: "1 ON 1 DEFENDING", how: "조끼 입은 동료와 1 대 1입니다. 어깨가 기우는 쪽(주황 화살표)으로 ◀ ▶ 옮겨 서고, 초록 띠 안에 들어왔을 때 태클하세요. 여섯 번 막습니다.", btn: null },
   sprint:   { title: "스프린트 훈련", tag: "40M SPRINT", how: "코치님 호루라기(삑!)에 맞춰 버튼을 누르면 출발합니다. 누르고 있으면 힘 게이지가 오르고, 떼면 내려갑니다. 게이지를 초록 칸에 맞춰 두면 최고 속도, 빨간 칸까지 올리면 다리가 풀립니다. 40m 달리기.", btn: null },
 };
 const ease = v => Math.max(0, Math.min(1, (v - 20) / 60));
@@ -17474,7 +17474,7 @@ function defend(area, status, ctl, e, done, lv = 1, tall = false) {
     tackle = { t: performance.now(), dir: Math.sign(drX(atk.vis, drY(atk.y)) - px) || 0 };
     if (atk.y < DF_C - good - 8) return resolve(0, "너무 일찍 들어갔다!", "early");
     const diff = Math.abs(atk.y - DF_C), same = myLane === atk.lane;
-    if (!same) return resolve(0, "방향을 읽히지 못했다…", "side");
+    if (!same) return resolve(0, "방향을 읽지 못했다…", "side");
     resolve(diff <= perfect ? 2 : diff <= good ? 1 : 0, diff <= perfect ? "완벽한 태클!" : diff <= good ? "공을 빼냈다" : atk.y < DF_C ? "조금 일렀다…" : "한 발 늦었다…", "time");
   };
   ctl.querySelector("[data-l]").addEventListener("pointerdown", () => setLane(myLane - 1));
@@ -17843,7 +17843,7 @@ function practiceGuide(ctl, pitchSel) {
         <p>초록 칸에 왔을 때 눌러라. 가운데 진한 초록이면 완벽이다. 능력치가 좋아질수록 초록 칸이 넓어지고 바늘도 느려진다.</p>`, { btn: "", n: "3 / 4" });
     } else if (ctl.querySelector(".postmatch .pm-me") && !seen.end) {
       show("end", ctl.querySelector(".pm-me"), `${head("수고했다.")}
-        <p>평점은 네 선택이 얼마나 잘 됐는지, 팀이 이겼는지로 매겨진다. 공식 경기에서 평점이 좋으면 감독님 신뢰가 오르고, 그게 선발로 이어진다.</p>
+        <p>평점은 네 선택이 얼마나 잘됐는지, 팀이 이겼는지로 매겨진다. 공식 경기에서 평점이 좋으면 감독님 신뢰가 오르고, 그게 선발로 이어진다.</p>
         <p>오늘은 연습이라 기록에는 안 남는다. 이제 진짜 한 주를 시작하자.</p>`, { btn: "알겠어요", n: "4 / 4" });
     } else if (cur && ((cur.key === "pick" && !ctl.querySelector(".moment")) || (cur.key === "timing" && !ctl.querySelector(".timing")))) { cur.close(); cur = null; }   // 고르고 나면 말풍선도 닫힘
   };
@@ -19038,7 +19038,7 @@ const TALK = {
   positionAnswers: {
     FW: { say: "앞에서 골 넣는 게 제일 좋아요.", react: "공격수라. 우리 팀 앞자리엔 3학년 형들이 버티고 있다. 골로 증명해라." },
     MF: { say: "가운데서 공 돌리고 패스 넣는 게 좋아요.", react: "미드필더는 제일 많이 뛰는 자리다. 머리도 발도 쉬면 안 된다." },
-    DF: { say: "뒤에서 막는 게 더 재밌어요.", react: "수비하겠다는 1학년은 오랜만이네. 수비는 실수 한 번이 실점이다. 집중력 있게." },
+    DF: { say: "뒤에서 막는 게 더 재밌어요.", react: "수비하겠다는 1학년은 오랜만이네. 수비는 실수 한 번이 실점이다. 끝까지 집중해라." },
   },
   foot: [
     { who: "coach", text: "저기 공 하나 차 봐라. 아무 생각 하지 말고." },
