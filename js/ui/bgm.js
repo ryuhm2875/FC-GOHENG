@@ -1,4 +1,4 @@
-// 배경음악: 브라우저가 직접 연주합니다 (용량 0). data/audio.js 에 파일을 적으면 그 파일을 씁니다.
+// 배경음악: data/audio.js 에 적힌 파일을 틀고, 파일이 없거나 못 받으면 브라우저가 직접 연주합니다(용량 0).
 // home 잔잔한 로파이 / match 신나는 경기 음악 / ending 피아노
 import { BGM_FILES } from "../../data/audio.js";
 
@@ -6,6 +6,8 @@ let ctx = null, master = null, revIn = null, noiseBuf = null;
 let on = false, want = null, cur = null, timer = null;
 let play = null;            // 지금 연주 중인 곡 { name, gain, step, nextT, seed, file }
 const VOLUME = 0.32;
+// 파일 음악 (§105): -16 LUFS 파일 × 0.5 ≈ -22 LUFS. 효과음(js/ui/sfx.js)이 이 위로 들리게 맞춘 값
+const FILE_GAIN = 0.5, XF = 3;    // XF: 곡 끝에서 다음 바퀴와 겹치는 초
 
 const mtof = m => 440 * Math.pow(2, (m - 69) / 12);
 
@@ -124,7 +126,8 @@ const TRACKS = {
 
 // ── 연주 예약 (조금씩 앞서서 미리 예약) ──
 function schedule() {
-  if (!play || play.file) return;
+  if (!play) return;
+  if (play.file) { tickFile(play); return; }
   const tr = TRACKS[play.name], beat = 60 / tr.bpm, six = beat / 4;
   while (play.nextT < ctx.currentTime + 0.15) {
     const s = play.step % 16, bar = Math.floor(play.step / 16);
@@ -135,29 +138,77 @@ function schedule() {
   }
 }
 
+// ── 파일 음악 (§105) ──
+// 아이폰은 <audio>의 volume을 무시하고, 손가락으로 누른 순간이 아니면 재생을 막음.
+// 그래서 ① <audio> 3개를 처음 한 번 누를 때 '열어 두고' 계속 다시 씀 ② 소리 크기는 Web Audio gain으로
+// ③ 파일은 통째로 받아(blob) 틀어서, 오프라인 저장본에서 조각 요청(Range) 때문에 안 나오는 일이 없게
+const SILENT = "data:audio/wav;base64,UklGRiQAAABXQVZFZm10IBAAAAABAAEAQB8AAEAfAAABAAgAZGF0YQAAAAA=";
+let pool = null, fileOut = null, unlocked = false;
+const urls = {};
+function blobUrl(file) {
+  return urls[file] ||= fetch(`assets/audio/${file}`).then(r => { if (!r.ok) throw new Error(r.status); return r.blob(); })
+    .then(b => URL.createObjectURL(b)).catch(e => { delete urls[file]; throw e; });
+}
+function ensurePool() {
+  if (pool || !ctx) return !!pool;
+  try {
+    fileOut = ctx.createGain(); fileOut.gain.value = FILE_GAIN; fileOut.connect(ctx.destination);
+    pool = [0, 1, 2].map(() => {
+      const el = new Audio(); el.preload = "auto"; el.setAttribute("playsinline", "");
+      const g = ctx.createGain(); g.gain.value = 0.0001;
+      ctx.createMediaElementSource(el).connect(g); g.connect(fileOut);
+      const v = { el, g, owner: null };
+      el.addEventListener("ended", () => { if (v.owner && v.owner === play && v.owner.voice === v) startVoice(v.owner, 0.3); });   // 뒤에 숨어 타이머가 늦어 교차를 놓쳤을 때
+      return v;
+    });
+  } catch { pool = null; }
+  return !!pool;
+}
+function unlock() {                   // 누른 순간에 한 번: 세 <audio>를 무음으로 틀었다 멈춰 '열어 둠'
+  if (unlocked || !pool) return;
+  unlocked = true;
+  for (const v of pool) if (!v.owner) { v.el.src = SILENT; v.el.play().then(() => { if (!v.owner) v.el.pause(); }).catch(() => {}); }
+}
+function takeVoice() {
+  return pool.find(v => !v.owner) || pool.reduce((a, b) => ((a.t || 0) < (b.t || 0) ? a : b));
+}
+function startVoice(p, fadeIn) {
+  const v = takeVoice(), now = ctx.currentTime;
+  if (v.owner && v.owner.voice === v) v.owner.voice = null;
+  v.owner = p; v.t = now; p.voice = v;
+  if (v.el.src !== p.url) v.el.src = p.url;
+  v.el.currentTime = 0;
+  v.g.gain.cancelScheduledValues(now); v.g.gain.setValueAtTime(0.0001, now); v.g.gain.linearRampToValueAtTime(1, now + fadeIn);
+  v.el.play().catch(() => { p.blocked = true; });   // 막히면 다음 터치에서 다시
+}
+function fadeVoice(v, sec) {
+  if (!v) return;
+  const now = ctx.currentTime, token = (v.token = (v.token || 0) + 1);
+  v.g.gain.cancelScheduledValues(now); v.g.gain.setValueAtTime(Math.max(0.0001, v.g.gain.value), now); v.g.gain.linearRampToValueAtTime(0.0001, now + sec);
+  setTimeout(() => { if (v.token === token && (!v.owner || v.owner.voice !== v)) { v.el.pause(); v.owner = null; } }, sec * 1000 + 150);
+}
+function tickFile(p) {               // 곡 끝 3초 전에 다음 바퀴를 겹쳐 틀어 끊김 없이 반복
+  const v = p.voice; if (!v) return;
+  const d = v.el.duration;
+  if (d && isFinite(d) && v.el.currentTime >= d - XF && !v.el.paused) { startVoice(p, XF); fadeVoice(v, XF); }
+}
+
 function startTrack(name) {
   const g = ctx.createGain(); g.gain.value = 0.0001; g.connect(master);
   g.gain.setTargetAtTime(1, ctx.currentTime, 0.6);
   const file = BGM_FILES[name];
   const p = { name, gain: g, step: 0, nextT: ctx.currentTime + 0.1, seed: Math.floor(Math.random() * 1e6), r: Math.random, file: null };
-  if (file) {                                       // mp3 파일은 브라우저 기본 재생기로 (내 컴퓨터에서 열어도 됨)
-    const el = new Audio(`assets/audio/${file}`);
-    el.loop = true; el.volume = 0;
-    p.file = el;
-    el.onerror = () => { p.file = null; };          // 파일이 없으면 직접 만든 음악으로
-    el.play().then(() => fadeEl(el, VOLUME * 1.6)).catch(() => {});
+  if (file && ensurePool()) {
+    p.file = file;
+    blobUrl(file).then(url => { if (play !== p) return; p.url = url; startVoice(p, 1.2); })
+      .catch(() => { if (play === p) { p.file = null; p.nextT = ctx.currentTime + 0.1; } });   // 못 받으면 직접 만든 음악으로
   }
   return p;
-}
-function fadeEl(el, to, ms = 1200) {
-  const from = el.volume, t0 = performance.now();
-  const f = () => { const k = Math.min(1, (performance.now() - t0) / ms); el.volume = Math.max(0, Math.min(1, from + (to - from) * k)); if (k < 1) requestAnimationFrame(f); else if (to === 0) el.pause(); };
-  requestAnimationFrame(f);
 }
 function stopTrack(p) {
   if (!p) return;
   p.gain.gain.setTargetAtTime(0.0001, ctx.currentTime, 0.4);
-  if (p.file) fadeEl(p.file, 0);
+  if (p.voice) { const v = p.voice; p.voice = null; fadeVoice(v, 1.2); }
   setTimeout(() => { try { p.gain.disconnect(); } catch { /* 이미 끊김 */ } }, 2500);
 }
 
@@ -176,10 +227,16 @@ export const bgm = {
   play(name) { want = name; sync(); },
 };
 
-// 탭을 숨기면 쉬고, 돌아오면 다시 연주
+// 탭을 숨기면 쉬고, 돌아오면 다시 연주 (파일 음악은 <audio>도 멈췄다 이어 틂)
 document.addEventListener("visibilitychange", () => {
   if (!ctx) return;
-  if (document.hidden) ctx.suspend(); else if (on) ctx.resume();
+  if (document.hidden) { ctx.suspend(); pool?.forEach(v => { if (v.owner && !v.el.paused) { v.el.pause(); v.held = true; } }); }
+  else if (on) { ctx.resume(); pool?.forEach(v => { if (v.held) { v.held = false; v.el.play().catch(() => {}); } }); }
 });
-// 브라우저가 소리를 막아 두었다면 첫 터치에서 다시 시작
-document.addEventListener("pointerdown", () => { if (on && ctx && ctx.state === "suspended") ctx.resume(); }, { passive: true });
+// 브라우저가 소리를 막아 두었다면 첫 터치에서 다시 시작 (아이폰: 이때 <audio>를 열어 둠)
+document.addEventListener("pointerdown", () => {
+  if (!on) return;
+  if (ensure()) ensurePool();
+  unlock();
+  if (play?.blocked && play.voice) { play.blocked = false; play.voice.el.play().catch(() => { play.blocked = true; }); }
+}, { passive: true });

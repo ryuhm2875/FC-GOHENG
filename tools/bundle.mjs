@@ -46,6 +46,7 @@ const walk = d => readdirSync(join(ROOT, d)).sort().forEach(f => {
   const rel = `${d}/${f}`;
   if (statSync(join(ROOT, rel)).isDirectory()) return walk(rel);
   if (/\.(js|css|webp|png|jpe?g)$/i.test(f) && rel !== "js/game.bundle.js") list.push(rel);
+  else if (/^assets\/audio\/sfx_.*\.mp3$/i.test(rel)) list.push(rel);   // 효과음 파일은 작아서 미리 받음. 배경음악은 처음 들을 때 저장 (§105)
 });
 ["css", "js", "data", "assets"].forEach(walk);
 // 파일마다 내용 지문(해시)을 붙여, 바뀐 파일만 다시 받게 함
