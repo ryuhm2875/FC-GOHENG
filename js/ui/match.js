@@ -554,8 +554,8 @@ export function showMatch(app, m, onDone) {
 
   function showHalftime() {
     const t = m.htTalk;
-    const startBtn = (extra = "") => {
-      let left = 8;
+    const startBtn = (extra = "", secs = 8) => {
+      let left = secs;
       ctl.innerHTML = `${extra}<div class="ctl-row"><button class="btn btn-kit btn-wide" data-second>${m.subbedOff ? "후반 지켜보기" : "후반 시작"} <span class="mute" id="htc">(${left})</span></button></div>`;
       const go = () => { clearInterval(iv); root.querySelector(".ht-scene")?.remove(); controls(); paused = false; pitch.pause(false); tick(); };
       const iv = setInterval(() => { left--; const c = ctl.querySelector("#htc"); if (c) c.textContent = `(${left})`; if (left <= 0) go(); }, 1000);
@@ -578,7 +578,7 @@ export function showMatch(app, m, onDone) {
       startBtn(html + (htVoice ? `<div class="tac-pick" id="htTac">
         <div class="tac-head"><b>후반 전술</b><span class="mute">감독님이 다시 물으신다. "후반은 어떻게 갈까?"</span></div>
         <div class="tac-opts">${HT_TACTICS.map(x => `<button class="tac-btn" data-ht-tac="${x.k}"><b>${esc(x.label)}</b><small>${esc(x.desc)}</small></button>`).join("")}</div>
-        <p class="tac-note mute">고르지 않고 후반을 시작해도 지금 그대로 간다.</p></div>` : ""));
+        <p class="tac-note mute">고르지 않고 후반을 시작해도 지금 그대로 간다.</p></div>` : ""), htVoice ? 14 : 8);   // 네 가지를 읽고 고를 시간
       const box = ctl.querySelector("#htTac");
       if (!box) return;
       box.querySelectorAll("[data-ht-tac]").forEach(b => b.addEventListener("click", () => {

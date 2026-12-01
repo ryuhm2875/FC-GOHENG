@@ -9465,6 +9465,12 @@ const HT_TACTICS = [
   { k: "behind", label: "뒷공간 역습", short: "역습", desc: "내려서서 뺏은 뒤 한 번에 뒷공간" },
 ];
 const TACTIC_NAME = Object.fromEntries([...PRE_TACTICS, ...HT_TACTICS].map(t => [t.k, t.label]));
+// 전술을 정했을 때 중계에 남는 한 줄 (경기 시작 / 후반 시작)
+const TACTIC_LINE = {
+  steady: "오늘은 감독님이 준비한 기본 전술로 간다.", press: "오늘은 앞에서부터 압박해 몰아치기로 했다.",
+  compact: "오늘은 간격을 좁혀 막고, 뺏으면 뒷공간으로 가기로 했다.", wide: "오늘은 측면을 넓게 쓰기로 했다.",
+  push: "후반은 라인을 올려 총공세로 간다.", lock: "후반은 공을 돌리며 잠그기로 했다.", behind: "후반은 내려서서 뒷공간 역습으로 간다.", hold: "후반은 전반 흐름 그대로 간다.",
+};
 // 발언권: 주장 완장, 또는 포지션 1순위 + 감독 신뢰 65, 또는 감독 신뢰 75
 // (경기 전·하프타임 전술은 선발로 뛰는 경기에서만 열립니다)
 function tacticsVoice(state) {
@@ -9495,6 +9501,10 @@ function setBaseTactic(state, m, k, { auto = false } = {}) {
   if (k !== "steady" && k !== "hold") {
     m.baseTactic = { k, keep: { ...S.style.us }, att: { ...S.attackP }, sm: S.shootMul ? { ...S.shootMul } : null };
     baseEffect(S, k);
+  }
+  if (m.half2Pending) {                                 // 하프타임에 내가 건의한 후반 전술: 감독님의 정해진 하프타임 지시와 엇갈리므로 내 쪽으로 바꾼다
+    m.htOrder = null;
+    m.htNote = TACTIC_LINE[k] || null;
   }
   if (!auto && k === "steady" && state?.relations) state.relations.coach = clamp(state.relations.coach + 1, 0, 100);   // 감독님 뜻을 따름: 신뢰 소폭 상승
   return m.baseTacticKey;
@@ -9567,6 +9577,7 @@ function kickoffLines(state, m) {
   const intro = STYLE_INTRO[styleOf(m.fx.opponent.name).key];
   if (intro && !m.fx.elementary) L(`오늘 상대 · ${m.fx.opponent.name} — ${intro[0]}. ${intro[1]}`, "info");
   L(say(LINES.kickoff, { us: m.fx.usName || TEAM_NAME }), "whistle");
+  if (m.baseTacticKey && TACTIC_LINE[m.baseTacticKey]) L(TACTIC_LINE[m.baseTacticKey], "info");   // 감독님이 정한 오늘 전술 (§106)
   if (m.bond && m.status === "start") L(m.bond.line, "me");   // 예전 선택이 돌아오는 순간
   if (m.status !== "start") L(m.status === "bench" || m.status === "sub" ? "벤치에서 경기를 지켜본다. 언제 부를지 모른다." : (m.reason || "관중석에서 경기를 지켜본다."));
   if (m.restNote) L(m.restNote, "coach");
@@ -9640,6 +9651,7 @@ function next(state, m) {
     kickoffSetup(S, "them", true);
     lines.push({ t: say(LINES.secondHalf, {}), k: "whistle", minute: HALF, ts: S.t, half2: true });
     if (m.htOrder) { setTactic(m, m.htOrder, 45); lines.push({ t: HT_ORDER_LINE[m.htOrder], k: "info", minute: HALF, ts: S.t }); m.htOrder = null; }   // 하프타임 지시: 후반 처음 15분
+    else if (m.htNote) { lines.push({ t: m.htNote, k: "info", minute: HALF, ts: S.t }); m.htNote = null; }   // 내가 건의한 후반 전술 (§106)
   }
   const t0 = S.t;
   let kind = "line";
@@ -18855,8 +18867,8 @@ function showMatch(app, m, onDone) {
 
   function showHalftime() {
     const t = m.htTalk;
-    const startBtn = (extra = "") => {
-      let left = 8;
+    const startBtn = (extra = "", secs = 8) => {
+      let left = secs;
       ctl.innerHTML = `${extra}<div class="ctl-row"><button class="btn btn-kit btn-wide" data-second>${m.subbedOff ? "후반 지켜보기" : "후반 시작"} <span class="mute" id="htc">(${left})</span></button></div>`;
       const go = () => { clearInterval(iv); root.querySelector(".ht-scene")?.remove(); controls(); paused = false; pitch.pause(false); tick(); };
       const iv = setInterval(() => { left--; const c = ctl.querySelector("#htc"); if (c) c.textContent = `(${left})`; if (left <= 0) go(); }, 1000);
@@ -18879,7 +18891,7 @@ function showMatch(app, m, onDone) {
       startBtn(html + (htVoice ? `<div class="tac-pick" id="htTac">
         <div class="tac-head"><b>후반 전술</b><span class="mute">감독님이 다시 물으신다. "후반은 어떻게 갈까?"</span></div>
         <div class="tac-opts">${HT_TACTICS.map(x => `<button class="tac-btn" data-ht-tac="${x.k}"><b>${esc(x.label)}</b><small>${esc(x.desc)}</small></button>`).join("")}</div>
-        <p class="tac-note mute">고르지 않고 후반을 시작해도 지금 그대로 간다.</p></div>` : ""));
+        <p class="tac-note mute">고르지 않고 후반을 시작해도 지금 그대로 간다.</p></div>` : ""), htVoice ? 14 : 8);   // 네 가지를 읽고 고를 시간
       const box = ctl.querySelector("#htTac");
       if (!box) return;
       box.querySelectorAll("[data-ht-tac]").forEach(b => b.addEventListener("click", () => {
