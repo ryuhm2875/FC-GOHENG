@@ -78,7 +78,7 @@ export function practiceGuide(ctl, pitchSel) {
         <p>초록 칸에 왔을 때 눌러라. 가운데 진한 초록이면 완벽이다. 능력치가 좋아질수록 초록 칸이 넓어지고 바늘도 느려진다.</p>`, { btn: "", n: "3 / 4" });
     } else if (ctl.querySelector(".postmatch .pm-me") && !seen.end) {
       show("end", ctl.querySelector(".pm-me"), `${head("수고했다.")}
-        <p>평점은 네 선택이 얼마나 잘 됐는지, 팀이 이겼는지로 매겨진다. 공식 경기에서 평점이 좋으면 감독님 신뢰가 오르고, 그게 선발로 이어진다.</p>
+        <p>평점은 네 선택이 얼마나 잘됐는지, 팀이 이겼는지로 매겨진다. 공식 경기에서 평점이 좋으면 감독님 신뢰가 오르고, 그게 선발로 이어진다.</p>
         <p>오늘은 연습이라 기록에는 안 남는다. 이제 진짜 한 주를 시작하자.</p>`, { btn: "알겠어요", n: "4 / 4" });
     } else if (cur && ((cur.key === "pick" && !ctl.querySelector(".moment")) || (cur.key === "timing" && !ctl.querySelector(".timing")))) { cur.close(); cur = null; }   // 고르고 나면 말풍선도 닫힘
   };

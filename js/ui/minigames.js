@@ -11,7 +11,7 @@ const INFO = {
   passing:  { title: "패스 훈련", tag: "PASSING DRILL", how: "동료 등번호를 1부터 6까지 순서대로 빠르게 누르세요. 흰 유니폼 상대를 누르면 끊깁니다.", btn: null },
   dribble:  { title: "드리블 훈련", tag: "DRIBBLE DRILL", how: "공을 몰고 가며 앞에 놓인 마네킹과 콘을 왼쪽·오른쪽으로 피하세요. 12초 동안 몰고 가면 끝입니다. 방향키나 화면을 밀어서도 움직일 수 있습니다.", btn: null },
   weight:   { title: "웨이트 트레이닝", tag: "STRENGTH", how: "줄어드는 원이 주황 테두리에 닿는 순간 누르세요. 여섯 번 들어 올립니다.", btn: "들어 올리기" },
-  defend:   { title: "수비 훈련", tag: "1 ON 1 DEFENDING", how: "조끼 입은 동료와 1대1입니다. 어깨가 기우는 쪽(주황 화살표)으로 ◀ ▶ 옮겨 서고, 초록 띠 안에 들어왔을 때 태클하세요. 여섯 번 막습니다.", btn: null },
+  defend:   { title: "수비 훈련", tag: "1 ON 1 DEFENDING", how: "조끼 입은 동료와 1 대 1입니다. 어깨가 기우는 쪽(주황 화살표)으로 ◀ ▶ 옮겨 서고, 초록 띠 안에 들어왔을 때 태클하세요. 여섯 번 막습니다.", btn: null },
   sprint:   { title: "스프린트 훈련", tag: "40M SPRINT", how: "코치님 호루라기(삑!)에 맞춰 버튼을 누르면 출발합니다. 누르고 있으면 힘 게이지가 오르고, 떼면 내려갑니다. 게이지를 초록 칸에 맞춰 두면 최고 속도, 빨간 칸까지 올리면 다리가 풀립니다. 40m 달리기.", btn: null },
 };
 const ease = v => Math.max(0, Math.min(1, (v - 20) / 60));
@@ -1243,7 +1243,7 @@ function defend(area, status, ctl, e, done, lv = 1, tall = false) {
     tackle = { t: performance.now(), dir: Math.sign(drX(atk.vis, drY(atk.y)) - px) || 0 };
     if (atk.y < DF_C - good - 8) return resolve(0, "너무 일찍 들어갔다!", "early");
     const diff = Math.abs(atk.y - DF_C), same = myLane === atk.lane;
-    if (!same) return resolve(0, "방향을 읽히지 못했다…", "side");
+    if (!same) return resolve(0, "방향을 읽지 못했다…", "side");
     resolve(diff <= perfect ? 2 : diff <= good ? 1 : 0, diff <= perfect ? "완벽한 태클!" : diff <= good ? "공을 빼냈다" : atk.y < DF_C ? "조금 일렀다…" : "한 발 늦었다…", "time");
   };
   ctl.querySelector("[data-l]").addEventListener("pointerdown", () => setLane(myLane - 1));

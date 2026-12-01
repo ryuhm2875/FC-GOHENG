@@ -76,7 +76,7 @@ export const ENDINGS = [
 
   { id: "fhsChoice", grade: "B", title: "뛸 수 있는 곳으로", img: "ending_choice",
     cond: c => c.tier === "footballHS" && !!c.skippedHigher,
-    story: c => `${c.skippedLabel}에서도 연락이 왔다. 한참을 고민하다가 ${c.schoolName}에 가기로 했다.\n\n거기 가면 벤치가 아니라 1학년부터 뛸 수 있다. 감독님은 아무 말 없이 어깨만 두 번 두드렸다.\n\n아깝다는 말을 들을 때마다 대답은 같았다. "뛰어야 늘어요."`,
+    story: c => `${c.skippedLabel}에서도 연락이 왔다. 한참을 고민하다가 ${c.schoolName}에 가기로 했다.\n\n거기 가면 벤치가 아니라 1학년부터 뛸 수 있다. 감독님은 아무 말 없이 어깨만 두 번 두드리셨다.\n\n아깝다는 말을 들을 때마다 대답은 같았다. "뛰어야 늘어요."`,
     later: c => `${c.schoolName}에서 보낸 3년 동안 공식 경기에 빠진 날이 거의 없었다. 3학년 때는 주장 완장도 찼다.\n\n그사이 더 큰 학교로 간 동기 몇은 벤치에서 고등학교를 마쳤다. 누가 옳았는지는 아무도 모른다.\n\n다만 운동장에서 보낸 시간만큼은 누구에게도 지지 않는다.` },
 
   { id: "fhsGrow", grade: "B", title: "계속 자라는 중", img: "ending_fhs",
