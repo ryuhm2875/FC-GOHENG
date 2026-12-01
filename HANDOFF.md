@@ -1979,3 +1979,10 @@ Firebase 프로젝트 `fcgoheung` (무료 Spark). SDK 없이 REST로 직접 부�
 - 도구: `/home/claude/chk/text-extract.mjs`(문자열 추출, 템플릿 중괄호 깊이 처리) · `text-apply.py`(id·새 문구 표를 받아 자리표시자·따옴표 검사 후 반영). JS 오프셋이 UTF-16이라 이모지가 앞에 있는 파일(messages.js)에서 위치가 밀리던 것을 UTF-16 단위로 고침
 - 검증: 바뀐 js 전부 `node --check`, `node tools/bundle.mjs` → BUILD **2b3be2c36888**, `tools/simulate.mjs 5` 정상(이벤트 종류 181), `tools/dev/audit.mjs` 새 문제 없음, `uiplay.mjs MF` 3년 끝까지 no errors
 - 이 브랜치는 #72(§109)를 병합한 main 위로 옮겨(§109의 하프타임 문구 변경 포함) 다시 번들했다. 위 66군데 문구 수정은 그대로이고 §109의 문구 변경도 함께 살아 있다
+
+## 110. 우리 골에 실제 관중 환호 (2026-12-02, 사용자: "골 환호가 없으니 좀 어색하다" → 파일 올려 줌)
+
+- 원본: Pixabay "LIVE Football Match – Stadium Crowd Cheering"(arunangshubanerjee, 17.5초). 함성이 크게 터지는 두 구간(6.2~10.4초, 13.1~17.3초)을 4.2초씩 잘라 `assets/audio/sfx_cheer1.mp3`·`sfx_cheer2.mp3`(앞 0.12초·끝 1.4초 페이드, 최고점 -3 dBFS, 96k). 출처는 CREDITS.md
+- `data/audio.js` SFX_FILES에 cheer1·cheer2. `js/ui/sfx.js` `goal`(우리 골, 승부차기 우리 승리 때만)이 골망 소리 0.08초 뒤 환호를 냄, 골마다 1·2 번갈아. 크기 VOL cheer1 0.85·cheer2 0.75(두 구간 음량 차 -15.3/-13.6 LUFS를 맞춤, 탄식 0.55보다 크게). 파일을 못 받으면 예전 합성 함성으로
+- 상대 골(`concede`)은 그대로
+- 확인: 게임에서 두 파일 받음, goal 두 번 → 골망(2.25초) + 환호(4.20초) 재생, 오류 없음. 번들 BUILD **a267fee7574f**

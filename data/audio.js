@@ -15,6 +15,8 @@ export const SFX_FILES = {
   kick: "sfx_kick.mp3",                 // 슈팅 — freesound_community "Soccer Ball Kick"
   net: "sfx_net.mp3",                   // 골망 — forza1903 "A football hits the net, goal"
   groan: "sfx_groan.mp3",               // 관중 탄식 — Universfield "Crowd Disappointment Reaction"
+  cheer1: "sfx_cheer1.mp3",             // 골 환호 — arunangshubanerjee "LIVE Football Match – Stadium Crowd Cheering" 앞쪽 함성
+  cheer2: "sfx_cheer2.mp3",             // 골 환호 — 같은 파일 뒤쪽 함성 (골마다 번갈아)
   whistleShort: "sfx_whistle_short.mp3", // 짧은 휘슬 — CharlesHeffley009 "Referee Whistle" 앞부분
   whistleLong: "sfx_whistle_long.mp3",   // 긴 휘슬 — 같은 파일 뒷부분
 };
