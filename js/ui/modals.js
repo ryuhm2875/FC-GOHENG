@@ -420,5 +420,5 @@ export function meetingModal(app, fx, done) {
       ctl.querySelector("[data-k]")?.focus({ preventScroll: true });
     };
     show();
-  }, { dismissable: false, onClose: done, scene: fx.jn ? "ev_jn_halftime" : "ev_meeting", cls: "event meeting" });
+  }, { dismissable: false, onClose: done, scene: fx.jn ? "ev_jn_prematch" : "ev_prematch", cls: "event meeting" });
 }
