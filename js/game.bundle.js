@@ -16433,7 +16433,7 @@ const PREVIEW = {
     const demo = [{ x: 40, y: 30 }, { x: 74, y: 22 }, { x: 116, y: 34 }, { x: 54, y: 66 }, { x: 96, y: 70 }, { x: 132, y: 62 }, { x: 80, y: 74 }];
     area.innerHTML = passScene(demo, 5, tall).replace(/<\/svg>/, `<text x="${tall ? 48 : 80}" y="${tall ? 84 : 54}" class="mg-cap mgp-cap">준비되면 시작</text></svg>`);
   },
-  dribble: (area, tall) => { area.innerHTML = `<div class="mgd-wrap">${dribbleScene(tall)}</div>`; },
+  dribble: (area, tall) => { if (dr3dOn()) return dribble3dPreview(area, tall); area.innerHTML = `<div class="mgd-wrap">${dribbleScene(tall)}</div>`; },
   weight: (area, tall) => { area.innerHTML = weightScene(tall); wtDraw(area.querySelector("svg"), 1); },
   defend: (area, tall) => { area.innerHTML = `<div class="mgd-wrap">${defendScene(tall)}</div>`; },
   sprint: (area, tall) => {
@@ -17243,6 +17243,125 @@ function dribble(area, status, ctl, e, done, lv = 1, tall = false) {
   return () => { cancelAnimationFrame(raf); document.removeEventListener("keydown", key); };
 }
 
+// ── 드리블 3D (CSS 3D) ─────────────────
+// 잔디 바닥을 실제로 눕히고(rotateX) 마네킹·콘·나를 그 위에 세움. 판정 규칙은 2D와 같음(fy 74~92 에서 같은 줄이면 건드림).
+// 무거운 폰을 위해: 바닥 무늬는 한 번만 그려 통째로 밀고(transform), 물체는 transform 하나로만 옮김. 배경은 그림 한 장(img).
+// 처음 2초 평균이 너무 느리면 다음부터는 2D로 (localStorage gfc_dr3d = "off")
+const D3 = { ANG: 81, LANE: 140, ME: 190, LEN: 3200, K: 12 };
+const dr3dOn = () => { try { if (/[?&]dr2d\b/.test(location.search)) return false; if (/[?&]dr3d\b/.test(location.search)) return true; return localStorage.getItem("gfc_dr3d") !== "off" && !matchMedia("(prefers-reduced-motion: reduce)").matches; } catch { return false; } };
+const d3d = fy => fy <= 83 ? D3.ME + (83 - fy) * D3.K : D3.ME - (fy - 83) * 9;   // 2D 판정 좌표(fy) → 바닥 위 거리
+function dr3dScene(tall) {
+  drSetup(true);
+  const P = pal(), HOR = DRB.HOR;
+  const sky = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="16 0 128 ${HOR + 1}" preserveAspectRatio="xMidYMax slice" width="640" height="${Math.round((HOR + 1) * 5)}"><defs>${COMMON_DEFS}${STADIUM_DEFS}${SCHOOL_DEFS()}</defs>${schoolBackdrop(0, 160, 0, HOR)}
+    <rect x="0" y="${HOR}" width="160" height="2" fill="${P.grass[0]}"/>
+    ${drAt(-1.05, -4, coachSVG())}${drAt(3.15, -6, ballBag())}</svg>`;
+  drSetup(tall);
+  const g = P.grass, dc = [];
+  for (let y = 60; y < 3500; y += 300) for (const sx of [-1, 1]) dc.push(`<i class="dc${sx > 0 ? " b" : ""}" style="left:calc(50% ${sx < 0 ? "-" : "+"} 222px);top:${y}px"></i>`);
+  return `<div class="d3st" style="--ar:${tall ? "128/178" : "160/96"}">
+    <svg class="d3defs" width="0" height="0" viewBox="${tall ? "0 0 128 178" : "0 0 160 96"}"><defs>${COMMON_DEFS}${SCHOOL_DEFS()}</defs></svg>
+    <div class="d3shk" id="d3shk">
+      <img class="d3sky" alt="" src="data:image/svg+xml;charset=utf-8,${encodeURIComponent(sky)}">
+      <div class="d3view"><div class="d3cam" id="d3cam"><div class="d3ground">
+        <div class="d3tile" id="d3tile" style="background:repeating-linear-gradient(to bottom,${g[0]} 0 150px,${g[1]} 150px 300px)"><i class="d" style="left:calc(50% - 70px)"></i><i class="d" style="left:calc(50% + 70px)"></i>${dc.join("")}</div>
+        <div class="d3box"></div><i class="ln" style="left:calc(50% - 210px);background:${P.line}"></i><i class="ln" style="left:calc(50% + 210px);background:${P.line}"></i>
+        <div class="d3obs" id="d3obs"></div>
+      </div></div></div>
+      <div class="d3haze" style="--hz-c:${P.haze}"></div><div class="d3spd" id="d3spd">${"<i></i>".repeat(6)}</div><div class="d3vig"></div><div class="d3red" id="d3red"></div>
+    </div></div>`;
+}
+const d3Art = {
+  dummy: () => `<svg viewBox="-7 -31 14 32" height="168"><g class="d3b">${dummySVG()}</g></svg>`,
+  cone: () => `<svg viewBox="-5 -12 10 13" height="64"><g class="d3b">${drCone()}</g></svg>`,
+  me: () => `<svg viewBox="-8 -30 16 31" height="185"><g class="d3bob">${drRunner(false, "", "")}</g></svg>`,
+  ball: () => `<svg viewBox="-3.2 -3.2 6.4 6.6" height="30"><ellipse cx="0" cy="3" rx="2.6" ry=".6" fill="rgba(0,0,0,.35)"/><g class="d3spin">${BALL(2.9)}</g></svg>`,
+};
+function d3Place(el, x, d) {
+  if (!el._w) { el._w = el.offsetWidth; el._h = el.offsetHeight; }
+  el.style.transform = `translate3d(${(500 + x - el._w / 2).toFixed(1)}px,${(D3.LEN - d - el._h).toFixed(1)}px,0) rotateX(-${D3.ANG}deg)`;
+}
+function d3Make(box, kind, x, d) { const e = document.createElement("div"); e.className = "d3ob"; e.innerHTML = d3Art[kind](); box.appendChild(e); d3Place(e, x, d); return e; }
+function d3Fit(st) { const H = st.clientHeight || st.clientWidth * 1.39, hz = Math.round(H * 0.3); st.style.setProperty("--hz", hz + "px"); st.style.setProperty("--p", Math.round(H * 0.82) + "px"); }
+// 창 크기가 정해지거나 바뀔 때마다 원근을 다시 맞춤 (처음엔 높이가 0일 수 있음)
+const d3Watch = st => { d3Fit(st); if (typeof ResizeObserver !== "function") return null; const ro = new ResizeObserver(() => d3Fit(st)); ro.observe(st); return ro; };
+function dribble3dPreview(area, tall) {
+  area.innerHTML = dr3dScene(tall);
+  const st = area.querySelector(".d3st"), box = area.querySelector("#d3obs");
+  d3Watch(st);
+  requestAnimationFrame(() => { [[1, 60, "dummy"], [0, 30, "cone"], [2, 10, "dummy"]].forEach(([l, fy, k]) => d3Make(box, k, (l - 1) * D3.LANE, d3d(fy))); d3Make(box, "ball", 16, D3.ME + 26); d3Make(box, "me", 0, D3.ME); });
+}
+function dribble3d(area, status, ctl, e, done, lv = 1, tall = false) {
+  const DURATION = 12000;
+  const speed = (34 - e * 10) * [1, 1, 1.18, 1.3, 1.42][lv];   // 2D와 같은 값
+  const gapMs = (820 - e * 220) * [1, 1, 0.9, 0.95, 0.88][lv];
+  const pairP = [0, 0, 0, 0.3, 0.45][lv];
+  area.innerHTML = dr3dScene(tall) + `<div class="mg-hud"><span class="mg-timer"><i id="tbar"></i></span><span id="hits" class="num">건드림 0</span></div>`;
+  ctl.innerHTML = `<button class="btn mg-dir" data-l><span class="ar">◀</span> 왼쪽</button><button class="btn mg-dir" data-r>오른쪽 <span class="ar">▶</span></button>`;
+  const st = area.querySelector(".d3st"), box = area.querySelector("#d3obs"), tile = area.querySelector("#d3tile"), cam = area.querySelector("#d3cam"),
+    shk = area.querySelector("#d3shk"), red = area.querySelector("#d3red"), tbar = area.querySelector("#tbar"), hitsEl = area.querySelector("#hits");
+  const ro = d3Watch(st);
+  const me = d3Make(box, "me", 0, D3.ME), ball = d3Make(box, "ball", 16, D3.ME + 26);
+  me.style.zIndex = 5;
+  let lane = 1, mx = 0, camX = 0, lean = 0, leanT = 0, scroll = 0, hits = 0, foes = [], start = performance.now(), last = start, spawnAt = start + 400, raf, frames = 0;
+  const setLane = n => { const m = Math.max(0, Math.min(2, n)); leanT = (n > lane ? 1 : -1) * (m === lane ? 1.5 : 4.5); lane = m; };
+  ctl.querySelector("[data-l]").addEventListener("pointerdown", () => setLane(lane - 1));
+  ctl.querySelector("[data-r]").addEventListener("pointerdown", () => setLane(lane + 1));
+  const key = ev => { if (ev.key === "ArrowLeft") setLane(lane - 1); if (ev.key === "ArrowRight") setLane(lane + 1); };
+  document.addEventListener("keydown", key);
+  let sx = null;
+  st.addEventListener("pointerdown", ev => { sx = ev.clientX; });
+  st.addEventListener("pointerup", ev => {
+    if (sx == null) return;
+    const dx = ev.clientX - sx, r = st.getBoundingClientRect();
+    if (Math.abs(dx) > 30) setLane(lane + (dx > 0 ? 1 : -1));
+    else setLane(lane + (ev.clientX - r.left > r.width / 2 ? 1 : -1));
+    sx = null;
+  });
+  const loop = now => {
+    const dt = Math.min(0.05, (now - last) / 1000); last = now; frames++;
+    const flow = speed * 3;
+    scroll = (scroll + flow * D3.K * dt) % 300; tile.style.transform = `translateY(${scroll.toFixed(1)}px)`;
+    if (now >= spawnAt) {                                          // 수비 등장 (2D와 같은 규칙)
+      const first = Math.floor(Math.random() * 3);
+      const ls = Math.random() < pairP ? [first, (first + 1 + Math.floor(Math.random() * 2)) % 3] : [first];
+      for (const l of ls) {
+        const cone = ls.length === 1 && Math.random() < 0.25;
+        const el = d3Make(box, cone ? "cone" : "dummy", (l - 1) * D3.LANE, d3d(-10));
+        el.style.opacity = "0";
+        foes.push({ el, l, y: -10, hit: false, cone });
+      }
+      spawnAt = now + gapMs * (ls.length > 1 ? 1.25 : 1) * (0.7 + Math.random() * 0.6);
+    }
+    for (const f of foes) {
+      f.y += flow * dt;
+      d3Place(f.el, (f.l - 1) * D3.LANE, d3d(f.y));
+      if (f.y < 4) f.el.style.opacity = ((f.y + 10) / 14).toFixed(2); else if (f.el.style.opacity !== "") f.el.style.opacity = f.hit ? ".5" : "";
+      f.el.style.zIndex = f.y > 83 ? 6 : 1;
+      if (!f.hit && f.y > 74 && f.y < 92 && f.l === lane) {
+        f.hit = true; hits++; hitsEl.textContent = `건드림 ${hits}`;
+        f.el.style.opacity = ".5"; f.el.querySelector(".d3b").setAttribute("transform", f.cone ? `rotate(${f.l <= lane ? -78 : 78})` : `rotate(${f.l >= 1 ? -24 : 24})`);
+        shk.classList.remove("hit"); void shk.offsetWidth; shk.classList.add("hit");
+        red.classList.add("on"); setTimeout(() => red.classList.remove("on"), 60);
+      }
+    }
+    foes = foes.filter(f => { if (f.y > 110) { f.el.remove(); return false; } return true; });
+    mx += ((lane - 1) * D3.LANE - mx) * (1 - Math.exp(-dt * 14));
+    d3Place(me, mx, D3.ME); d3Place(ball, mx + 16 + Math.sin(now / 160) * 3, D3.ME + 26);
+    lean += (leanT - lean) * Math.min(1, dt * 8); leanT *= Math.pow(0.02, dt);
+    camX += (-mx * 0.55 - camX) * Math.min(1, dt * 6);
+    cam.style.transform = `translateX(${camX.toFixed(1)}px) rotateZ(${(-lean).toFixed(2)}deg) rotateY(${(lean * 0.5).toFixed(2)}deg)`;
+    const el = now - start, left = (DURATION - el) / 1000;
+    if (frames === 1) start = now;                                    // 첫 프레임부터 재기
+    if (el > 2200 && el - dt * 1000 <= 2200 && frames / (el / 1000) < 26) { try { localStorage.setItem("gfc_dr3d", "off"); } catch { /* 저장 불가 */ } }   // 너무 느린 폰은 다음부터 2D
+    tbar.style.transform = `scaleX(${Math.max(0, left / 12).toFixed(4)})`;
+    if (left <= 0) { st.classList.add("d3stop"); return done(hits === 0 ? "S" : hits === 1 ? "A" : hits <= 3 ? "B" : "C"); }
+    raf = requestAnimationFrame(loop);
+  };
+  raf = requestAnimationFrame(loop);
+  return () => { cancelAnimationFrame(raf); document.removeEventListener("keydown", key); ro?.disconnect(); st.classList.add("d3stop"); };
+}
+
 // ── 웨이트 ──────────────────────────
 // 야간 체력실, 옆에서 본 스쿼트. 원이 줄어드는 판정 규칙(반지름 26→4, 목표 10)은 예전과 같고, 화면에는 0.8배로 그림
 let WT = { CX: 129, CY: 44, K: 0.8 };
@@ -17852,7 +17971,7 @@ function sprint(area, status, ctl, e, done, lv = 1, tall = false) {
   return () => { ended = true; cancelAnimationFrame(raf); cleanup(); removeEventListener("resize", reW); };
 }
 
-const GAMES = { shooting, passing, dribble, weight, defend, sprint };
+const GAMES = { shooting, passing, dribble: (...a) => (dr3dOn() ? dribble3d : dribble)(...a), weight, defend, sprint };
 
 return { GRADES, statFor, levelOf, playMinigame };
 })();

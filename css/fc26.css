@@ -422,4 +422,44 @@ body:has(.backdrop.mg-tall) #app { visibility: hidden; }
 .mg .ctl-row .btn-kit:active { transform: translateY(1px) scale(.985); }
 .mg .mg-dir { background: linear-gradient(180deg, #1b2240, #121831) !important; border: 1px solid rgba(201,169,106,.35) !important; box-shadow: inset 0 1px 0 rgba(255,255,255,.08) !important; color: #E8CF98 !important; border-radius: 16px; }
 .mg .ctl-row .btn-ghost { border: 1px solid rgba(244,241,234,.2); background: transparent; box-shadow: none; color: rgba(244,241,234,.75); }
-@media (prefers-reduced-motion: reduce) { 
+/* §124 드리블 3D: 눕힌 잔디(rotateX) 위에 세운 물체. 바닥 무늬·물체는 transform 하나로만 움직임 */
+.d3st { position: relative; width: 100%; aspect-ratio: var(--ar); overflow: hidden; touch-action: none; user-select: none; -webkit-user-select: none; background: #2c6b34; }
+.d3shk { position: absolute; inset: 0; }
+.d3shk.hit { animation: d3shk .34s cubic-bezier(.36,.07,.19,.97); }
+@keyframes d3shk { 20% { transform: translate(-5px,2px) rotate(-.6deg); } 40% { transform: translate(5px,-2px) rotate(.5deg); } 60% { transform: translate(-3px,1px); } 80% { transform: translate(2px,0); } }
+.d3sky { position: absolute; left: 0; top: 0; width: 100%; height: calc(var(--hz) + 6px); object-fit: cover; object-position: center bottom; display: block; }
+.d3view { position: absolute; inset: 0; perspective: var(--p); perspective-origin: 50% var(--hz); }
+.d3cam { position: absolute; inset: 0; transform-style: preserve-3d; }
+.d3ground { position: absolute; left: 50%; bottom: 0; width: 1000px; height: 3200px; margin-left: -500px; transform-origin: 50% 100%; transform: rotateX(81deg); transform-style: preserve-3d; }
+.d3tile { position: absolute; left: 0; right: 0; top: -300px; height: 3500px; will-change: transform; }
+.d3tile .d { position: absolute; top: 0; bottom: 0; width: 4px; margin-left: -2px; background: repeating-linear-gradient(to bottom, rgba(255,255,255,.5) 0 46px, transparent 46px 100px); }
+.d3tile .dc { position: absolute; width: 44px; height: 44px; margin: -22px 0 0 -22px; border-radius: 50%; background: radial-gradient(circle at 45% 40%, #FFB066 0 18%, #FF7A1F 19% 55%, #C8580E 56% 70%, rgba(0,0,0,.25) 71% 100%); }
+.d3tile .dc.b { background: radial-gradient(circle at 45% 40%, #FFD27A 0 18%, #FFB020 19% 55%, #C9850C 56% 70%, rgba(0,0,0,.25) 71% 100%); }
+.d3ground .ln { position: absolute; top: 0; bottom: 0; width: 5px; margin-left: -2.5px; }
+.d3box { position: absolute; left: calc(50% - 210px); width: 420px; top: 0; bottom: 0; background: linear-gradient(to bottom, transparent, rgba(255,255,255,.05) 50%, rgba(255,255,255,.08)); }
+.d3obs { position: absolute; inset: 0; transform-style: preserve-3d; }
+.d3ob { position: absolute; left: 0; top: 0; transform-origin: 50% 100%; pointer-events: none; will-change: transform; }
+.d3ob svg { display: block; width: auto; overflow: visible; }
+.d3b { transition: transform .18s cubic-bezier(.2,.8,.3,1); }
+.d3haze { position: absolute; left: 0; right: 0; top: calc(var(--hz) - 30px); height: 90px; background: linear-gradient(to bottom, transparent, var(--hz-c) 35%, transparent); pointer-events: none; }
+.d3vig { position: absolute; inset: 0; background: radial-gradient(130% 90% at 50% 45%, transparent 55%, rgba(0,0,0,.42)); pointer-events: none; }
+.d3red { position: absolute; inset: 0; box-shadow: inset 0 0 60px 18px rgba(255,40,60,0); transition: box-shadow .25s; pointer-events: none; }
+.d3red.on { box-shadow: inset 0 0 60px 18px rgba(255,40,60,.55); transition: none; }
+.d3spd { position: absolute; inset: 0; pointer-events: none; overflow: hidden; }
+.d3spd i { position: absolute; width: 2px; height: 70px; border-radius: 2px; background: linear-gradient(to bottom, transparent, rgba(255,255,255,.55)); opacity: 0; animation: d3spd .5s linear infinite; }
+.d3spd i:nth-child(1) { left: 5%; top: 40%; } .d3spd i:nth-child(2) { left: 11%; top: 58%; animation-delay: -.2s; } .d3spd i:nth-child(3) { left: 8%; top: 70%; animation-delay: -.35s; }
+.d3spd i:nth-child(4) { left: 92%; top: 44%; animation-delay: -.1s; } .d3spd i:nth-child(5) { left: 87%; top: 62%; animation-delay: -.3s; } .d3spd i:nth-child(6) { left: 95%; top: 74%; animation-delay: -.42s; }
+@keyframes d3spd { 0% { opacity: 0; transform: translateY(-40px); } 30% { opacity: .8; } 100% { opacity: 0; transform: translateY(160px); } }
+.d3ob .mgd-legL, .d3ob .mgd-legR { transform-box: fill-box; transform-origin: 50% 0; animation: d3leg .32s ease-in-out infinite alternate; }
+.d3ob .mgd-legR { animation-delay: -.32s; }
+@keyframes d3leg { from { transform: translateY(-1.2px) scaleY(.86); } to { transform: none; } }
+.d3ob .mgd-armL, .d3ob .mgd-armR { transform-box: fill-box; transform-origin: 50% 0; animation: d3arm .32s ease-in-out infinite alternate; }
+.d3ob .mgd-armR { animation-delay: -.32s; }
+@keyframes d3arm { from { transform: rotate(14deg); } to { transform: rotate(-14deg); } }
+.d3bob { animation: d3bob .16s ease-in-out infinite alternate; }
+@keyframes d3bob { to { transform: translateY(-1.5px); } }
+.d3spin { transform-box: fill-box; transform-origin: center; animation: d3spin .38s linear infinite; }
+@keyframes d3spin { to { transform: rotate(-360deg); } }
+.d3st:not(:has(#d3tile[style*="translateY"])) .d3spd, .d3stop .d3spd { display: none; }
+.d3stop .mgd-legL, .d3stop .mgd-legR, .d3stop .mgd-armL, .d3stop .mgd-armR, .d3stop .d3bob, .d3stop .d3spin { animation-play-state: paused; }
+@media (prefers-reduced-motion: reduce) { .d3shk.hit, .d3spd i, .d3ob .mgd-legL, .d3ob .mgd-legR, .d3ob .mgd-armL, .d3ob .mgd-armR, .d3bob, .d3spin { animation: none; } }
