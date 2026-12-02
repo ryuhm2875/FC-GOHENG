@@ -46,6 +46,16 @@ function usKitOf(fx) {
   return yellowish ? { fill: "#1A237E", stroke: "#FFC93C", text: "#FFC93C", gk: "#43A047", gkText: "#FFFFFF" }
     : { fill: "#FFC93C", stroke: "#1A237E", text: "#1A237E", gk: "#43A047", gkText: "#FFFFFF" };   // 내 점도 같은 노란색 — 흰 테두리·깜빡이는 링·등번호·"나" 태그로 동료와 구분 (§96)
 }
+// 위에서 본 선수 (§111): 오른쪽(+x)을 보는 자세로 그리고, pitch.js가 달리는 방향으로 돌리고 팔다리를 흔듦
+// 색은 CSS 변수(--us, --opp …)를 그대로 받음. 피부·머리색은 자리 번호로 조금씩 다르게
+const FIG_SKIN = ["#E9B58F", "#D99E76", "#C98A62", "#F1C7A3", "#DDA57C"], FIG_HAIR = ["#17171C", "#2A1F1A", "#3B2A20", "#101010", "#4A3326"];
+function figSvg(i) {
+  const sk = FIG_SKIN[(i * 3) % 5], hr = FIG_HAIR[(i * 2 + 1) % 5];
+  const leg = `<g class="lg"><rect x="-.5" y="-.31" width="1.35" height=".62" rx=".31" class="fs"/><ellipse cx=".92" rx=".42" ry=".33" class="fb"/></g>`;
+  const arm = `<g class="am"><ellipse rx=".64" ry=".35" class="fj"/><circle cx=".62" r=".28" style="fill:${sk};stroke:none"/></g>`;
+  return `<g class="fig"><g transform="scale(1.3)"><ellipse cx=".5" cy=".6" rx="1.8" ry="1.4" class="fsh"/>${leg}${leg}${arm}${arm}`
+    + `<ellipse rx="1" ry="1.62" class="fj ft"/><path d="M-.55 -1.25Q.45 -1.5 .8 -.6" class="flt"/><circle r=".68" style="fill:${sk};stroke:none"/><circle cx="-.13" r=".6" style="fill:${hr};stroke:none"/></g></g>`;
+}
 function pitchSvg(players, kit, us = null) {
   return `<svg class="pitch" viewBox="0 0 105 68" role="img" aria-label="경기장" style="--opp:${kit.fill};--opp2:${kit.stroke};--oppText:${kit.text};--oppGk:${kit.gk};--oppGkText:${kit.gkText}${us ? `;--us:${us.fill};--us2:${us.stroke};--usText:${us.text}; --usGk:${us.gk};--usGkText:${us.gkText}${us.me ? `;--me:${us.me}` : ""}` : ""}">
     <rect x="0" y="0" width="105" height="68" class="turf"/>
@@ -59,8 +69,8 @@ function pitchSvg(players, kit, us = null) {
       <circle cx="52.5" cy="34" r=".45" class="spot"/><circle cx="12" cy="34" r=".45" class="spot"/><circle cx="93" cy="34" r=".45" class="spot"/></g>
     <g class="netfx"></g>
     <ellipse class="bshadow" rx="1.25" ry=".55" style="transform:translate(52.5px,34.7px)"/>
-    ${players.map(p => `<g class="dot ${p.team} ${p.pos === "GK" ? "gk" : ""} ${p.me ? "me" : ""}" data-id="${p.id}" style="transform:translate(${p.x}px,${p.y}px)">
-      <circle r="2.3" class="sh" cx=".3" cy=".5"/><circle r="2.3" class="pop"/><circle r="4" class="ring"/><circle r="2.3" class="body"/><circle r="1.85" class="hl"/><text y="0.75" class="no">${p.number}</text><text y="-4.3" class="tag">나</text><text y="-3.3" class="nm"></text></g>`).join("")}
+    ${players.map((p, i) => `<g class="dot ${p.team} ${p.pos === "GK" ? "gk" : ""} ${p.me ? "me" : ""}" data-id="${p.id}" style="transform:translate(${p.x}px,${p.y}px)">
+      <circle r="2.3" class="sh" cx=".3" cy=".5"/><circle r="2.3" class="pop"/><circle r="4" class="ring"/><circle r="2.3" class="body"/><circle r="1.85" class="hl"/><text y="0.75" class="no">${p.number}</text>${figSvg(i)}<text y="-4.3" class="tag">나</text><text y="-3.3" class="nm"></text></g>`).join("")}
     <path class="btrail-glow" d=""/><path class="btrail" d=""/>
     <g class="ball" style="transform:translate(52.5px,34px)"><circle r="2.3" class="halo"/><circle r="1.32" class="bb"/><polygon class="patch" points="0,-.5 .48,-.15 .3,.4 -.3,.4 -.48,-.15"/></g>
   </svg>`;
@@ -319,7 +329,7 @@ export function showMatch(app, m, onDone) {
     banner(k === "goal-them" ? "실점" : "GOAL", k === "goal-them" ? "against" : k === "goal-me" ? "mine" : "", who);
     clearTimeout(flash._t);
     flash._t = setTimeout(() => { flash.hidden = true; }, 1700);
-    if (tok && dotEls[tok.id]) { const el = dotEls[tok.id]; el.classList.remove("scorer"); void el.getBoundingClientRect(); el.classList.add("scorer"); clearTimeout(el._sc); el._sc = setTimeout(() => el.classList.remove("scorer"), 1800); }
+    if (tok && dotEls[tok.id]) { const el = dotEls[tok.id]; el.classList.remove("scorer"); void el.getBoundingClientRect(); el.classList.add("scorer", "cele"); clearTimeout(el._sc); el._sc = setTimeout(() => el.classList.remove("scorer"), 1800); clearTimeout(el._ce); el._ce = setTimeout(() => el.classList.remove("cele"), 3400); }
     goalCam(k);
     const scr = root.querySelector(".match-screen");
     scr.classList.remove("shake"); void scr.offsetWidth; scr.classList.add(k === "goal-them" ? "shake-soft" : "shake");

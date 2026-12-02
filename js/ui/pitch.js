@@ -51,9 +51,13 @@ export function createPitch({ svg, players, dotEls, ballEl, shadowEl, trailEl = 
   function render() {
     for (let k = 0; k < N; k++) { PX[k] = SX(pos[4 + k * 2]); PY[k] = SY(pos[5 + k * 2]); }
     spread(S.buf.length ? Math.round(S.buf[S.i][4 + N * 2] ?? -1) : -1);
+    const bx0 = SX(pos[1]), by0 = SY(pos[2]), dc = S.clock - figClock; figClock = S.clock;
     for (let k = 0; k < N; k++) {
       const el = dotEls[players[k].id];
-      if (el) put(el, `translate(${(PX[k] + OX[k]).toFixed(2)} ${(PY[k] + OY[k]).toFixed(2)})`);
+      if (!el) continue;
+      const X = PX[k] + OX[k], Y = PY[k] + OY[k];
+      put(el, `translate(${X.toFixed(2)} ${Y.toFixed(2)})`);
+      pose(k, el, X, Y, dc, bx0, by0);
     }
     const x = SX(pos[1]), y = SY(pos[2]), z = pos[3];
     put(ballEl, `translate(${x.toFixed(2)} ${(y - z).toFixed(2)}) scale(${(1 + z * 0.06).toFixed(3)})`);
@@ -86,6 +90,29 @@ export function createPitch({ svg, players, dotEls, ballEl, shadowEl, trailEl = 
       if (trailEl._d !== d) { trailEl._d = d; trailEl.setAttribute("d", d); if (glowEl) glowEl.setAttribute("d", d); }
       if (trailEl._o !== o) { trailEl._o = o; trailEl.setAttribute("opacity", o); if (glowEl) glowEl.setAttribute("opacity", (o * 0.55).toFixed(2)); }
     }
+  }
+  // 위에서 본 선수의 몸 방향과 팔다리 (§111). 경기 시계 기준이라 배속·느린 화면에 맞춰 움직임
+  // 속도 = 화면 위치 변화(겹침 풀기 포함), 거의 서 있으면 공 쪽을 봄. 0.5초 넘게 끊기거나 5m 넘게 튀면(후반 진영 교체 등) 새로 시작
+  const LX = new Float32Array(N), LY = new Float32Array(N), FVX = new Float32Array(N), FVY = new Float32Array(N), ANG = new Float32Array(N), PH = new Float32Array(N), CEL = new Float32Array(N);
+  let figClock = -1;
+  const figOf = el => el._f || (el._f = { rot: el.querySelector(".fig"), lg: el.querySelectorAll(".fig .lg"), am: el.querySelectorAll(".fig .am") });
+  function pose(k, el, X, Y, dc, bx, by) {
+    const f = figOf(el); if (!f.rot) return;
+    const jump = !(dc > 0 && dc < 0.5) || Math.abs(X - LX[k]) > 5 || Math.abs(Y - LY[k]) > 5;
+    if (jump) { FVX[k] = FVY[k] = 0; if (figClock < 0 || Math.abs(X - LX[k]) > 5 || Math.abs(Y - LY[k]) > 5) ANG[k] = Math.atan2(by - Y, bx - X); }
+    else { const a = Math.min(1, dc * 7); FVX[k] += ((X - LX[k]) / dc - FVX[k]) * a; FVY[k] += ((Y - LY[k]) / dc - FVY[k]) * a; }
+    LX[k] = X; LY[k] = Y;
+    const sp = Math.hypot(FVX[k], FVY[k]), want = sp > 0.9 ? Math.atan2(FVY[k], FVX[k]) : Math.atan2(by - Y, bx - X);
+    let da = want - ANG[k]; da = Math.atan2(Math.sin(da), Math.cos(da));
+    ANG[k] += jump ? 0 : da * Math.min(1, dc * (sp > 0.9 ? 6 : 3));
+    PH[k] += sp * (jump ? 0 : dc) * 1.9;
+    const sw = calm ? 0 : Math.sin(PH[k]) * Math.min(1, sp / 4.5);
+    CEL[k] += ((el.classList.contains("cele") ? 1 : 0) - CEL[k]) * (calm ? 1 : Math.min(1, (jump ? 0.1 : dc) * 5));
+    const c = CEL[k], ay = 1.45 + c * 1.05, ax = -sw * 0.45 * (1 - c);
+    put(f.rot, `rotate(${(ANG[k] * 57.2958).toFixed(0)})`);
+    put(f.lg[0], `translate(${(sw * 0.78).toFixed(2)} -.52)`); put(f.lg[1], `translate(${(-sw * 0.78).toFixed(2)} .52)`);
+    put(f.am[0], `translate(${ax.toFixed(2)} ${(-ay).toFixed(2)}) rotate(${(-c * 70).toFixed(0)})`);
+    put(f.am[1], `translate(${(-ax).toFixed(2)} ${ay.toFixed(2)}) rotate(${(c * 70).toFixed(0)})`);
   }
   let hasK = -1, nameK = -1, nameOff = 0; const trail = [];
   const glowEl = svg.querySelector(".btrail-glow");   // 꼬리 둘레의 옅은 빛 (§103)
