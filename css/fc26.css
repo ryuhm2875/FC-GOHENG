@@ -427,8 +427,8 @@ body:has(.backdrop.mg-tall) #app { visibility: hidden; }
 .d3shk { position: absolute; inset: 0; }
 .d3shk.hit { animation: d3shk .34s cubic-bezier(.36,.07,.19,.97); }
 @keyframes d3shk { 20% { transform: translate(-5px,2px) rotate(-.6deg); } 40% { transform: translate(5px,-2px) rotate(.5deg); } 60% { transform: translate(-3px,1px); } 80% { transform: translate(2px,0); } }
-.d3sky { position: absolute; left: 0; top: 0; width: 100%; height: calc(var(--hz) + 6px); object-fit: cover; object-position: center bottom; display: block; }
-.d3view { position: absolute; inset: 0; perspective: var(--p); perspective-origin: 50% var(--hz); }
+.d3sky { position: absolute; left: 0; top: 0; width: 100%; height: calc(var(--hz, 30%) + 6px); object-fit: cover; object-position: center bottom; display: block; }
+.d3view { position: absolute; inset: 0; perspective: 600px; perspective-origin: 50% 30%; }
 .d3cam { position: absolute; inset: 0; transform-style: preserve-3d; }
 .d3ground { position: absolute; left: 50%; bottom: 0; width: 1000px; height: 3200px; margin-left: -500px; transform-origin: 50% 100%; transform: rotateX(81deg); transform-style: preserve-3d; }
 .d3tile { position: absolute; left: 0; right: 0; top: -300px; height: 3500px; will-change: transform; }
@@ -441,7 +441,7 @@ body:has(.backdrop.mg-tall) #app { visibility: hidden; }
 .d3ob { position: absolute; left: 0; top: 0; transform-origin: 50% 100%; pointer-events: none; will-change: transform; }
 .d3ob svg { display: block; width: auto; overflow: visible; }
 .d3b { transition: transform .18s cubic-bezier(.2,.8,.3,1); }
-.d3haze { position: absolute; left: 0; right: 0; top: calc(var(--hz) - 30px); height: 90px; background: linear-gradient(to bottom, transparent, var(--hz-c) 35%, transparent); pointer-events: none; }
+.d3haze { position: absolute; left: 0; right: 0; top: calc(var(--hz, 30%) - 30px); height: 90px; background: linear-gradient(to bottom, transparent, var(--hz-c) 35%, transparent); pointer-events: none; }
 .d3vig { position: absolute; inset: 0; background: radial-gradient(130% 90% at 50% 45%, transparent 55%, rgba(0,0,0,.42)); pointer-events: none; }
 .d3red { position: absolute; inset: 0; box-shadow: inset 0 0 60px 18px rgba(255,40,60,0); transition: box-shadow .25s; pointer-events: none; }
 .d3red.on { box-shadow: inset 0 0 60px 18px rgba(255,40,60,.55); transition: none; }
