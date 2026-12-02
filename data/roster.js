@@ -41,11 +41,11 @@ export const ROSTER = [
 
   // 동기
   { name: "윤남치", cohort: "동기", position: "MF", number: 33, ovr: 42, style: "테크닉", face: "mate_15" }, // 강자
-  { name: "정자원", cohort: "동기", position: "MF", number: 44, ovr: 34, style: "패서",   face: "mate_04" },
-  { name: "손은창", cohort: "동기", position: "MF", number: 31, ovr: 36, style: "패서",   face: "mate_01" }, // 중3 때 주장 후보
-  { name: "진권우", cohort: "동기", position: "DF", number: 40, ovr: 34, style: "파이터", face: "mate_05" },
-  { name: "김현오", cohort: "동기", position: "FW", number: 36, ovr: 41, style: "스피드", face: "mate_02" }, // 강자
-  { name: "윤웅남", cohort: "동기", position: "FW", number: 37, ovr: 36, style: "골잡이", face: "mate_06" },
+  { name: "정자원", cohort: "동기", position: "MF", number: 44, ovr: 34, style: "패서",   face: "mate_05" },
+  { name: "손은창", cohort: "동기", position: "MF", number: 31, ovr: 36, style: "패서",   face: "mate_02" }, // 중3 때 주장 후보
+  { name: "진권우", cohort: "동기", position: "DF", number: 40, ovr: 34, style: "파이터", face: "mate_06" },
+  { name: "김현오", cohort: "동기", position: "FW", number: 36, ovr: 41, style: "스피드", face: "mate_04" }, // 강자
+  { name: "윤웅남", cohort: "동기", position: "FW", number: 37, ovr: 36, style: "골잡이", face: "mate_01" },
 
   // 1년 후배 (주인공이 중2 될 때 입학)
   { name: "고주희", cohort: "1년후배", position: "DF", number: 39, ovr: 36, style: "철벽",   face: "mate_03" },
