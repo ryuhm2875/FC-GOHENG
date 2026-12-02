@@ -2034,3 +2034,10 @@ Firebase 프로젝트 `fcgoheung` (무료 Spark). SDK 없이 REST로 직접 부�
 - 결과: 화면 거리 평균 2.39m → 1.99m, 3.5m 넘게 떨어져 보임 10% → 3%. 몸 방향 점검(빠른 뒷걸음 0번, 들썩임 분당 32.7)은 그대로
 - 그대로 둔 것: 엔진에서 압박하는 두 명 말고 다른 수비는 공 가진 선수에게 7m 안으로 몰려들지 않음(패스 길과 자리 지키기, 일부러 그렇게 만든 것)
 - 확인: `uiplay.mjs FW` 3년 끝까지 no errors. 번들 BUILD **0ffb544979c6**
+
+## 115. 점수별 하프타임 그림 4장 (2026-12-02, 사용자: §108 프롬프트로 다른 AI에서 그려 옴)
+
+- `assets/img/` 추가 (1376×768, webp 품질 82): `ev_halftime_win`(감독 팔짱·미소, 하이파이브), `ev_halftime_draw`(작전판 설명), `ev_jn_halftime_win`(주먹 맞대기·감독 엄지), `ev_jn_halftime_lose`(감독이 무릎 꿇고 말 건넴, 수건 덮은 선수)
+- 받은 PNG에는 생성 도구 반짝이(✦, §39 자리)가 없어 그대로 변환
+- 코드는 §108에서 이미 연결됨(`showHalftime`의 `htImg`). `intro.js BG_STANDIN`의 대체 그림 연결은 파일을 못 받을 때를 위해 남겨 둠
+- 번들 BUILD **fea9bd7cc0a9** (offline-files 274개)
