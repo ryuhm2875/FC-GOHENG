@@ -397,31 +397,29 @@ body:has(.backdrop.mg-tall) #app { visibility: hidden; }
 .mg .mg-dir:active { transform: translateY(4px); box-shadow: 0 1px 0 #0A0F22; background: #243058; }
 .mg .mg-dir .ar, .mg.k-defend .mg-dir { font-size: 24px; line-height: 1; vertical-align: -3px; }
 
-/* §121 슈팅 훈련 고급형 꾸밈 (금색 선·액자 틀·동그라미 점수) + 찰 때 다리 */
-.backdrop.mg-modal:has(.mg.k-shooting) { background: radial-gradient(120% 70% at 50% 0%, #1a2346 0%, #0a0e1f 55%, #05070f 100%) !important; }
-.backdrop.mg-modal:has(.mg.k-shooting) .modal, .backdrop.mg-modal:has(.mg.k-shooting) > * { background: transparent !important; box-shadow: none !important; border: 0 !important; }
-.mg.k-shooting .mg-head { gap: 8px; align-items: center; }
-.mg.k-shooting .mg-head .eyebrow { font-style: normal; font-weight: 600; letter-spacing: .32em; font-size: 10px; color: #C9A96A; }
-.mg.k-shooting .mg-head .eyebrow::before { width: 18px; height: 1px; transform: none; background: linear-gradient(90deg, transparent, #C9A96A); }
-.mg.k-shooting .mg-head .eyebrow::after { content: ""; flex: 1; height: 1px; background: linear-gradient(90deg, rgba(201,169,106,.5), transparent); margin-left: 4px; width: 60px; }
-.mg.k-shooting .mg-head h2 { font-weight: 800; letter-spacing: -.02em; color: #F4F1EA; }
-.mg.k-shooting .mg-lv { background: transparent !important; color: #E8CF98 !important; border: 1px solid rgba(201,169,106,.6); font-style: normal; font-size: 11px; letter-spacing: .08em; border-radius: 999px; padding: 2px 10px; }
-.mg.k-shooting .mg-head .mute { color: rgba(244,241,234,.45); font-size: 12px; }
-.mg.k-shooting .sub { color: rgba(244,241,234,.7); }
-.mg.k-shooting .sub > b:not(.mg-lvnote) { color: #F4F1EA; box-shadow: inset 0 -1px 0 #C9A96A; }
-.mg.k-shooting .mg-lvnote { color: #E8CF98; font-weight: 500; }
-.mg.k-shooting .mg-area { border: 1px solid rgba(201,169,106,.45); border-radius: 18px; box-shadow: 0 0 0 4px rgba(10,14,31,1), 0 0 0 5px rgba(201,169,106,.18), 0 24px 50px rgba(0,0,0,.6); }
-.mg.k-shooting .mg-area::before { height: 1px; left: 18%; right: 18%; background: linear-gradient(90deg, transparent, var(--ac), transparent); }
-.mg.k-shooting .mg-hud { background: linear-gradient(transparent, rgba(5,7,15,.92) 55%); padding: 18px 14px 10px; font-style: normal; letter-spacing: .08em; }
-.mg.k-shooting .mg-hud .num { color: #F4F1EA; font-variant-numeric: tabular-nums; }
-.mg.k-shooting .mg-dots i { width: 9px; height: 9px; border-radius: 50%; transform: none; background: transparent; border: 1px solid rgba(244,241,234,.45); }
-.mg.k-shooting .mg-dots i.hit { background: var(--ac); border-color: var(--ac); }
-.mg.k-shooting .mg-dots i.top { background: #E8CF98; border-color: #E8CF98; }
-.mg.k-shooting .mg-timer { height: 3px; border-radius: 2px; transform: none; background: rgba(244,241,234,.12); }
-.mg.k-shooting .ctl-row .btn-kit { background: linear-gradient(180deg, #FF8A3D 0%, #F0600F 100%) !important; border-radius: 16px; box-shadow: inset 0 1px 0 rgba(255,255,255,.35), 0 0 0 1px rgba(255,190,140,.35), 0 10px 24px rgba(240,96,15,.35) !important; letter-spacing: .06em; }
-.mg.k-shooting .ctl-row .btn-kit:active { transform: translateY(1px) scale(.985); }
-.mg.k-shooting .mg-dir { background: linear-gradient(180deg, #1b2240, #121831) !important; border: 1px solid rgba(201,169,106,.35) !important; box-shadow: inset 0 1px 0 rgba(255,255,255,.08) !important; color: #E8CF98 !important; border-radius: 16px; }
-.mg.k-shooting .ctl-row .btn-ghost { border: 1px solid rgba(244,241,234,.2); background: transparent; box-shadow: none; color: rgba(244,241,234,.75); }
-.mg-kick { transition: transform .13s cubic-bezier(.3,.6,.4,1); }
-.mg-kick.go { transform: translate(-4.5px, -10.6px) rotate(-6deg); transform-box: fill-box; transform-origin: 50% 100%; }
-@media (prefers-reduced-motion: reduce) { .mg-kick { transition: none; } }
+/* §121 훈련 고급형 꾸밈 (금색 선·액자 틀·동그라미 점수·입체 버튼) — 6종 공통 */
+.backdrop.mg-modal { background: radial-gradient(120% 70% at 50% 0%, #1a2346 0%, #0a0e1f 55%, #05070f 100%) !important; }
+.backdrop.mg-modal .modal, .backdrop.mg-modal > * { background: transparent !important; box-shadow: none !important; border: 0 !important; }
+.mg .mg-head { gap: 8px; align-items: center; }
+.mg .mg-head .eyebrow { font-style: normal; font-weight: 600; letter-spacing: .32em; font-size: 10px; color: #C9A96A; }
+.mg .mg-head .eyebrow::before { width: 18px; height: 1px; transform: none; background: linear-gradient(90deg, transparent, #C9A96A); }
+.mg .mg-head .eyebrow::after { content: ""; flex: 1; height: 1px; background: linear-gradient(90deg, rgba(201,169,106,.5), transparent); margin-left: 4px; width: 60px; }
+.mg .mg-head h2 { font-weight: 800; letter-spacing: -.02em; color: #F4F1EA; }
+.mg .mg-lv { background: transparent !important; color: #E8CF98 !important; border: 1px solid rgba(201,169,106,.6); font-style: normal; font-size: 11px; letter-spacing: .08em; border-radius: 999px; padding: 2px 10px; }
+.mg .mg-head .mute { color: rgba(244,241,234,.45); font-size: 12px; }
+.mg .sub { color: rgba(244,241,234,.7); }
+.mg .sub > b:not(.mg-lvnote) { color: #F4F1EA; box-shadow: inset 0 -1px 0 #C9A96A; }
+.mg .mg-lvnote { color: #E8CF98; font-weight: 500; }
+.mg .mg-area { border: 1px solid rgba(201,169,106,.45); border-radius: 18px; box-shadow: 0 0 0 4px rgba(10,14,31,1), 0 0 0 5px rgba(201,169,106,.18), 0 24px 50px rgba(0,0,0,.6); }
+.mg .mg-area::before { height: 1px; left: 18%; right: 18%; background: linear-gradient(90deg, transparent, var(--ac), transparent); }
+.mg .mg-hud { background: linear-gradient(transparent, rgba(5,7,15,.92) 55%); padding: 18px 14px 10px; font-style: normal; letter-spacing: .08em; }
+.mg .mg-hud .num { color: #F4F1EA; font-variant-numeric: tabular-nums; }
+.mg .mg-dots i { width: 9px; height: 9px; border-radius: 50%; transform: none; background: transparent; border: 1px solid rgba(244,241,234,.45); }
+.mg .mg-dots i.hit { background: var(--ac); border-color: var(--ac); }
+.mg .mg-dots i.top { background: #E8CF98; border-color: #E8CF98; }
+.mg .mg-timer { height: 3px; border-radius: 2px; transform: none; background: rgba(244,241,234,.12); }
+.mg .ctl-row .btn-kit { background: linear-gradient(180deg, #FF8A3D 0%, #F0600F 100%) !important; border-radius: 16px; box-shadow: inset 0 1px 0 rgba(255,255,255,.35), 0 0 0 1px rgba(255,190,140,.35), 0 10px 24px rgba(240,96,15,.35) !important; letter-spacing: .06em; }
+.mg .ctl-row .btn-kit:active { transform: translateY(1px) scale(.985); }
+.mg .mg-dir { background: linear-gradient(180deg, #1b2240, #121831) !important; border: 1px solid rgba(201,169,106,.35) !important; box-shadow: inset 0 1px 0 rgba(255,255,255,.08) !important; color: #E8CF98 !important; border-radius: 16px; }
+.mg .ctl-row .btn-ghost { border: 1px solid rgba(244,241,234,.2); background: transparent; box-shadow: none; color: rgba(244,241,234,.75); }
+@media (prefers-reduced-motion: reduce) { 
