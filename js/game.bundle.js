@@ -18254,7 +18254,7 @@ function createPitch({ svg, players, dotEls, ballEl, shadowEl, trailEl = null, c
   const GKF = Uint8Array.from(players, p => (p.pos === "GK" ? 1 : 0));
   let figClock = -1, holdTeam = null, holdCand = null, holdSince = 0; const DBG = location.search.includes("dev") ? {} : null, NAIVE = location.search.includes("naive");
   const wrap = a => Math.atan2(Math.sin(a), Math.cos(a));
-  const figOf = el => el._f || (el._f = { rot: el.querySelector(".fig"), hd: el.querySelector(".fig .hd"), lg: el.querySelectorAll(".fig .lg"), am: el.querySelectorAll(".fig .am") });
+  const figOf = el => el._f || (el._f = { rot: el.querySelector(".fig"), hd: el.querySelector(".fig .hd"), tor: el.querySelector(".fig .tor"), bob: el.querySelector(".fig .bob"), lg: el.querySelectorAll(".fig .lg"), am: el.querySelectorAll(".fig .am") });
   function pose(k, el, X, Y, dc, bx, by, hold) {
     const f = figOf(el); if (!f.rot) return;
     const tele = Math.abs(X - LX[k]) > 5 || Math.abs(Y - LY[k]) > 5, jump = !(dc > 0 && dc < 0.5) || tele;
@@ -18283,21 +18283,29 @@ function createPitch({ svg, players, dotEls, ballEl, shadowEl, trailEl = null, c
     if (NAIVE) look = STAND[k] ? toBall : vel;
     if (!jump) {
       // 공을 보며 설 때·뒷걸음칠 때는 몸은 느긋하게 돌고(0.5배) 빠른 공은 고개가 따라감
-      const ballLook = look === toBall, da = wrap(look - ANG[k]), cap = TURN[k] * (urgent ? 1.5 : ballLook ? 0.5 : 1) * dc;
-      ANG[k] = wrap(ANG[k] + Math.max(-cap, Math.min(cap, da * Math.min(1, dc * (ballLook ? 4 : 9)))));
+      // 빨리 달릴수록 크게 돌며 꺾임(제자리에서 홱 돌지 못함): 초속 7m에서 0.7배 (돌아서 뛰는 순간·공 몰기는 예외)
+      const ballLook = look === toBall, da = wrap(look - ANG[k]), run = urgent || ballLook ? 1 : 1.15 - 0.45 * Math.min(1, sp / 7);
+      const cap = TURN[k] * (urgent ? 1.5 : ballLook ? 0.5 : run) * dc;
+      ANG[k] = wrap(ANG[k] + Math.max(-cap, Math.min(cap, da * Math.min(1, dc * (ballLook ? 4 : urgent ? 14 : 9)))));
     }
     // 고개: 공 쪽으로 70도까지 (공 가진 선수는 조금만)
-    const hw = Math.max(-1.2, Math.min(1.2, wrap(toBall - ANG[k]))) * (k === hold ? 0.3 : 1);
+    // 서 있을 땐 공을 보면서도 고개를 좌우로 살짝(±17도) 돌려 주변을 살핌 — 선수마다 박자 다름
+    const scan = STAND[k] && k !== hold && !calm ? 0.3 * Math.sin(S.clock * (0.7 + CAD[k] * 0.2) + k * 1.7) * Math.max(0, Math.sin(S.clock * 0.31 + k)) : 0;
+    const hw = Math.max(-1.2, Math.min(1.2, wrap(toBall - ANG[k]) + scan)) * (k === hold ? 0.3 : 1);
     HEAD[k] += (hw - HEAD[k]) * (jump ? 1 : Math.min(1, dc * 12));
     // 다리·팔
     const rel = sp > 0.3 ? wrap(vel - ANG[k]) : 0, fw = Math.cos(rel), side = Math.abs(Math.sin(rel)), back = fw < -0.3;
     PH[k] += sp * (jump ? 0 : dc) * CAD[k] * (back ? 1.45 : 1 + side * 0.3);
     const amp = calm ? 0 : Math.min(1, sp / 4.5) * (back ? 0.6 : 1), s1 = Math.sin(PH[k]) * amp;
-    const sx = s1 * 0.78 * fw, spread = side * 0.32 * amp * (0.5 + 0.5 * Math.sin(PH[k] * 2));
+    const sx = s1 * 0.78 * fw, spread = side * 0.32 * amp * (0.5 + 0.5 * Math.sin(PH[k] * 2)) + (STAND[k] ? 0.1 : 0);   // 서 있으면 발을 어깨너비로
     CEL[k] += ((el.classList.contains("cele") ? 1 : 0) - CEL[k]) * (calm ? 1 : Math.min(1, (jump ? 0.1 : dc) * 5));
     const c = CEL[k], out = (1 - fw) * 0.12 * Math.min(1, sp / 2), ay = 1.45 + out + c * 1.05, ax = -s1 * 0.45 * Math.max(0, fw) * (1 - c);
     put(f.rot, `rotate(${(ANG[k] * 57.2958).toFixed(0)})`);
     if (f.hd) put(f.hd, `rotate(${(HEAD[k] * 57.2958).toFixed(0)})`);
+    // 어깨 비틀기(걸음과 반대로, 최대 10도)·서 있을 때 무게 옮기기, 달릴 때 위아래 흔들림(위에서 보면 살짝 커졌다 작아짐)
+    const twist = calm ? 0 : -s1 * 10 * Math.max(0, fw) + (STAND[k] ? 3 * Math.sin(S.clock * 1.1 + k * 2.3) : 0);
+    if (f.tor) put(f.tor, `rotate(${twist.toFixed(0)})`);
+    if (f.bob) put(f.bob, `scale(${(1 + 0.035 * Math.abs(Math.cos(PH[k])) * amp).toFixed(3)})`);
     put(f.lg[0], `translate(${sx.toFixed(2)} ${(-0.52 - spread).toFixed(2)})`); put(f.lg[1], `translate(${(-sx).toFixed(2)} ${(0.52 + spread).toFixed(2)})`);
     put(f.am[0], `translate(${ax.toFixed(2)} ${(-ay).toFixed(2)}) rotate(${(-c * 70).toFixed(0)})`);
     put(f.am[1], `translate(${(-ax).toFixed(2)} ${ay.toFixed(2)}) rotate(${(c * 70).toFixed(0)})`);
@@ -18452,8 +18460,11 @@ function figSvg(i) {
   const sk = FIG_SKIN[(i * 3) % 5], hr = FIG_HAIR[(i * 2 + 1) % 5];
   const leg = `<g class="lg"><rect x="-.5" y="-.31" width="1.35" height=".62" rx=".31" class="fs"/><ellipse cx=".92" rx=".42" ry=".33" class="fb"/></g>`;
   const arm = `<g class="am"><ellipse rx=".64" ry=".35" class="fj"/><circle cx=".62" r=".28" style="fill:${sk};stroke:none"/></g>`;
-  return `<g class="fig"><g transform="scale(1.3)"><ellipse cx=".5" cy=".6" rx="1.8" ry="1.4" class="fsh"/>${leg}${leg}${arm}${arm}`
-    + `<ellipse rx="1" ry="1.62" class="fj ft"/><path d="M-.55 -1.25Q.45 -1.5 .8 -.6" class="flt"/><g class="hd"><circle r=".68" style="fill:${sk};stroke:none"/><circle cx="-.13" r=".6" style="fill:${hr};stroke:none"/></g></g></g>`;
+  // 몸통(.tor)은 걸음에 맞춰 어깨가 살짝 비틀리고, 머리(.hd)는 따로 돌아 공을 봄. 머리는 몸 중심보다 살짝 앞, 머리카락은 뒤로 몰아 얼굴(앞)이 보이게
+  // 그림자는 몸과 함께 돌지 않게 .fig 밖에(해는 늘 같은 쪽)
+  return `<ellipse cx=".7" cy=".85" rx="2.15" ry="1.95" class="fsh"/><g class="fig"><g transform="scale(1.3)"><g class="bob">${leg}${leg}`
+    + `<g class="tor">${arm}${arm}<ellipse rx="1" ry="1.62" class="fj ft"/><path d="M-.55 -1.25Q.45 -1.5 .8 -.6" class="flt"/></g>`
+    + `<g class="hd"><circle cx=".1" r=".68" style="fill:${sk};stroke:none"/><circle cx="-.2" r=".56" style="fill:${hr};stroke:none"/><path d="M.32 -.42A.6 .6 0 0 1 .32 .42" style="fill:none;stroke:${hr};stroke-width:.14;opacity:.55"/></g></g></g></g>`;
 }
 function pitchSvg(players, kit, us = null) {
   return `<svg class="pitch" viewBox="0 0 105 68" role="img" aria-label="경기장" style="--opp:${kit.fill};--opp2:${kit.stroke};--oppText:${kit.text};--oppGk:${kit.gk};--oppGkText:${kit.gkText}${us ? `;--us:${us.fill};--us2:${us.stroke};--usText:${us.text}; --usGk:${us.gk};--usGkText:${us.gkText}${us.me ? `;--me:${us.me}` : ""}` : ""}">

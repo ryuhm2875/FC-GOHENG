@@ -53,8 +53,11 @@ function figSvg(i) {
   const sk = FIG_SKIN[(i * 3) % 5], hr = FIG_HAIR[(i * 2 + 1) % 5];
   const leg = `<g class="lg"><rect x="-.5" y="-.31" width="1.35" height=".62" rx=".31" class="fs"/><ellipse cx=".92" rx=".42" ry=".33" class="fb"/></g>`;
   const arm = `<g class="am"><ellipse rx=".64" ry=".35" class="fj"/><circle cx=".62" r=".28" style="fill:${sk};stroke:none"/></g>`;
-  return `<g class="fig"><g transform="scale(1.3)"><ellipse cx=".5" cy=".6" rx="1.8" ry="1.4" class="fsh"/>${leg}${leg}${arm}${arm}`
-    + `<ellipse rx="1" ry="1.62" class="fj ft"/><path d="M-.55 -1.25Q.45 -1.5 .8 -.6" class="flt"/><g class="hd"><circle r=".68" style="fill:${sk};stroke:none"/><circle cx="-.13" r=".6" style="fill:${hr};stroke:none"/></g></g></g>`;
+  // 몸통(.tor)은 걸음에 맞춰 어깨가 살짝 비틀리고, 머리(.hd)는 따로 돌아 공을 봄. 머리는 몸 중심보다 살짝 앞, 머리카락은 뒤로 몰아 얼굴(앞)이 보이게
+  // 그림자는 몸과 함께 돌지 않게 .fig 밖에(해는 늘 같은 쪽)
+  return `<ellipse cx=".7" cy=".85" rx="2.15" ry="1.95" class="fsh"/><g class="fig"><g transform="scale(1.3)"><g class="bob">${leg}${leg}`
+    + `<g class="tor">${arm}${arm}<ellipse rx="1" ry="1.62" class="fj ft"/><path d="M-.55 -1.25Q.45 -1.5 .8 -.6" class="flt"/></g>`
+    + `<g class="hd"><circle cx=".1" r=".68" style="fill:${sk};stroke:none"/><circle cx="-.2" r=".56" style="fill:${hr};stroke:none"/><path d="M.32 -.42A.6 .6 0 0 1 .32 .42" style="fill:none;stroke:${hr};stroke-width:.14;opacity:.55"/></g></g></g></g>`;
 }
 function pitchSvg(players, kit, us = null) {
   return `<svg class="pitch" viewBox="0 0 105 68" role="img" aria-label="경기장" style="--opp:${kit.fill};--opp2:${kit.stroke};--oppText:${kit.text};--oppGk:${kit.gk};--oppGkText:${kit.gkText}${us ? `;--us:${us.fill};--us2:${us.stroke};--usText:${us.text}; --usGk:${us.gk};--usGkText:${us.gkText}${us.me ? `;--me:${us.me}` : ""}` : ""}">
