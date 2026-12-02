@@ -16426,27 +16426,84 @@ const GX0 = 30, GX1 = 130, GTOP = 20, GLINE = 62;   // 골대 안쪽 왼쪽·오
 function keeperSVG() {
   const HL = [-2.7, -14], HR = [2.7, -14], KL = [-6.4, -8.4], KR = [6.4, -8.4], AL = [-6.8, -1.8], AR = [6.8, -1.8];
   const SL = [-4.6, -23.2], SR = [4.6, -23.2], EL = [-8.4, -18.6], ER = [8.4, -18.6], WL = [-8.2, -14.8], WR = [8.2, -14.8];
-  const arm = (S, E, W, side) => `<g class="gk-arm" data-side="${side}">
-      <path d="${limb(S, E, 3, 2.6, .5)}" fill="url(#gkKit)" stroke="#0E6F79" stroke-width=".3"/>
-      <path d="${limb(E, W, 2.6, 2.2, .3)}" fill="url(#gkKit)" stroke="#0E6F79" stroke-width=".3"/>
-      <g transform="translate(${W[0]},${W[1] + 0.6})"><rect x="-1.9" y="-.9" width="3.8" height="1.4" rx=".5" fill="#FF6B1A"/><path d="M-2.2 .4 Q-2.4 3.6 0 3.9 Q2.4 3.6 2.2 .4 Z" fill="#F7F8FB" stroke="#B9C0D0" stroke-width=".3"/>
-        <path d="M-1 1.2 V3.2 M0 1.1 V3.5 M1 1.2 V3.2" stroke="#C9CFDC" stroke-width=".25"/></g></g>`;
-  return `<ellipse cx="0" cy=".6" rx="11" ry="1.8" fill="${pal().shadow}"/>
-    <path d="${limb(HL, KL, 3.6, 3, .6)}" fill="#18213F"/><path d="${limb(HR, KR, 3.6, 3, .6)}" fill="#18213F"/>
-    <path d="${limb(KL, AL, 2.6, 2.1, .4)}" fill="#1BA6B5"/><path d="${limb(KR, AR, 2.6, 2.1, .4)}" fill="#1BA6B5"/>
-    <path d="M-8.9 -2.2 Q-9.2 .5 -6.6 .5 H-4.6 L-4.8 -2.2 Z" fill="#0D0F14"/><path d="M8.9 -2.2 Q9.2 .5 6.6 .5 H4.6 L4.8 -2.2 Z" fill="#0D0F14"/>
-    <path d="M-5 -15.6 H5 L5.6 -11.6 Q3 -10.6 0 -12.6 Q-3 -10.6 -5.6 -11.6 Z" fill="#141B36"/>
-    <path d="${limb([0, -24.6], [0, -14.4], 10, 8.6, .8)}" fill="url(#gkKit)" stroke="#0E6F79" stroke-width=".35"/>
-    <path d="M-4.6 -21.4 H4.6 M-4.4 -18.8 H4.4" stroke="rgba(0,60,70,.18)" stroke-width=".55"/>
-    <text y="-16" text-anchor="middle" font-size="5" font-weight="800" fill="#0B3F47" font-family="Barlow Condensed, sans-serif">1</text>
+  const at = (a, b, t) => [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t];
+  // 팔: 소매(어깨 쪽 진한 판) → 팔뚝 → 손목 밴드 → 큰 장갑(손가락 마디·엄지·주황 띠)
+  const arm = (S, E, W, side) => {
+    const s = side === "L" ? -1 : 1;
+    return `<g class="gk-arm" data-side="${side}">
+      <path d="${limb(S, E, 3.1, 2.6, .5)}" fill="url(#gkKit)" stroke="#0B5F68" stroke-width=".28"/>
+      <path d="${limb(S, at(S, E, .45), 3.2, 2.9, .2)}" fill="#0F7D89" opacity=".55"/>
+      <path d="${limb(E, W, 2.6, 2.2, .3)}" fill="url(#gkKit)" stroke="#0B5F68" stroke-width=".28"/>
+      <path d="${limb(at(E, W, .72), W, 2.5, 2.3, 0)}" fill="#0B4F57"/>
+      <g transform="translate(${W[0]},${W[1] + 0.5})">
+        <rect x="-2.1" y="-1" width="4.2" height="1.7" rx=".5" fill="#FF6B1A" stroke="#B9470B" stroke-width=".2"/>
+        <rect x="-2.1" y="-.3" width="4.2" height=".35" fill="#FFC93C"/>
+        <path d="M-2.5 .6 Q-2.8 2.7 -2 4.1 Q-1.5 4.9 -.9 4.4 Q-.5 5 0 4.5 Q.5 5 .9 4.4 Q1.5 4.9 2 4.1 Q2.8 2.7 2.5 .6 Z" fill="#F7F8FB" stroke="#AEB6C8" stroke-width=".25"/>
+        <path d="M${s * 2.4} 1 Q${s * 3.6} 1.6 ${s * 3.1} 3 Q${s * 2.6} 3.4 ${s * 2.2} 2.6" fill="#EEF1F8" stroke="#AEB6C8" stroke-width=".22"/>
+        <path d="M-1.2 2 V4 M0 1.9 V4.2 M1.2 2 V4" stroke="#C9CFDC" stroke-width=".22" stroke-linecap="round"/>
+        <rect x="-1.7" y="1" width="3.4" height=".55" rx=".25" fill="#FF6B1A" opacity=".85"/>
+      </g></g>`;
+  };
+  // 다리: 반바지 아래 남색 타이츠 → 무릎 → 청록 양말(흰 띠·테이프) → 징 박힌 검은 축구화(흰 줄)
+  const leg = (H, K, A, s) => `
+    <path d="${limb(H, K, 3.8, 3.1, .6)}" fill="#18213F"/>
+    <path d="M${(H[0] + s * 1.1).toFixed(2)} ${H[1] + 1} L${(K[0] + s * .6).toFixed(2)} ${K[1] - .6}" stroke="rgba(120,140,220,.28)" stroke-width=".45" stroke-linecap="round"/>
+    <ellipse cx="${K[0]}" cy="${K[1]}" rx="1.7" ry="1.35" fill="#0F1630"/>
+    <path d="${limb(K, A, 2.7, 2.1, .45)}" fill="#1BA6B5" stroke="#0E7F8A" stroke-width=".25"/>
+    <path d="${limb(at(K, A, .12), at(K, A, .3), 2.9, 2.7, 0)}" fill="#F4F6FB"/>
+    <path d="${limb(at(K, A, .58), at(K, A, .7), 2.5, 2.4, 0)}" fill="#E9EDF5" opacity=".9"/>
+    <path d="M${(A[0] - s * 2.1).toFixed(2)} -2.4 Q${(A[0] - s * 2.4).toFixed(2)} .4 ${(A[0] + s * .4).toFixed(2)} .5 H${(A[0] + s * 2.2).toFixed(2)} Q${(A[0] + s * 2.4).toFixed(2)} -1 ${(A[0] + s * 1.6).toFixed(2)} -2.4 Z" fill="#0D0F14"/>
+    <path d="M${(A[0] - s * 1.6).toFixed(2)} -1.2 L${(A[0] + s * 1.6).toFixed(2)} -.4" stroke="#F4F6FB" stroke-width=".38" stroke-linecap="round"/>
+    <path d="M${(A[0] - s * 1.9).toFixed(2)} .55 H${(A[0] + s * 2.1).toFixed(2)}" stroke="#3A4155" stroke-width=".3"/>
+    ${[-1.2, 0, 1.2].map(o => `<rect x="${(A[0] + s * o - .25).toFixed(2)}" y=".55" width=".5" height=".45" rx=".1" fill="#8E97AA"/>`).join("")}`;
+  return `<ellipse cx="0" cy=".7" rx="11.5" ry="1.9" fill="${pal().shadow}"/>
+    <ellipse cx="0" cy=".7" rx="6" ry="1.1" fill="${pal().shadow}"/>
+    ${leg(HL, KL, AL, -1)}${leg(HR, KR, AR, 1)}
+    <path d="M-5 -15.8 H5 L5.7 -11.5 Q3 -10.5 0 -12.5 Q-3 -10.5 -5.7 -11.5 Z" fill="#141B36"/>
+    <path d="M-5.2 -15.4 L-5.5 -11.9 M5.2 -15.4 L5.5 -11.9" stroke="#F4F6FB" stroke-width=".42"/>
+    <path d="M-.2 -15.6 L0 -12.6" stroke="rgba(0,0,0,.35)" stroke-width=".3"/>
+    <path d="${limb([0, -24.6], [0, -14.4], 10.2, 8.6, .8)}" fill="url(#gkKit)" stroke="#0B5F68" stroke-width=".35"/>
+    <path d="M-4.9 -23.4 Q-3.7 -19 -4.3 -14.8 M4.9 -23.4 Q3.7 -19 4.3 -14.8" fill="none" stroke="rgba(0,55,64,.32)" stroke-width=".7"/>
+    <path d="M-3.6 -22.4 L3.6 -18.4 M-3.8 -19.6 L1.4 -16.8" stroke="rgba(255,255,255,.1)" stroke-width="1.1"/>
+    <path d="M-2.3 -24.8 L0 -22.3 L2.3 -24.8" fill="none" stroke="#0B4F57" stroke-width=".8" stroke-linejoin="round"/>
+    <path d="M-2.3 -24.8 L0 -22.3 L2.3 -24.8" fill="none" stroke="#FF6B1A" stroke-width=".25" stroke-linejoin="round"/>
+    <circle cx="-2.5" cy="-20.9" r=".95" fill="#FF6B1A" stroke="#F4F6FB" stroke-width=".22"/>
+    <text x="1.2" y="-15.9" text-anchor="middle" font-size="5.4" font-weight="800" fill="#0B3F47" font-family="Barlow Condensed, sans-serif">1</text>
+    <path d="M-4.4 -15.2 H4.4" stroke="#0B4F57" stroke-width=".7"/>
     ${arm(SL, EL, WL, "L")}${arm(SR, ER, WR, "R")}
-    <rect x="-1.4" y="-26.6" width="2.8" height="2.4" fill="#D9A47E"/>
-    <circle cy="-29.4" r="3.7" fill="url(#mgSkin)"/>
-    <path d="M-3.8 -30 Q-3.6 -34.2 0 -33.8 Q3.8 -34.2 3.8 -30 Q2.2 -31.8 0 -31.6 Q-2.2 -31.8 -3.8 -30 Z" fill="#17171C"/>
-    <path d="M-2.1 -30.4 h1.3 M.8 -30.4 h1.3" stroke="#2A1E18" stroke-width=".5" stroke-linecap="round"/>
-    <circle cx="-1.3" cy="-29" r=".45" fill="#17171C"/><circle cx="1.3" cy="-29" r=".45" fill="#17171C"/>
-    <path d="M-.9 -27.3 H.9" stroke="#8A4A38" stroke-width=".4" stroke-linecap="round"/>
-    <ellipse cx="-3.7" cy="-29.2" rx=".5" ry=".8" fill="#D99E76"/><ellipse cx="3.7" cy="-29.2" rx=".5" ry=".8" fill="#D99E76"/>`;
+    <path d="M-1.4 -26.8 H1.4 V-24.4 Q0 -23.6 -1.4 -24.4 Z" fill="#C98C66"/>
+    <path d="M-1.4 -25.2 Q0 -24.4 1.4 -25.2" stroke="rgba(90,40,20,.3)" stroke-width=".4" fill="none"/>
+    <ellipse cx="-3.6" cy="-29.1" rx=".6" ry=".9" fill="#D99E76"/><ellipse cx="3.6" cy="-29.1" rx=".6" ry=".9" fill="#D99E76"/>
+    <path d="M-3.5 -30.4 Q-3.7 -27.1 -1.7 -25.9 Q0 -25.2 1.7 -25.9 Q3.7 -27.1 3.5 -30.4 Q3.4 -33.5 0 -33.6 Q-3.4 -33.5 -3.5 -30.4 Z" fill="url(#mgSkin)"/>
+    <path d="M2.2 -26.4 Q3.4 -27.4 3.4 -29.6" stroke="rgba(150,80,50,.25)" stroke-width=".6" fill="none"/>
+    <path d="M-3.8 -29.5 Q-4.3 -33.6 -1.3 -34.5 Q1.9 -35.2 3.7 -33.3 Q4.5 -31.6 3.8 -29.5 L3.3 -30.7 Q3 -32.1 1.6 -32.3 L.5 -31.6 L-.5 -32.3 Q-2.6 -32.4 -3.2 -30.7 Z" fill="#17171C"/>
+    <path d="M-2.6 -34 L-2.1 -35.2 L-1.3 -34.4 L-.6 -35.5 L.2 -34.6 L1.1 -35.5 L1.6 -34.5 L2.6 -35 L2.6 -34" fill="#17171C"/>
+    <path d="M-2.4 -33.6 Q0 -34.6 2.3 -33.5" stroke="rgba(255,255,255,.16)" stroke-width=".35" fill="none"/>
+    <path d="M-2.5 -30.7 L-.8 -30.4 M.8 -30.4 L2.5 -30.7" stroke="#22160F" stroke-width=".5" stroke-linecap="round"/>
+    <ellipse cx="-1.5" cy="-29.3" rx=".62" ry=".44" fill="#FBFBF7"/><ellipse cx="1.5" cy="-29.3" rx=".62" ry=".44" fill="#FBFBF7"/>
+    <circle cx="-1.4" cy="-29.25" r=".32" fill="#1D1712"/><circle cx="1.4" cy="-29.25" r=".32" fill="#1D1712"/>
+    <path d="M0 -29 Q.5 -27.9 -.15 -27.7" stroke="rgba(150,80,50,.6)" stroke-width=".3" fill="none" stroke-linecap="round"/>
+    <path d="M-.85 -26.75 Q0 -26.35 .85 -26.75" stroke="#8A4A38" stroke-width=".38" fill="none" stroke-linecap="round"/>`;
+}
+// 내 다리(뒤에서 본 모습): 주황 양말·흰 띠, 뒤꿈치 보이는 검은 축구화. (ax, ay) 발목 아래 바닥, (bx, by) 화면 밖 무릎 쪽
+function shooterLeg(ax, ay, bx, by, wb, bs = 1, id = "") {
+  const A = [ax, ay - 2 * bs], B = [bx, by], at = t => [A[0] + (B[0] - A[0]) * t, A[1] + (B[1] - A[1]) * t];
+  const wa = 2.3 * bs, w = t => wa + (wb - wa) * Math.pow(t, .8);
+  const band = (t0, t1, f) => `<path d="${limb(at(t0), at(t1), w(t0) + .15, w(t1) + .15, 0)}" fill="${f}"/>`;
+  return `<g${id ? ` id="${id}"` : ""}>
+    <ellipse cx="${ax}" cy="${ay + .25 * bs}" rx="${(2.8 * bs).toFixed(2)}" ry="${(.75 * bs).toFixed(2)}" fill="rgba(0,0,0,.3)"/>
+    <path d="${limb(A, B, wa, wb, wb * .28)}" fill="url(#shSock)"/>
+    ${band(.07, .12, "#F4F6FB")}
+    <path d="M${(at(.15)[0] - w(.15) * .18).toFixed(2)} ${at(.15)[1].toFixed(2)} Q${(at(.5)[0] - w(.5) * .42).toFixed(2)} ${at(.5)[1].toFixed(2)} ${(at(.95)[0] - w(.95) * .2).toFixed(2)} ${at(.95)[1].toFixed(2)}" fill="none" stroke="rgba(255,226,200,.28)" stroke-width="${(w(.5) * .12).toFixed(2)}" stroke-linecap="round"/>
+    <path d="M${(at(.2)[0] + w(.2) * .42).toFixed(2)} ${at(.2)[1].toFixed(2)} Q${(at(.55)[0] + w(.55) * .62).toFixed(2)} ${at(.55)[1].toFixed(2)} ${(at(1)[0] + w(1) * .4).toFixed(2)} ${at(1)[1].toFixed(2)}" fill="none" stroke="rgba(90,25,0,.25)" stroke-width="${(w(.5) * .14).toFixed(2)}"/>
+    <g transform="translate(${ax},${ay}) scale(${bs})">
+      <path d="M-1.9 -2.6 Q-2.3 -.6 -1.6 .1 H1.6 Q2.3 -.6 1.9 -2.6 Q0 -2.1 -1.9 -2.6 Z" fill="#14161D"/>
+      <path d="M-1.6 -2.3 Q-1.9 -.9 -1.3 -.4" stroke="rgba(255,255,255,.22)" stroke-width=".3" fill="none" stroke-linecap="round"/>
+      <path d="M.6 -2.2 L1.7 -.6" stroke="#F4F6FB" stroke-width=".42" stroke-linecap="round"/>
+      <rect x="-.35" y="-2.9" width=".7" height=".9" rx=".15" fill="#FF6B1A"/>
+      <path d="M-1.75 -.15 Q0 .5 1.75 -.15 L1.6 .5 Q0 .95 -1.6 .5 Z" fill="#C9CFDB"/>
+      <rect x="-1.1" y=".7" width=".55" height=".42" rx=".1" fill="#7E879A"/><rect x=".55" y=".7" width=".55" height=".42" rx=".1" fill="#7E879A"/>
+    </g></g>`;
 }
 // tall: 세로 휴대폰에서는 좌우를 조금 잘라 내고 위(하늘·학교)와 아래(잔디·내 다리)를 늘려 크게 보여 줌
 function shootScene(tall = false) {
@@ -16470,8 +16527,9 @@ function shootScene(tall = false) {
       <linearGradient id="shNetDepth" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="${depth}"/><stop offset="1" stop-color="rgba(0,0,0,.08)"/></linearGradient>
       <radialGradient id="shVig" cx=".5" cy=".5" r=".72"><stop offset=".55" stop-color="rgba(0,0,0,0)"/><stop offset="1" stop-color="rgba(0,0,0,${P.vig + .1})"/></radialGradient>
       <linearGradient id="gkKit" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#138C99"/><stop offset=".4" stop-color="#2CD3E3"/><stop offset=".7" stop-color="#1FC0D0"/><stop offset="1" stop-color="#0F7D89"/></linearGradient>
-      <filter id="shGlow"><feGaussianBlur stdDeviation="1.1" result="b"/><feMerge><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge></filter>
-      <filter id="shSoft"><feGaussianBlur stdDeviation=".6"/></filter>
+      <pattern id="shBlade" width="3.2" height="2.2" patternUnits="userSpaceOnUse"><path d="M.5 2 L.7 1.1 M1.9 2.1 L2.2 1.3 M2.8 1.2 L3 .4 M1.2 1 L1.3 .3" stroke="rgba(255,255,255,.07)" stroke-width=".18" stroke-linecap="round"/><path d="M.2 1 L.35 .3 M2.4 2.1 L2.5 1.5" stroke="rgba(0,30,0,.1)" stroke-width=".18" stroke-linecap="round"/></pattern>
+      <linearGradient id="shSock" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#C94A0C"/><stop offset=".35" stop-color="#FF7A2A"/><stop offset=".7" stop-color="#FF6B1A"/><stop offset="1" stop-color="#B9430A"/></linearGradient>
+      <linearGradient id="shNear" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="rgba(0,0,0,0)"/><stop offset="1" stop-color="rgba(0,10,0,.28)"/></linearGradient>
     </defs>
     ${schoolBackdrop(0, 160, Y0, 40)}
     <!-- 잔디 -->
@@ -16484,7 +16542,10 @@ function shootScene(tall = false) {
       <path d="M2 ${GLINE} L-14 92"/><path d="M158 ${GLINE} L174 92"/>
       <path d="M58 72 Q80 78 102 72" opacity=".7"/>
     </g>
-    <ellipse cx="80" cy="84" rx="1.6" ry=".6" fill="#fff" opacity=".85"/>
+    <rect x="0" y="40" width="160" height="${YB - 40}" fill="url(#shBlade)"/>
+    <g fill="none" stroke="${P.line}" stroke-width=".8" opacity=".9"><path d="M-20 97 H180"/><path d="M63 97 Q80 104.5 97 97"/></g>
+    <rect x="0" y="92" width="160" height="${YB - 92}" fill="url(#shNear)"/>
+    <ellipse cx="80" cy="88.3" rx="2.2" ry=".75" fill="#fff" opacity=".8"/>
     <!-- 골대 그림자 -->
     <path d="M${GX0 + 1.2} ${GLINE} L${GX0 + 9} ${GLINE + 6} L${GX0 + 10.6} ${GLINE + 6} L${GX0 + 2.6} ${GLINE} Z M${GX1 - 1} ${GLINE} L${GX1 + 7} ${GLINE + 6} L${GX1 + 8.6} ${GLINE + 6} L${GX1 + 0.4} ${GLINE} Z" fill="${P.shadow}"/>
     <!-- 골문: 뒷그물, 옆그물, 지붕 그물, 뒤 기둥(받침대) -->
@@ -16500,6 +16561,12 @@ function shootScene(tall = false) {
         <path d="M${BX0} ${BY} L${GX0} ${GLINE} M${BX1} ${BY} L${GX1} ${GLINE}" opacity=".7"/>
       </g>
       <path d="M${BX0} ${BT} H${BX1}" stroke="rgba(235,240,248,.5)" stroke-width=".35"/>
+      <path d="M${BX0} ${BY - 1.2} Q80 ${BY + 1.4} ${BX1} ${BY - 1.2}" fill="none" stroke="rgba(235,240,248,.35)" stroke-width=".3"/>
+      <path d="M${BX0} ${BT + 6} Q80 ${BT + 8.4} ${BX1} ${BT + 6}" fill="none" stroke="rgba(235,240,248,.18)" stroke-width=".3"/>
+      <g fill="none" stroke="#7E889C" stroke-width=".7" stroke-linecap="round">
+        <path d="M${GX0 + 1} ${GTOP + 1} L${BX0} ${BT} V${BY}"/><path d="M${GX1 - 1} ${GTOP + 1} L${BX1} ${BT} V${BY}"/>
+      </g>
+      <g fill="#E8ECF4">${Array.from({ length: 25 }, (_, i) => `<circle cx="${(GX0 + 2 + i * (GX1 - GX0 - 4) / 24).toFixed(1)}" cy="${GTOP + 1.7}" r=".28"/>`).join("")}</g>
     </g>
     <!-- 골대 (둥근 기둥 음영) -->
     <path d="M${GX0} ${GLINE + .6} V${GTOP} H${GX1} V${GLINE + .6}" fill="none" stroke="rgba(0,0,0,.3)" stroke-width="3.2" transform="translate(.8,.8)"/>
@@ -16512,15 +16579,22 @@ function shootScene(tall = false) {
     <g id="balls"></g>
     <g id="shTrailG"></g>
     <!-- 조준점 -->
-    <g id="aim" transform="translate(80,40)" filter="url(#shGlow)">
-      <circle r="4.6" fill="rgba(255,201,60,.14)" stroke="#FFC93C" stroke-width=".7"/>
-      <circle r="1" fill="#FFC93C"/>
-      <path d="M-7.4 0 H-5.4 M5.4 0 H7.4 M0 -7.4 V-5.4 M0 5.4 V7.4" stroke="#FFC93C" stroke-width=".8" stroke-linecap="round"/>
-      <circle r="6.4" fill="none" stroke="rgba(255,201,60,.5)" stroke-width=".35" stroke-dasharray="2 2.2" class="mg-aimspin"/>
+    <g id="aim" transform="translate(80,40)">
+      <circle r="7.4" fill="rgba(255,201,60,.1)"/>
+      <circle r="4.8" fill="none" stroke="rgba(30,18,0,.45)" stroke-width="1.5"/>
+      <circle r="4.8" fill="none" stroke="#FFD25A" stroke-width=".65"/>
+      <g fill="none" stroke-linecap="round">
+        <path d="M-7.6 0 H-5.6 M5.6 0 H7.6 M0 -7.6 V-5.6 M0 5.6 V7.6" stroke="rgba(30,18,0,.45)" stroke-width="1.5"/>
+        <path d="M-7.6 0 H-5.6 M5.6 0 H7.6 M0 -7.6 V-5.6 M0 5.6 V7.6" stroke="#FFF1C2" stroke-width=".7"/>
+      </g>
+      <circle r="1.25" fill="rgba(30,18,0,.5)"/><circle r=".8" fill="#FFF6D8"/>
+      <circle r="6.5" fill="none" stroke="rgba(255,210,90,.7)" stroke-width=".35" stroke-dasharray="1.6 1.8" class="mg-aimspin"/>
     </g>
     <!-- 공 -->
     <ellipse id="sshadow" cx="80" cy="88.2" rx="3.4" ry="1" fill="${P.shadow}"/>
+    ${shooterLeg(72, 88.6, 60, 128, 12, 1.45, "shPlant")}
     <g transform="translate(80,85.6)"><g id="sball">${BALL(2.9)}</g></g>
+    <g id="shKick" class="mg-kick">${shooterLeg(88, 103, 101, 134, 15, 1.85)}</g>
     <g id="shFx"></g>
     <text id="shMsg" x="80" y="52" text-anchor="middle" class="mg-shmsg"></text>
     <rect y="${Y0}" width="160" height="${H}" fill="url(#shVig)" pointer-events="none"/>
@@ -16575,6 +16649,7 @@ function shooting(area, status, ctl, e, done, lv = 1, tall = false) {
       anim = requestAnimationFrame(step);
     };
     const sideOut = x < gkC ? -1 : 1;
+    const kick = area.querySelector("#shKick"); kick.classList.add("go"); setTimeout(() => kick.classList.remove("go"), 380);
     tween(330, u => {
       const k = 1 - (1 - u) * (1 - u), a = 1 - k;
       const bx = a * a * 80 + 2 * a * k * cx0 + k * k * x, by = a * a * 85.6 + 2 * a * k * cy0 + k * k * y;
