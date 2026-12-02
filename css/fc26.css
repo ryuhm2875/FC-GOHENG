@@ -342,3 +342,17 @@ td.tn { white-space: nowrap; }
 .kick-badge b { font-family: var(--fc); font-style: italic; font-weight: 800; font-size: 19px; letter-spacing: .02em; color: var(--kit-2, #FF9A5C); }
 .kick-badge small { font-size: 11px; color: var(--mute); }
 .kick-chip { display: inline-block; margin-left: 5px; padding: 1px 6px; border-radius: 6px; font-size: 11px; font-weight: 700; background: rgba(255, 107, 26, .18); color: var(--kit-2, #FF9A5C); white-space: nowrap; }
+
+/* 위에서 본 선수 (§111): 바둑알(.body·.hl·.no·.sh)은 숨기고 .fig를 보임. 색은 유니폼 변수 그대로 */
+.pitch .dot .body, .pitch .dot .hl, .pitch .dot .no, .pitch .dot .sh { display: none; }
+.pitch .dot .fsh { fill: rgba(4, 16, 8, .33); }
+.pitch .dot .flt { fill: none; stroke: rgba(255, 255, 255, .45); stroke-width: .16; stroke-linecap: round; }
+.pitch .dot .fb { fill: #141414; }
+.pitch .dot .fj, .pitch .dot .fs { stroke-width: .12; }
+.pitch .dot .ft { stroke-width: .17; }
+.pitch .us .fj, .pitch .us .fs { fill: var(--us, var(--kit, #FF6B1A)); stroke: var(--us2, #B4430B); }
+.pitch .us.gk .fj, .pitch .us.gk .fs { fill: var(--usGk, #F5C04A); stroke: rgba(0, 0, 0, .35); }
+.pitch .them:not(.gk) .fj, .pitch .them:not(.gk) .fs { fill: var(--opp, #F3F5FB); stroke: var(--opp2, var(--away, #2B3A67)); }
+.pitch .them.gk .fj, .pitch .them.gk .fs { fill: var(--oppGk, #5B6BB5); stroke: rgba(0, 0, 0, .35); }
+.pitch .dot.me .ft { stroke: #FFC93C; stroke-width: .34; }
+.pitch .dot.me .ring { stroke-width: .5; }
