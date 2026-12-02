@@ -347,7 +347,6 @@ td.tn { white-space: nowrap; }
 .pitch .dot .body, .pitch .dot .hl, .pitch .dot .no, .pitch .dot .sh { display: none; }
 .pitch .dot .fsh { fill: rgba(4, 16, 8, .33); }
 .pitch .dot .flt { fill: none; stroke: rgba(255, 255, 255, .45); stroke-width: .16; stroke-linecap: round; }
-.pitch .dot .fb { fill: #141414; }
 .pitch .dot .fj, .pitch .dot .fs { stroke-width: .12; }
 .pitch .dot .ft { stroke-width: .17; }
 .pitch .us .fj, .pitch .us .fs { fill: var(--us, var(--kit, #FF6B1A)); stroke: var(--us2, #B4430B); }
