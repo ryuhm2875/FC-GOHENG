@@ -1747,7 +1747,7 @@ function sprint(area, status, ctl, e, done, lv = 1, tall = false) {
 // ── 스프린트 3D ─────────────────────
 // 등 뒤에서 따라가는 카메라. 기록·힘 게이지·부정 출발·다리 풀림 규칙은 2D(sprint)와 같음.
 // 트랙(출발선·거리 선·도착선·옆 콘·코치)은 바닥 위 한 덩어리(d3world)라서 transform 하나로 같이 다가옴
-const SP3 = { M: 64, ME: 230 };                                   // 1m = 64px(바닥 위), 내 자리
+const SP3 = { M: 96, ME: 430, H: 118 };                           // 1m = 96px(바닥 위), 내 자리(멀리 둬서 작게), 선수 키
 function sp3World() {
   const at = m => D3.LEN - (SP3.ME + m * SP3.M);                   // 그 거리(m)의 바닥 위 세로 위치 (출발 때 기준)
   let w = "";
@@ -1766,7 +1766,7 @@ function sprint3dPreview(area, tall) {
   d3Watch(st);
   requestAnimationFrame(() => { [["", 0], ["bib", -1], ["bib2", 1]].forEach(([k, l]) => { const e = d3Make(box, "me", l * D3.LANE, SP3.ME); e.innerHTML = sp3Runner(k); e._w = 0; d3Place(e, l * D3.LANE, SP3.ME); e.classList.add("d3still"); }); });
 }
-const sp3Runner = kit => `<svg viewBox="-8 -30 16 31" height="185"><g class="d3bob">${drRunner(false, "", kit)}</g></svg>`;
+const sp3Runner = kit => `<svg viewBox="-8 -30 16 31" height="${SP3.H}"><g class="d3bob">${drRunner(false, "", kit)}</g></svg>`;
 function sprint3d(area, status, ctl, e, done, lv = 1, tall = false) {
   const P = spParams(e, lv), T0 = spIdeal(P);
   const CUT = { S: [0, 1.035, 1.035, 1.03, 1.025][lv], A: 1.1, B: 1.26 };
@@ -1786,7 +1786,7 @@ function sprint3d(area, status, ctl, e, done, lv = 1, tall = false) {
   const rivals = [{ el: mk("bib", -1), l: -1, tf: T0 * 1.05 }, { el: mk("bib2", 1), l: 1, tf: T0 * 1.15 }].map(r => ({ ...r, v: vFor(r.tf), lt: 0 }));
   const rPos = (r, t) => Math.min(SP_M + 6, r.v * (t - TAU * (1 - Math.exp(-t / TAU))));
   [meEl, ...rivals.map(r => r.el)].forEach(el => el.classList.add("d3still"));
-  const legT = (el, sp) => { const v = Math.max(.16, .42 - sp * .26).toFixed(2); if (el._lt !== v) { el._lt = v; el.style.setProperty("--lt", v + "s"); } };
+  const legT = (el, sp) => { const v = Math.max(.12, .4 - sp * .28).toFixed(2); if (el._lt !== v) { el._lt = v; el.style.setProperty("--lt", v + "s"); } };
   const t0 = performance.now(), goAt = 1.3 + Math.random() * 0.9;
   let goT = 0, started = false, falseStart = 0, holding = false, g = 0, pos = 0, v = 0, cramp = 0, raf, last = t0, finishT = null, ended = false, ph = Math.random() * 6, cz = 0;
   const say = html => { status.innerHTML = html; };
@@ -1863,7 +1863,7 @@ function sprint3d(area, status, ctl, e, done, lv = 1, tall = false) {
       legT(r.el, Math.min(1, rv / P.vmax));
     });
     // 카메라: 빨라질수록 뒤로 빠지고, 다리가 풀리면 휘청
-    cz += ((-sp * 140) - cz) * Math.min(1, dt * 3);
+    cz += ((-sp * 90) - cz) * Math.min(1, dt * 3);
     const wob2 = cramp > 0 ? Math.sin(now / 45) * 2.2 : 0;
     cam.style.transform = `translateZ(${cz.toFixed(1)}px) rotateZ(${wob2.toFixed(2)}deg)`;
     spd.style.opacity = (sp * sp).toFixed(2);

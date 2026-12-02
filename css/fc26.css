@@ -423,7 +423,7 @@ body:has(.backdrop.mg-tall) #app { visibility: hidden; }
 .mg .mg-dir { background: linear-gradient(180deg, #1b2240, #121831) !important; border: 1px solid rgba(201,169,106,.35) !important; box-shadow: inset 0 1px 0 rgba(255,255,255,.08) !important; color: #E8CF98 !important; border-radius: 16px; }
 .mg .ctl-row .btn-ghost { border: 1px solid rgba(244,241,234,.2); background: transparent; box-shadow: none; color: rgba(244,241,234,.75); }
 /* §124 드리블 3D: 눕힌 잔디(rotateX) 위에 세운 물체. 바닥 무늬·물체는 transform 하나로만 움직임 */
-.d3st { position: relative; width: 100%; aspect-ratio: var(--ar); overflow: hidden; touch-action: none; user-select: none; -webkit-user-select: none; background: #2c6b34; }
+.d3st { isolation: isolate; z-index: 0; position: relative; width: 100%; aspect-ratio: var(--ar); overflow: hidden; touch-action: none; user-select: none; -webkit-user-select: none; background: #2c6b34; }
 .d3shk { position: absolute; inset: 0; }
 .d3shk.hit { animation: d3shk .34s cubic-bezier(.36,.07,.19,.97); }
 @keyframes d3shk { 20% { transform: translate(-5px,2px) rotate(-.6deg); } 40% { transform: translate(5px,-2px) rotate(.5deg); } 60% { transform: translate(-3px,1px); } 80% { transform: translate(2px,0); } }
@@ -480,3 +480,4 @@ body:has(.backdrop.mg-tall) #app { visibility: hidden; }
 .sp3count.go { color: #FFC93C; }
 .d3still .mgd-legL, .d3still .mgd-legR, .d3still .mgd-armL, .d3still .mgd-armR, .d3still .d3bob { animation-play-state: paused; }
 .d3st .d3spd { transition: opacity .3s; }
+.mg-area:has(.d3st) .mg-result { z-index: 10; }
