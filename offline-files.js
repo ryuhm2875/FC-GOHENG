@@ -67,7 +67,7 @@ self.OFFLINE_FILES = [
   ["data/match.js","e8e80b9cb0"],
   ["data/messages.js","478c45896b"],
   ["data/player.js","62cd7de355"],
-  ["data/roster.js","0961fbb223"],
+  ["data/roster.js","1d1e97be65"],
   ["data/scenes.js","98ed0a9498"],
   ["data/story.js","514bd7b52f"],
   ["data/world.js","70f2d8cb58"],
