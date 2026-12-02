@@ -194,7 +194,7 @@ function keeperSVG() {
       <path d="${limb(E, W, 2.6, 2.2, .3)}" fill="url(#gkKit)" stroke="#0E6F79" stroke-width=".3"/>
       <g transform="translate(${W[0]},${W[1] + 0.6})"><rect x="-1.9" y="-.9" width="3.8" height="1.4" rx=".5" fill="#FF6B1A"/><path d="M-2.2 .4 Q-2.4 3.6 0 3.9 Q2.4 3.6 2.2 .4 Z" fill="#F7F8FB" stroke="#B9C0D0" stroke-width=".3"/>
         <path d="M-1 1.2 V3.2 M0 1.1 V3.5 M1 1.2 V3.2" stroke="#C9CFDC" stroke-width=".25"/></g></g>`;
-  return `<ellipse cx="0" cy=".6" rx="11" ry="1.8" fill="${pal().shadow}" filter="url(#shSoft)"/>
+  return `<ellipse cx="0" cy=".6" rx="11" ry="1.8" fill="${pal().shadow}"/>
     <path d="${limb(HL, KL, 3.6, 3, .6)}" fill="#18213F"/><path d="${limb(HR, KR, 3.6, 3, .6)}" fill="#18213F"/>
     <path d="${limb(KL, AL, 2.6, 2.1, .4)}" fill="#1BA6B5"/><path d="${limb(KR, AR, 2.6, 2.1, .4)}" fill="#1BA6B5"/>
     <path d="M-8.9 -2.2 Q-9.2 .5 -6.6 .5 H-4.6 L-4.8 -2.2 Z" fill="#0D0F14"/><path d="M8.9 -2.2 Q9.2 .5 6.6 .5 H4.6 L4.8 -2.2 Z" fill="#0D0F14"/>
@@ -282,7 +282,7 @@ function shootScene(tall = false) {
       <circle r="6.4" fill="none" stroke="rgba(255,201,60,.5)" stroke-width=".35" stroke-dasharray="2 2.2" class="mg-aimspin"/>
     </g>
     <!-- 공 -->
-    <ellipse id="sshadow" cx="80" cy="88.2" rx="3.4" ry="1" fill="${P.shadow}" filter="url(#shSoft)"/>
+    <ellipse id="sshadow" cx="80" cy="88.2" rx="3.4" ry="1" fill="${P.shadow}"/>
     <g transform="translate(80,85.6)"><g id="sball">${BALL(2.9)}</g></g>
     <g id="shFx"></g>
     <text id="shMsg" x="80" y="52" text-anchor="middle" class="mg-shmsg"></text>
@@ -441,8 +441,8 @@ function passPitch() {
 // 위에서 살짝 비스듬히 본 선수 (네 조명탑이 만드는 겹그림자, 음영 있는 유니폼, 머리 하이라이트)
 function passPlayer(us, num) {
   const fill = us ? "url(#mgShirtO)" : "url(#mgShirtW)", edge = us ? "#FFD7B8" : "#2D3FD1", txt = us ? "#fff" : "#1F2C8F", shorts = us ? "url(#mgNavy)" : "url(#mgBlue)";
-  return `<ellipse cx="2.2" cy="9.2" rx="5.4" ry="1.5" fill="rgba(0,0,0,.22)" filter="url(#psSoft)" transform="rotate(14 2.2 9.2)"/>
-    <ellipse cx="-1.6" cy="9.6" rx="5.4" ry="1.5" fill="rgba(0,0,0,.22)" filter="url(#psSoft)" transform="rotate(-14 -1.6 9.6)"/>
+  return `<ellipse cx="2.2" cy="9.2" rx="5.4" ry="1.5" fill="rgba(0,0,0,.22)" transform="rotate(14 2.2 9.2)"/>
+    <ellipse cx="-1.6" cy="9.6" rx="5.4" ry="1.5" fill="rgba(0,0,0,.22)" transform="rotate(-14 -1.6 9.6)"/>
     <ellipse cx=".3" cy="9.7" rx="4.2" ry="1.3" fill="rgba(0,0,0,.35)"/>
     <g class="mgp-body">
       <rect x="-3" y="7.6" width="2.2" height="2" rx=".6" fill="#111"/><rect x=".8" y="7.6" width="2.2" height="2" rx=".6" fill="#111"/>
@@ -464,7 +464,7 @@ function passScene(spots, nMates, tall = false) {
       ? `<g class="mgp-mate" data-n="${i + 1}" transform="translate(${s.x.toFixed(1)},${s.y.toFixed(1)})"><circle r="11" fill="transparent"/>${up}${passPlayer(true, i + 1)}
           <g class="mgp-check" transform="translate(0,-15)"><circle r="2.6" fill="#18C964"/><path d="M-1.2 0 L-.3 .9 L1.3 -.9" stroke="#fff" stroke-width=".7" fill="none"/></g></g></g>`
       : `<g class="mgp-foe" data-foe data-i="${i}" transform="translate(${s.x.toFixed(1)},${s.y.toFixed(1)})"><circle r="10" fill="transparent"/>${up}${passPlayer(false, null)}</g></g>`).join("")}
-    <g id="pshadow" transform="translate(80,49.4)"><ellipse rx="2" ry=".8" fill="rgba(0,0,0,.45)" filter="url(#psSoft)"/></g>
+    <g id="pshadow" transform="translate(80,49.4)"><ellipse rx="2" ry=".8" fill="rgba(0,0,0,.45)"/></g>
     <g id="pball" transform="translate(80,48)"><g id="pspin">${BALL(1.8)}</g></g></g>
     <rect width="${tall ? 96 : 160}" height="${tall ? 160 : 96}" fill="url(#psVig)" pointer-events="none"/>
   </svg>`;
@@ -529,7 +529,7 @@ function passing(area, status, ctl, e, done, lv = 1, tall = false) {
     moveBall(now);
     if (ended) { timer = requestAnimationFrame(tick); return; }
     const left = limit - (now - start) / 1000;
-    tbar.style.width = `${Math.max(0, left / limit) * 100}%`;
+    tbar.style.transform = `scaleX(${Math.max(0, left / limit).toFixed(4)})`;   // 폭 대신 늘이기(매 프레임 배치 계산 안 함)
     tbar.className = left < limit * 0.3 ? "low" : "";
     status.textContent = mistakes ? `실수 ${mistakes}` : "";
     if (left <= 0) return finish();
@@ -918,7 +918,7 @@ function dribble(area, status, ctl, e, done, lv = 1, tall = false) {
     ballB.setAttribute("transform", `rotate(${(run * 60 % 360).toFixed(0)})`);
     ballSh.setAttribute("cy", (1.4 + touch * 2.2).toFixed(2));
     const left = (DURATION - (now - start)) / 1000;
-    tbar.style.width = `${Math.max(0, left / 12) * 100}%`;
+    tbar.style.transform = `scaleX(${Math.max(0, left / 12).toFixed(4)})`;
     if (left <= 0) return done(hits === 0 ? "S" : hits === 1 ? "A" : hits <= 3 ? "B" : "C");
     raf = requestAnimationFrame(loop);
   };
@@ -1009,7 +1009,7 @@ function weightScene(tall = false) {
     <g fill="url(#wtSteel)"><rect x="54" y="26" width="2.6" height="52" rx=".6"/><rect x="86" y="26" width="2.6" height="52" rx=".6"/></g>
     <rect x="54" y="26" width="34.6" height="2" rx=".6" fill="#5C6680"/>
     <rect x="52" y="58" width="39" height="1.6" rx=".6" fill="#8A93AA" opacity=".8"/>
-    <ellipse cx="72" cy="78.4" rx="13" ry="1.6" fill="rgba(0,0,0,.5)" filter="url(#wtSoft)"/>
+    <ellipse cx="72" cy="78.4" rx="13" ry="1.6" fill="rgba(0,0,0,.5)"/>
     <!-- 선수 -->
     <g id="wtBody" stroke-linejoin="round">
       <path id="wtShin" fill="url(#mgSkin)" stroke="#B9805C" stroke-width=".25"/>
@@ -1432,6 +1432,7 @@ function sprint(area, status, ctl, e, done, lv = 1, tall = false) {
     <button class="btn btn-kit btn-wide mg-act sp-hold" data-run>출발 준비…</button></div>`;
   const hud = ctl.querySelector(".sp-gauge");
   const btn = ctl.querySelector("[data-run]"), needle = ctl.querySelector("#spNeedle");
+  let needleW = 0; const reW = () => { needleW = 0; }; addEventListener("resize", reW);
   const world = area.querySelector("#spWorld"), tape = area.querySelector("#spTape"), fxG = area.querySelector("#spFx"), speedG = area.querySelector("#spSpeed");
   const me = area.querySelector("#spMe"), meB = area.querySelector("#spMeb"), r1 = area.querySelector("#spR1"), r1B = area.querySelector("#spR1b"), r2 = area.querySelector("#spR2"), r2B = area.querySelector("#spR2b");
   const count = area.querySelector("#spCount"), timeEl = area.querySelector("#spTime");
@@ -1500,7 +1501,7 @@ function sprint(area, status, ctl, e, done, lv = 1, tall = false) {
     if (goT && finishT == null) timeEl.textContent = `${t.toFixed(2)}초`;
     else if (finishT != null) timeEl.textContent = `${finishT.toFixed(2)}초`;
     // 게이지 표시
-    needle.style.left = `${(g * 100).toFixed(1)}%`;
+    needle.style.transform = `translateX(${(g * (needleW ||= needle.parentElement.clientWidth)).toFixed(1)}px)`;   // left 대신 옮기기(폭은 한 번만 잼)
     hud.classList.toggle("hot", g >= P.lo && g <= P.hi);
     hud.classList.toggle("over", g > P.hi || cramp > 0);
     const cam = Math.max(0, pos * SP_PX - (tall ? 56 : 52)) - (tall ? 22 : 8);
@@ -1521,7 +1522,7 @@ function sprint(area, status, ctl, e, done, lv = 1, tall = false) {
     if (!ended || finishT != null) raf = requestAnimationFrame(loop);
   };
   raf = requestAnimationFrame(loop);
-  return () => { ended = true; cancelAnimationFrame(raf); cleanup(); };
+  return () => { ended = true; cancelAnimationFrame(raf); cleanup(); removeEventListener("resize", reW); };
 }
 
 const GAMES = { shooting, passing, dribble, weight, defend, sprint };

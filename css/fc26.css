@@ -355,3 +355,15 @@ td.tn { white-space: nowrap; }
 .pitch .them.gk .fj, .pitch .them.gk .fs { fill: var(--oppGk, #5B6BB5); stroke: rgba(0, 0, 0, .35); }
 .pitch .dot.me .ft { stroke: #FFC93C; stroke-width: .34; }
 .pitch .dot.me .ring { stroke-width: .5; }
+
+/* 훈련 미니게임 가볍게 (§119): 매 프레임 다시 그려야 하는 효과를 뺌
+   · 창 뒤 흐림(backdrop-filter): 휴대폰에선 창이 화면을 다 덮어 보이지도 않는데 매 프레임 계산 → 끄고 배경을 더 어둡게
+   · 필름 질감: overlay 섞기는 움직이는 장면 전체를 매번 다시 섞음 → 보통 섞기로 아주 옅게
+   · 움직이는 사람·궤적의 그림자 필터(drop-shadow) 끔 */
+.backdrop.mg-modal { backdrop-filter: none; -webkit-backdrop-filter: none; background: rgba(3, 5, 14, .9); }
+.mg-area::after { mix-blend-mode: normal; opacity: .045; }
+.mg-foe-d, .mg-foe-d.hit, .mgd-me, .mgp-trail, .mg-mate > path, .mg-foe > path { filter: none; }
+.mg-timer i { transform-origin: left center; will-change: transform; }
+.sp-gauge b { left: 0; will-change: transform; }
+/* 화면을 다 덮는 미니게임 창이 떠 있는 동안 뒤 화면(흐림 효과가 많은 패널들)은 그리지 않음 */
+body:has(.backdrop.mg-tall) #app { visibility: hidden; }
