@@ -10,7 +10,9 @@ const order = (name, salt, list) => list.map(x => [x, hsh(name + x, salt)]).sort
 
 export const HAIRS = ["part", "fluffy", "spiky", "buzz", "crew", "messy", "long", "twoblock", "bowl", "curly", "slick"];
 const FACE_HAIR = { face_01: "buzz", face_02: "bowl", face_03: "part", face_04: "long", face_05: "spiky", face_06: "crew",   // 주인공 얼굴 6가지
-  mate_01: "part", mate_02: "fluffy", mate_03: "spiky", mate_04: "buzz", mate_05: "buzz", mate_06: "crew", mate_07: "messy", mate_08: "long" };
+  mate_01: "part", mate_02: "fluffy", mate_03: "spiky", mate_04: "buzz", mate_05: "buzz", mate_06: "crew", mate_07: "messy", mate_08: "long",
+  mate_09: "twoblock", mate_10: "bowl", mate_11: "curly", mate_12: "slick", mate_13: "fluffy", mate_14: "buzz", mate_15: "part", mate_16: "crew" };
+const FACE_HCOL = { mate_08: "#4A3326", mate_11: "#2E241F", mate_15: "#6B4A2E", face_04: "#4A3326" };   // 갈색 머리 얼굴
 const FACE_SKIN = { mate_04: "#8A5A3C" };
 const SKIN = ["#E9B58F", "#D99E76", "#F1C7A3", "#DDA57C", "#C98A62"];
 const HCOL = ["#141416", "#17171C", "#211A17", "#2E241F"];
@@ -37,12 +39,12 @@ export function assignLooks(players, ctx = {}) {
       const hair = pref.find(h => !usedHair.has(h)) || pref[0]; usedHair.add(hair);
       const bootI = order(key, 3, [0, 1, 2, 3]).find(b => boots[b] < 3) ?? 0; boots[bootI]++;
       const sleeve = p.pos !== "GK" && sleeves < 2 && hsh(key, 4) < 0.25; if (sleeve) sleeves++;
-      const band = face === "face_06" || (bands < 1 && hair !== "long" && hsh(key, 5) < 0.12); if (band) bands++;   // face_06은 그림에 헤어밴드
+      const band = face === "face_06" || face === "mate_16" || (bands < 1 && hair !== "long" && hsh(key, 5) < 0.12); if (band) bands++;   // face_06은 그림에 헤어밴드
       const g = p.me ? grade : r ? grade + (COHORT_OFF[r.cohort] ?? 0) : 0;
       const sc = g >= 1 && g <= 3 ? GRADE_SC[g] : 0.95 + hsh(key, 7) * 0.1;
       const wide = r?.style ? BUILD[r.style] : (POS_W[p.pos] || 1) * (0.97 + hsh(key, 8) * 0.06);
       const cap = team === "us" && !ctx.jn && (ctx.captainMe ? p.me : !p.me && p.name === CAPTAINS?.[grade]);
-      out[i] = { hair, hcol: hair === "long" ? "#4A3326" : HCOL[Math.floor(hsh(key, 2) * HCOL.length)], skin: FACE_SKIN[face] || SKIN[Math.floor(hsh(key, 6) * SKIN.length)],
+      out[i] = { hair, hcol: FACE_HCOL[face] || (hair === "long" ? "#4A3326" : HCOL[Math.floor(hsh(key, 2) * HCOL.length)]), skin: FACE_SKIN[face] || SKIN[Math.floor(hsh(key, 6) * SKIN.length)],
         boot: BOOTS[bootI], sleeve, band, cap, gk: p.pos === "GK", sc: Math.max(0.9, Math.min(1.1, sc)), wide };
     }
   }
