@@ -196,11 +196,11 @@ const PREVIEW = {
     const demo = [{ x: 40, y: 30 }, { x: 74, y: 22 }, { x: 116, y: 34 }, { x: 54, y: 66 }, { x: 96, y: 70 }, { x: 132, y: 62 }, { x: 80, y: 74 }];
     area.innerHTML = passScene(demo, 5, tall).replace(/<\/svg>/, `<text x="${tall ? 48 : 80}" y="${tall ? 84 : 54}" class="mg-cap mgp-cap">준비되면 시작</text></svg>`);
   },
-  dribble: (area, tall) => { if (dr3dOn()) return dribble3dPreview(area, tall); area.innerHTML = `<div class="mgd-wrap">${dribbleScene(tall)}</div>`; },
+  dribble: (area, tall) => { if (dr3dOn()) return dribble3dPreview(area, tall, () => PREVIEW.dribble(area, tall)); area.innerHTML = `<div class="mgd-wrap">${dribbleScene(tall)}</div>`; },
   weight: (area, tall) => { area.innerHTML = weightScene(tall); wtDraw(area.querySelector("svg"), 1); },
   defend: (area, tall) => { area.innerHTML = `<div class="mgd-wrap">${defendScene(tall)}</div>`; },
   sprint: (area, tall) => {
-    if (dr3dOn()) return sprint3dPreview(area, tall);
+    if (dr3dOn()) return sprint3dPreview(area, tall, () => PREVIEW.sprint(area, tall));
     area.innerHTML = sprintScene(tall);
     const cam = tall ? 22 : 8;                                      // 경기 시작 때와 같은 카메라 위치: 출발선과 세 명이 보이게
     area.querySelector("#spWorld").setAttribute("transform", `translate(${cam},0)`);
@@ -1056,12 +1056,23 @@ function d3Meter() {
     if (now - a >= 2000) { fin = true; if (n / ((now - a) / 1000) < 26) { try { localStorage.setItem("gfc_dr3d", "off"); } catch { /* 저장 불가 */ } } }
   };
 }
+// 3D가 제대로 그려졌는지: 원근이 먹으면 바닥 윗끝이 지평선(위 30%) 근처, 아니면 바닥이 화면 맨 위까지 덮음.
+// 평평하게 그려지는 브라우저면 다음부터 2D로 바꾸고 bad()를 부름
+function d3Check(st, bad) {
+  requestAnimationFrame(() => requestAnimationFrame(() => {
+    if (!st.isConnected) return;
+    const r = st.getBoundingClientRect(), g = st.querySelector(".d3ground")?.getBoundingClientRect();
+    if (!g || r.height < 60) return;
+    if (g.top - r.top < r.height * 0.15) { try { localStorage.setItem("gfc_dr3d", "off"); } catch { /* 저장 불가 */ } bad?.(); }
+  }));
+}
 const d3Watch = st => { d3Fit(st); if (typeof ResizeObserver !== "function") return null; const ro = new ResizeObserver(() => d3Fit(st)); ro.observe(st); return ro; };
-function dribble3dPreview(area, tall) {
+function dribble3dPreview(area, tall, bad) {
   area.innerHTML = dr3dScene(tall);
   const st = area.querySelector(".d3st"), box = area.querySelector("#d3obs");
   d3Watch(st);
-  requestAnimationFrame(() => { [[1, 60, "dummy"], [0, 30, "cone"], [2, 10, "dummy"]].forEach(([l, fy, k]) => d3Make(box, k, (l - 1) * D3.LANE, d3d(fy))); d3Make(box, "ball", 16, D3.ME + 26); d3Make(box, "me", 0, D3.ME); });
+  d3Check(st, bad);
+  requestAnimationFrame(() => { [[0, 52, "dummy"], [2, 30, "cone"], [1, 6, "dummy"]].forEach(([l, fy, k]) => d3Make(box, k, (l - 1) * D3.LANE, d3d(fy))); d3Make(box, "ball", 16, D3.ME + 26); d3Make(box, "me", 0, D3.ME); });
 }
 function dribble3d(area, status, ctl, e, done, lv = 1, tall = false) {
   const DURATION = 12000;
@@ -1751,19 +1762,29 @@ const SP3 = { M: 96, ME: 430, H: 118 };                           // 1m = 96px(�
 function sp3World() {
   const at = m => D3.LEN - (SP3.ME + m * SP3.M);                   // 그 거리(m)의 바닥 위 세로 위치 (출발 때 기준)
   let w = "";
-  w += `<i class="sp3line" style="top:${at(0)}px"></i>`;
-  for (let m = 10; m < SP_M; m += 10) w += `<i class="sp3line dash" style="top:${at(m)}px"></i><b class="sp3mk" style="top:${at(m) - 110}px">${m}m</b>`;
-  w += `<i class="sp3line fin" id="sp3fin" style="top:${at(SP_M)}px"></i><i class="sp3tape" id="sp3tape" style="top:${at(SP_M)}px"></i>`;
-  for (let m = -5; m <= SP_M + 15; m += 5) for (const sx of [-1, 1]) w += `<i class="dc${sx > 0 ? " b" : ""}" style="left:calc(50% ${sx < 0 ? "-" : "+"} 222px);top:${at(m)}px"></i>`;
-  const bb = (cls, m, x, inner, h, vb) => `<div class="d3ob sp3ob ${cls}" style="--x:${x}px;top:${at(m)}px"><svg viewBox="${vb}" height="${h}">${inner}</svg></div>`;
+  w += `<i class="sp3line" data-m="0" style="top:${at(0)}px"></i>`;
+  for (let m = 10; m < SP_M; m += 10) w += `<i class="sp3line dash" data-m="${m}" style="top:${at(m)}px"></i><b class="sp3mk" data-m="${m}" style="top:${at(m) - 110}px">${m}m</b>`;
+  w += `<i class="sp3line fin" id="sp3fin" data-m="${SP_M}" style="top:${at(SP_M)}px"></i><i class="sp3tape" id="sp3tape" data-m="${SP_M}" style="top:${at(SP_M)}px"></i>`;
+  for (let m = -5; m <= SP_M + 15; m += 5) for (const sx of [-1, 1]) w += `<i class="dc${sx > 0 ? " b" : ""}" data-m="${m}" style="left:calc(50% ${sx < 0 ? "-" : "+"} 222px);top:${at(m)}px"></i>`;
+  const bb = (cls, m, x, inner, h, vb) => `<div class="d3ob sp3ob ${cls}" data-m="${m}" style="--x:${x}px;top:${at(m)}px"><svg viewBox="${vb}" height="${h}">${inner}</svg></div>`;
   w += bb("", SP_M + 3, 300, coachSVG("watch"), 175, "-8 -31 20 32") + bb("", 0, -250, drCone(), 64, "-5 -12 10 13") + bb("", 0, 250, drCone(), 64, "-5 -12 10 13")
      + bb("", SP_M, -250, drCone(), 64, "-5 -12 10 13") + bb("", SP_M, 250, drCone(), 64, "-5 -12 10 13") + bb("", -1.5, -330, ballBag(), 50, "-5 -9 10 10");
   return `<div class="d3world" id="sp3world">${w}</div>`;
 }
-function sprint3dPreview(area, tall) {
+// 사파리는 3D 덩어리 안에 아주 멀리 있는 것까지 들어 있으면 원근을 포기하고 평평하게 그림(실기기 확인).
+// 그래서 바닥 안(화면 가까이)에 있는 것만 보이게 함. run: 지금까지 당겨 온 거리(px)
+function sp3Cull(world, run) {
+  const items = world._items ||= [...world.querySelectorAll("[data-m]")].map(el => ({ el, m: +el.dataset.m, on: true }));
+  for (const it of items) {
+    const d = SP3.ME + it.m * SP3.M - run, on = d > -260 && d < D3.LEN - 150;
+    if (on !== it.on) { it.on = on; it.el.style.display = on ? "" : "none"; }
+  }
+}
+function sprint3dPreview(area, tall, bad) {
   area.innerHTML = dr3dScene(tall, sp3World(), false);
   const st = area.querySelector(".d3st"), box = area.querySelector("#d3obs");
-  d3Watch(st);
+  sp3Cull(area.querySelector("#sp3world"), 0);
+  d3Watch(st); d3Check(st, bad);
   requestAnimationFrame(() => { [["", 0], ["bib", -1], ["bib2", 1]].forEach(([k, l]) => { const e = d3Make(box, "me", l * D3.LANE, SP3.ME); e.innerHTML = sp3Runner(k); e._w = 0; d3Place(e, l * D3.LANE, SP3.ME); e.classList.add("d3still"); }); });
 }
 const sp3Runner = kit => `<svg viewBox="-8 -30 16 31" height="${SP3.H}"><g class="d3bob">${drRunner(false, "", kit)}</g></svg>`;
@@ -1779,6 +1800,7 @@ function sprint3d(area, status, ctl, e, done, lv = 1, tall = false) {
     world = area.querySelector("#sp3world"), tape = area.querySelector("#sp3tape"), count = area.querySelector("#sp3count"), timeEl = area.querySelector("#spTime"),
     spd = area.querySelector("#d3spd"), shk = area.querySelector("#d3shk");
   const ro = d3Watch(st);
+  sp3Cull(world, 0);
   const mk = (kit, l) => { const el = d3Make(box, "me", l * D3.LANE, SP3.ME); el.innerHTML = sp3Runner(kit); el._w = 0; d3Place(el, l * D3.LANE, SP3.ME); return el; };
   const meEl = mk("", 0); meEl.style.zIndex = 5;
   const TAU = 0.62;
@@ -1852,7 +1874,7 @@ function sprint3d(area, status, ctl, e, done, lv = 1, tall = false) {
     hud.classList.toggle("over", g > P.hi || cramp > 0);
     // 트랙은 내가 달린 만큼 다가옴, 잔디 무늬도 같은 거리만큼
     const run = pos * SP3.M;
-    world.style.transform = `translateY(${run.toFixed(1)}px)`;
+    world.style.transform = `translateY(${run.toFixed(1)}px)`; sp3Cull(world, run);
     tile.style.transform = `translateY(${(run % 300).toFixed(1)}px)`;
     const sp = Math.min(1, v / P.vmax);
     legT(meEl, sp);
