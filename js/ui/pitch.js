@@ -22,18 +22,22 @@ export function createPitch({ svg, players, dotEls, ballEl, shadowEl, trailEl = 
   // ② 시간 기준으로 조금씩 움직이고(밀기 0.15초, 돌아오기 0.8초), 비켜 서는 속도에 상한(초당 3.5), 그 속도도 0.1초에 걸쳐 붙고 멎음
   // 공 가진 선수는 밀지 않고 제자리로 빨리 돌아옴(공과 떨어지지 않게)
   const PX = new Float32Array(N), PY = new Float32Array(N), CX = new Float32Array(N), CY = new Float32Array(N), OX = new Float32Array(N), OY = new Float32Array(N), VX = new Float32Array(N), VY = new Float32Array(N);
-  const GAP = 4.0, MAXOFF = 2.2, VMAX = 3.5, T_PUSH = 0.15, T_HOME = 0.8, T_HOLD = 0.2, T_ACC = 0.1;
+  const DUEL_GAP = 2.0, GAP = 4.0, MAXOFF = 2.2, VMAX = 3.5, T_PUSH = 0.15, T_HOME = 0.8, T_HOLD = 0.2, T_ACC = 0.1;
   let lastSpread = 0;
   function spread(hold) {
     const now = performance.now(), dt = calm ? 1 : Math.min(0.1, Math.max(0, (now - lastSpread) / 1000)); lastSpread = now;
     if (!dt) return;
     CX.fill(0); CY.fill(0);
+    const bxS = SX(pos[1]), byS = SY(pos[2]);
     for (let i = 0; i < N; i++) for (let j = i + 1; j < N; j++) {
       let dx = PX[i] + OX[i] - PX[j] - OX[j], dy = PY[i] + OY[i] - PY[j] - OY[j];
-      const d2 = dx * dx + dy * dy; if (d2 >= GAP * GAP) continue;
+      // 공을 다투는 두 사람(공 가진 선수와 상대, 흘러 있는 공 곁의 두 팀)은 몸이 닿을 만큼(2m)만 띄움 (§114: 4m로 밀어 공을 안 뺏으러 가는 것처럼 보이던 것)
+      const duel = players[i].team !== players[j].team && (i === hold || j === hold || (hold < 0 && Math.hypot(PX[i] - bxS, PY[i] - byS) < 4 && Math.hypot(PX[j] - bxS, PY[j] - byS) < 4));
+      const gap = duel ? DUEL_GAP : GAP;
+      const d2 = dx * dx + dy * dy; if (d2 >= gap * gap) continue;
       let d = Math.sqrt(d2); if (d < 1e-3) { dx = 1; dy = i < j ? 0.4 : -0.4; d = Math.hypot(dx, dy); }
       const wi = i === hold ? 0 : 1, wj = j === hold ? 0 : 1; if (!wi && !wj) continue;
-      const c = (GAP - d) / (wi + wj), nx = dx / d, ny = dy / d;
+      const c = (gap - d) / (wi + wj), nx = dx / d, ny = dy / d;
       CX[i] += nx * c * wi; CY[i] += ny * c * wi; CX[j] -= nx * c * wj; CY[j] -= ny * c * wj;
     }
     const kp = calm ? 1 : 1 - Math.exp(-dt / T_PUSH), step = calm ? 99 : VMAX * dt;
@@ -242,6 +246,6 @@ export function createPitch({ svg, players, dotEls, ballEl, shadowEl, trailEl = 
     destroy() { S.dead = true; cancelAnimationFrame(raf); raf = 0; document.removeEventListener("visibilitychange", onVis); },
     render,
     _state: S,
-    _fig: { DBG, ANG, MODE, FVX, FVY, HEAD, LX, LY, BACK, players },   // 점검용 (tools/dev/pose-audit.mjs)
+    _fig: { DBG, ANG, MODE, FVX, FVY, HEAD, LX, LY, PX, PY, BACK, players },   // 점검용 (tools/dev/pose-audit.mjs)
   };
 }

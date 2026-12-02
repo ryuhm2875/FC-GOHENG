@@ -22,7 +22,7 @@ await page.evaluate(async () => {
   gfc.state.relations.coach = 90; for (const g of ["tech", "phys", "mental"]) for (const q in gfc.state.player.stats[g]) gfc.state.player.stats[g][q] = 85;
   window.__poseFast = true;
   // 기록기: 경기장(window.__pitch)이 바뀔 때마다 새로 붙음
-  const R = window.__pose = { n: 0, frames: 0, fastBack: 0, fastBackEv: 0, flick: 0, wobble: 0, wk: {}, switches: 0, maxTurn: 0, turnHist: [0, 0, 0, 0], holdOff: 0, back: 0, side: 0, moving: 0, modeBallMoving: 0, simSec: 0, pitches: 0, worst: [] };
+  const R = window.__pose = { n: 0, frames: 0, fastBack: 0, fastBackEv: 0, flick: 0, wobble: 0, duel: 0, duelE: 0, duelS: 0, duelFar: 0, wk: {}, switches: 0, maxTurn: 0, turnHist: [0, 0, 0, 0], holdOff: 0, back: 0, side: 0, moving: 0, modeBallMoving: 0, simSec: 0, pitches: 0, worst: [] };
   let cur = null, lastT = -1, prev = null, since = null;
   const wrap = a => Math.atan2(Math.sin(a), Math.cos(a));
   function tick() {
@@ -38,6 +38,11 @@ await page.evaluate(async () => {
           for (let k = 0; k < N; k++) {
             const tele = Math.abs(F.LX[k] - prev.LX[k]) > 5 || Math.abs(F.LY[k] - prev.LY[k]) > 5;
             if (tele) continue;
+            // 공 다툼 거리: 엔진에서 공 가진 선수와 2.6m 안인 상대가 화면에선 얼마나 떨어져 보이나
+            if (hk >= 0 && k !== hk && F.players[k].team !== F.players[hk].team) {
+              const de = Math.hypot(F.PX[k] - F.PX[hk], F.PY[k] - F.PY[hk]);
+              if (de < 2.6) { const ds = Math.hypot(F.LX[k] - F.LX[hk], F.LY[k] - F.LY[hk]); R.duel++; R.duelE += de; R.duelS += ds; if (ds > 3.5) R.duelFar++; }
+            }
             const w = Math.abs(wrap(F.ANG[k] - prev.ANG[k])) / dt * 57.3;
             R.maxTurn = Math.max(R.maxTurn, w); R.turnHist[w < 300 ? 0 : w < 600 ? 1 : w < 900 ? 2 : 3]++;
             const sp = Math.hypot(F.FVX[k], F.FVY[k]), rel = Math.abs(wrap(Math.atan2(F.FVY[k], F.FVX[k]) - F.ANG[k]));
@@ -90,6 +95,7 @@ console.log(`빠른 뒷걸음(0.3초+) ${R.fastBackEv}번 ${R.worst.join(" / ")}
 console.log(`공 가진 선수가 옆·뒤를 보고 달림(0.3초+) ${R.holdOff}번`);
 console.log(`모드 바뀜 ${R.switches}번 (분당 선수 1명 ${(R.switches / Math.max(1e-6, R.simSec / 60) / 22).toFixed(2)}), 0.4초 안에 되돌아감 ${R.flick}번`);
 console.log(`몸 들썩임(40도 넘게 갔다가 0.6초 안에 되돌아옴) ${R.wobble}번 ${JSON.stringify(R.wk)} (분당 ${(R.wobble / Math.max(1e-6, R.simSec / 60)).toFixed(1)})`);
+console.log(`공 다툼(엔진 2.6m 안) ${R.duel}프레임: 엔진 평균 ${(R.duelE / Math.max(1, R.duel)).toFixed(2)}m → 화면 ${(R.duelS / Math.max(1, R.duel)).toFixed(2)}m, 화면에서 3.5m 넘게 떨어져 보임 ${(100 * R.duelFar / Math.max(1, R.duel)).toFixed(0)}%`);
 console.log(`도는 속도 최대 ${R.maxTurn.toFixed(0)}도/초, 분포(<300/<600/<900/그 이상) ${R.turnHist.join(" / ")}`);
 console.log(errs.length ? errs.join("\n") : "no errors");
 await browser.close();
