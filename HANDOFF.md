@@ -2041,3 +2041,16 @@ Firebase 프로젝트 `fcgoheung` (무료 Spark). SDK 없이 REST로 직접 부�
 - 받은 PNG에는 생성 도구 반짝이(✦, §39 자리)가 없어 그대로 변환
 - 코드는 §108에서 이미 연결됨(`showHalftime`의 `htImg`). `intro.js BG_STANDIN`의 대체 그림 연결은 파일을 못 받을 때를 위해 남겨 둠
 - 번들 BUILD **fea9bd7cc0a9** (offline-files 274개)
+
+## 116. 경기 전 미팅 그림 2장 (2026-12-02, 사용자: §108 프롬프트로 다른 AI에서 그려 옴)
+
+- `assets/img/` 추가 (1376×768, webp 품질 87): `ev_prematch`(고흥FC — 감독이 작전판 앞에서 선수들과 어깨동무, 창밖 운동장), `ev_jn_prematch`(전남 대표 — 흰머리 감독이 클립보드 들고 설명, 노란 유니폼)
+- `js/ui/modals.js` `meetingModal`: 경기 전 미팅 창 그림이 `ev_jn_halftime`/`ev_meeting` → **`ev_jn_prematch`/`ev_prematch`**. 전에는 전남전 미팅에도 하프타임 그림이 떴음
+- `js/ui/fx.js` `SCENES`(미리 불러오기 목록)에 6종 추가: `ev_prematch`, `ev_jn_prematch`, `ev_halftime_win`, `ev_halftime_draw`, `ev_jn_halftime_win`, `ev_jn_halftime_lose` (하프타임 4종은 §115에서 그림만 넣고 목록엔 없었음)
+- `js/ui/intro.js` `BG_STANDIN`: `ev_prematch: "ev_meeting"`, `ev_jn_prematch: "ev_jn_halftime"` (파일을 못 받을 때 대체 그림)
+- 하프타임 4종은 PR #76(§115)으로 이미 main에 들어가 있어 이번엔 손대지 않음 — `downloads/fc-halftime-4` PNG와 화소 차이 2/255 수준(같은 그림의 webp 압축 차이)
+- 확인
+  - `node tools/bundle.mjs`: BUILD **670ffdbc0344**, offline-files 276개(274 + prematch 2)
+  - `node tools/simulate.mjs 3`, `node tools/dev/audit.mjs 8` 통과(문제 없음), `node --check` 6개 파일 통과
+  - 실제 게임(iPhone 13 390×844·데스크톱 1280×800)에서 첫 경기 전 미팅 창이 `assets/img/ev_prematch.webp`로 뜸
+  - 6종 모두 390×844(세로: 그림 전체가 위쪽, 뒤는 흐린 같은 그림)/1280×800/844×390에서 중심 인물(감독·선수단)이 잘리지 않음
