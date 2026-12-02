@@ -17283,7 +17283,17 @@ function d3Place(el, x, d) {
   el.style.transform = `translate3d(${(500 + x - el._w / 2).toFixed(1)}px,${(D3.LEN - d - el._h).toFixed(1)}px,0) rotateX(-${D3.ANG}deg)`;
 }
 function d3Make(box, kind, x, d) { const e = document.createElement("div"); e.className = "d3ob"; e.innerHTML = d3Art[kind](); box.appendChild(e); d3Place(e, x, d); return e; }
-function d3Fit(st) { const H = st.clientHeight || st.clientWidth * 1.39, hz = Math.round(H * 0.3); st.style.setProperty("--hz", hz + "px"); st.style.setProperty("--p", Math.round(H * 0.82) + "px"); }
+// 사파리: perspective를 CSS 변수로 주면 값이 바뀌어도 다시 그리지 않아 평평하게 남는 일이 있음(실기기).
+// 그래서 원근 값은 .d3view에 직접 넣고, 높이를 아직 모를 때(0)는 건드리지 않음(CSS 기본값 600px로 그려 둠)
+function d3Fit(st) {
+  const H = st.clientHeight || st.clientWidth * 1.39; if (H < 60) return;
+  const hz = Math.round(H * 0.3), v = st.querySelector(".d3view"), p = Math.round(H * 0.82) + "px";
+  st.style.setProperty("--hz", hz + "px");
+  if (v && v.style.perspective !== p) {
+    v.style.perspective = p; v.style.perspectiveOrigin = `50% ${hz}px`;
+    const c = st.querySelector(".d3cam"); if (c && !c.style.transform) c.style.transform = "translateZ(0)";   // 사파리가 3D를 새로 그리게 살짝 건드림
+  }
+}
 // 창 크기가 정해지거나 바뀔 때마다 원근을 다시 맞춤 (처음엔 높이가 0일 수 있음)
 // 시작 0.6초 뒤부터 2초 동안 평균 프레임을 재서, 26 미만이면 다음부터 2D로
 function d3Meter() {

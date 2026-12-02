@@ -2153,3 +2153,9 @@ Firebase 프로젝트 `fcgoheung` (무료 Spark). SDK 없이 REST로 직접 부�
 - 드리블 미리보기: 마네킹이 내 머리 뒤에 겹쳐 보이던 것 → 옆 줄로
 - 실제 사파리에서는 아직 확인 못 함 (WebKit 시험 도구 없음)
 - 번들 BUILD **f9b4caf072a6**
+
+## §128 사파리 3D 평평함 2차: 원근 값을 CSS 변수 대신 직접 (12/2)
+- §127 병합 뒤 아이폰에서 이번엔 드리블 시작 화면이 평평하게 나옴(그 전엔 정상). 같은 화면이 됐다 안 됐다 함 → 먼 물체 탓이 아님
+- 새 추정: `.d3view { perspective: var(--p) }`에서 처음엔 높이 0이라 --p = 0px(원근 없음)로 그려지고, 뒤에 --p를 바꿔도 사파리가 3D를 다시 그리지 않음. d3Check도 레이아웃 값은 맞게 나와서 못 잡음
+- 고침: CSS 기본값 `perspective: 600px; perspective-origin: 50% 30%`(처음부터 3D), `d3Fit`은 높이 60px 미만이면 손대지 않고, 원근은 .d3view의 style.perspective에 직접 넣음 + .d3cam에 translateZ(0)를 한 번 넣어 다시 그리게 함
+- 번들 BUILD **ac3774869485**
