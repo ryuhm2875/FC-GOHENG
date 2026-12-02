@@ -200,6 +200,7 @@ const PREVIEW = {
   weight: (area, tall) => { area.innerHTML = weightScene(tall); wtDraw(area.querySelector("svg"), 1); },
   defend: (area, tall) => { area.innerHTML = `<div class="mgd-wrap">${defendScene(tall)}</div>`; },
   sprint: (area, tall) => {
+    if (dr3dOn()) return sprint3dPreview(area, tall);
     area.innerHTML = sprintScene(tall);
     const cam = tall ? 22 : 8;                                      // 경기 시작 때와 같은 카메라 위치: 출발선과 세 명이 보이게
     area.querySelector("#spWorld").setAttribute("transform", `translate(${cam},0)`);
@@ -814,9 +815,9 @@ const drS = y => (y - DRB.VPY) / (DR_ME_Y - DRB.VPY);            // 원근 배�
 const drX = (lanePos, y) => 80 + (lanePos - 1) * 40 * drS(y);
 function drRunner(front, legId, kit = "") {
   // front: 앞에서 본 선수 / 아니면 뒤에서 본 나. 발 위치가 원점. kit "bib": 주황 훈련복 위에 노란 조끼를 입은 우리 팀 동료
-  const bib = kit === "bib", white = front && !bib;
+  const bib = kit === "bib" || kit === "bib2", white = front && !bib;
   const shirt = white ? SHIRT("url(#mgShirtW)", "#2D3FD1", null)
-    : SHIRT("url(#mgShirtO)", "#FFD7B8", null) + (bib ? `<path d="M-3.7 -4.7 L-1.8 -5.8 Q0 -4.3 1.8 -5.8 L3.7 -4.7 L3.95 5.9 L-3.95 5.9 Z" fill="url(#mgBib)" stroke="#9EA514" stroke-width=".3"/><path d="M-3.4 -1 H3.5 M-3.6 2.4 H3.7" stroke="rgba(120,130,10,.35)" stroke-width=".3"/>` : "");
+    : SHIRT("url(#mgShirtO)", "#FFD7B8", null) + (bib ? `<path d="M-3.7 -4.7 L-1.8 -5.8 Q0 -4.3 1.8 -5.8 L3.7 -4.7 L3.95 5.9 L-3.95 5.9 Z" fill="url(#${kit === "bib2" ? "mgBib2" : "mgBib"})" stroke="${kit === "bib2" ? "#1E8A55" : "#9EA514"}" stroke-width=".3"/><path d="M-3.4 -1 H3.5 M-3.6 2.4 H3.7" stroke="rgba(120,130,10,.35)" stroke-width=".3"/>` : "");
   const shorts = white ? "url(#mgBlue)" : "url(#mgNavy)", sock = white ? "#F4F6FF" : "#FF6B1A", sleeve = white ? "#E9ECF6" : "#F06318";
   const arm = side => { const x = side === "L" ? -5.6 : 5.6;
     return `<g class="mgd-arm${side}"><path d="${limb([x, -20.8], [x * 1.02, -16.4], 2.3, 1.9, .3)}" fill="${sleeve}"/><path d="M${x - 1} -16.7 H${x + 1}" stroke="rgba(0,0,30,.25)" stroke-width=".4"/>
@@ -1013,12 +1014,12 @@ function dribble(area, status, ctl, e, done, lv = 1, tall = false) {
 const D3 = { ANG: 81, LANE: 140, ME: 190, LEN: 3200, K: 12 };
 const dr3dOn = () => { try { if (/[?&]dr2d\b/.test(location.search)) return false; if (/[?&]dr3d\b/.test(location.search)) return true; return localStorage.getItem("gfc_dr3d") !== "off" && !matchMedia("(prefers-reduced-motion: reduce)").matches; } catch { return false; } };
 const d3d = fy => fy <= 83 ? D3.ME + (83 - fy) * D3.K : D3.ME - (fy - 83) * 9;   // 2D 판정 좌표(fy) → 바닥 위 거리
-function dr3dScene(tall) {
+function dr3dScene(tall, world = "", props = true) {
   drSetup(true);
   const P = pal(), HOR = DRB.HOR;
   const sky = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="16 0 128 ${HOR + 1}" preserveAspectRatio="xMidYMax slice" width="640" height="${Math.round((HOR + 1) * 5)}"><defs>${COMMON_DEFS}${STADIUM_DEFS}${SCHOOL_DEFS()}</defs>${schoolBackdrop(0, 160, 0, HOR)}
     <rect x="0" y="${HOR}" width="160" height="2" fill="${P.grass[0]}"/>
-    ${drAt(-1.05, -4, coachSVG())}${drAt(3.15, -6, ballBag())}</svg>`;
+    ${props ? drAt(-1.05, -4, coachSVG()) + drAt(3.15, -6, ballBag()) : ""}</svg>`;
   drSetup(tall);
   const g = P.grass, dc = [];
   for (let y = 60; y < 3500; y += 300) for (const sx of [-1, 1]) dc.push(`<i class="dc${sx > 0 ? " b" : ""}" style="left:calc(50% ${sx < 0 ? "-" : "+"} 222px);top:${y}px"></i>`);
@@ -1029,7 +1030,7 @@ function dr3dScene(tall) {
       <div class="d3view"><div class="d3cam" id="d3cam"><div class="d3ground">
         <div class="d3tile" id="d3tile" style="background:repeating-linear-gradient(to bottom,${g[0]} 0 150px,${g[1]} 150px 300px)"><i class="d" style="left:calc(50% - 70px)"></i><i class="d" style="left:calc(50% + 70px)"></i>${dc.join("")}</div>
         <div class="d3box"></div><i class="ln" style="left:calc(50% - 210px);background:${P.line}"></i><i class="ln" style="left:calc(50% + 210px);background:${P.line}"></i>
-        <div class="d3obs" id="d3obs"></div>
+        ${world}<div class="d3obs" id="d3obs"></div>
       </div></div></div>
       <div class="d3haze" style="--hz-c:${P.haze}"></div><div class="d3spd" id="d3spd">${"<i></i>".repeat(6)}</div><div class="d3vig"></div><div class="d3red" id="d3red"></div>
     </div></div>`;
@@ -1047,6 +1048,14 @@ function d3Place(el, x, d) {
 function d3Make(box, kind, x, d) { const e = document.createElement("div"); e.className = "d3ob"; e.innerHTML = d3Art[kind](); box.appendChild(e); d3Place(e, x, d); return e; }
 function d3Fit(st) { const H = st.clientHeight || st.clientWidth * 1.39, hz = Math.round(H * 0.3); st.style.setProperty("--hz", hz + "px"); st.style.setProperty("--p", Math.round(H * 0.82) + "px"); }
 // 창 크기가 정해지거나 바뀔 때마다 원근을 다시 맞춤 (처음엔 높이가 0일 수 있음)
+// 시작 0.6초 뒤부터 2초 동안 평균 프레임을 재서, 26 미만이면 다음부터 2D로
+function d3Meter() {
+  let a = 0, n = 0, fin = false;
+  return now => {
+    if (fin) return; if (!a) a = now + 600; if (now < a) return; n++;
+    if (now - a >= 2000) { fin = true; if (n / ((now - a) / 1000) < 26) { try { localStorage.setItem("gfc_dr3d", "off"); } catch { /* 저장 불가 */ } } }
+  };
+}
 const d3Watch = st => { d3Fit(st); if (typeof ResizeObserver !== "function") return null; const ro = new ResizeObserver(() => d3Fit(st)); ro.observe(st); return ro; };
 function dribble3dPreview(area, tall) {
   area.innerHTML = dr3dScene(tall);
@@ -1066,6 +1075,7 @@ function dribble3d(area, status, ctl, e, done, lv = 1, tall = false) {
   const ro = d3Watch(st);
   const me = d3Make(box, "me", 0, D3.ME), ball = d3Make(box, "ball", 16, D3.ME + 26);
   me.style.zIndex = 5;
+  const meter = d3Meter();
   let lane = 1, mx = 0, camX = 0, lean = 0, leanT = 0, scroll = 0, hits = 0, foes = [], start = performance.now(), last = start, spawnAt = start + 400, raf, frames = 0;
   const setLane = n => { const m = Math.max(0, Math.min(2, n)); leanT = (n > lane ? 1 : -1) * (m === lane ? 1.5 : 4.5); lane = m; };
   ctl.querySelector("[data-l]").addEventListener("pointerdown", () => setLane(lane - 1));
@@ -1116,7 +1126,7 @@ function dribble3d(area, status, ctl, e, done, lv = 1, tall = false) {
     cam.style.transform = `translateX(${camX.toFixed(1)}px) rotateZ(${(-lean).toFixed(2)}deg) rotateY(${(lean * 0.5).toFixed(2)}deg)`;
     const el = now - start, left = (DURATION - el) / 1000;
     if (frames === 1) start = now;                                    // 첫 프레임부터 재기
-    if (el > 2200 && el - dt * 1000 <= 2200 && frames / (el / 1000) < 26) { try { localStorage.setItem("gfc_dr3d", "off"); } catch { /* 저장 불가 */ } }   // 너무 느린 폰은 다음부터 2D
+    meter(now);
     tbar.style.transform = `scaleX(${Math.max(0, left / 12).toFixed(4)})`;
     if (left <= 0) { st.classList.add("d3stop"); return done(hits === 0 ? "S" : hits === 1 ? "A" : hits <= 3 ? "B" : "C"); }
     raf = requestAnimationFrame(loop);
@@ -1734,4 +1744,133 @@ function sprint(area, status, ctl, e, done, lv = 1, tall = false) {
   return () => { ended = true; cancelAnimationFrame(raf); cleanup(); removeEventListener("resize", reW); };
 }
 
-const GAMES = { shooting, passing, dribble: (...a) => (dr3dOn() ? dribble3d : dribble)(...a), weight, defend, sprint };
+// ── 스프린트 3D ─────────────────────
+// 등 뒤에서 따라가는 카메라. 기록·힘 게이지·부정 출발·다리 풀림 규칙은 2D(sprint)와 같음.
+// 트랙(출발선·거리 선·도착선·옆 콘·코치)은 바닥 위 한 덩어리(d3world)라서 transform 하나로 같이 다가옴
+const SP3 = { M: 64, ME: 230 };                                   // 1m = 64px(바닥 위), 내 자리
+function sp3World() {
+  const at = m => D3.LEN - (SP3.ME + m * SP3.M);                   // 그 거리(m)의 바닥 위 세로 위치 (출발 때 기준)
+  let w = "";
+  w += `<i class="sp3line" style="top:${at(0)}px"></i>`;
+  for (let m = 10; m < SP_M; m += 10) w += `<i class="sp3line dash" style="top:${at(m)}px"></i><b class="sp3mk" style="top:${at(m) - 110}px">${m}m</b>`;
+  w += `<i class="sp3line fin" id="sp3fin" style="top:${at(SP_M)}px"></i><i class="sp3tape" id="sp3tape" style="top:${at(SP_M)}px"></i>`;
+  for (let m = -5; m <= SP_M + 15; m += 5) for (const sx of [-1, 1]) w += `<i class="dc${sx > 0 ? " b" : ""}" style="left:calc(50% ${sx < 0 ? "-" : "+"} 222px);top:${at(m)}px"></i>`;
+  const bb = (cls, m, x, inner, h, vb) => `<div class="d3ob sp3ob ${cls}" style="--x:${x}px;top:${at(m)}px"><svg viewBox="${vb}" height="${h}">${inner}</svg></div>`;
+  w += bb("", SP_M + 3, 300, coachSVG("watch"), 175, "-8 -31 20 32") + bb("", 0, -250, drCone(), 64, "-5 -12 10 13") + bb("", 0, 250, drCone(), 64, "-5 -12 10 13")
+     + bb("", SP_M, -250, drCone(), 64, "-5 -12 10 13") + bb("", SP_M, 250, drCone(), 64, "-5 -12 10 13") + bb("", -1.5, -330, ballBag(), 50, "-5 -9 10 10");
+  return `<div class="d3world" id="sp3world">${w}</div>`;
+}
+function sprint3dPreview(area, tall) {
+  area.innerHTML = dr3dScene(tall, sp3World(), false);
+  const st = area.querySelector(".d3st"), box = area.querySelector("#d3obs");
+  d3Watch(st);
+  requestAnimationFrame(() => { [["", 0], ["bib", -1], ["bib2", 1]].forEach(([k, l]) => { const e = d3Make(box, "me", l * D3.LANE, SP3.ME); e.innerHTML = sp3Runner(k); e._w = 0; d3Place(e, l * D3.LANE, SP3.ME); e.classList.add("d3still"); }); });
+}
+const sp3Runner = kit => `<svg viewBox="-8 -30 16 31" height="185"><g class="d3bob">${drRunner(false, "", kit)}</g></svg>`;
+function sprint3d(area, status, ctl, e, done, lv = 1, tall = false) {
+  const P = spParams(e, lv), T0 = spIdeal(P);
+  const CUT = { S: [0, 1.035, 1.035, 1.03, 1.025][lv], A: 1.1, B: 1.26 };
+  area.innerHTML = dr3dScene(tall, sp3World(), false) + `<div class="sp3count" id="sp3count"></div><div class="mg-hud"><span></span><span id="spTime" class="num">0.00초</span></div>`;
+  ctl.innerHTML = `<div class="sp-ctl"><div class="sp-gauge-row"><span class="sp-glabel">힘</span><span class="sp-gauge"><i class="z" style="left:${(P.lo * 100).toFixed(1)}%;width:${((P.hi - P.lo) * 100).toFixed(1)}%"></i><i class="r" style="left:${SP_RED * 100}%"></i><b id="spNeedle"></b></span></div>
+    <button class="btn btn-kit btn-wide mg-act sp-hold" data-run>출발 준비…</button></div>`;
+  const hud = ctl.querySelector(".sp-gauge"), btn = ctl.querySelector("[data-run]"), needle = ctl.querySelector("#spNeedle");
+  let needleW = 0; const reW = () => { needleW = 0; }; addEventListener("resize", reW);
+  const st = area.querySelector(".d3st"), box = area.querySelector("#d3obs"), tile = area.querySelector("#d3tile"), cam = area.querySelector("#d3cam"),
+    world = area.querySelector("#sp3world"), tape = area.querySelector("#sp3tape"), count = area.querySelector("#sp3count"), timeEl = area.querySelector("#spTime"),
+    spd = area.querySelector("#d3spd"), shk = area.querySelector("#d3shk");
+  const ro = d3Watch(st);
+  const mk = (kit, l) => { const el = d3Make(box, "me", l * D3.LANE, SP3.ME); el.innerHTML = sp3Runner(kit); el._w = 0; d3Place(el, l * D3.LANE, SP3.ME); return el; };
+  const meEl = mk("", 0); meEl.style.zIndex = 5;
+  const TAU = 0.62;
+  const vFor = tf => SP_M / (tf - TAU * (1 - Math.exp(-tf / TAU)));
+  const rivals = [{ el: mk("bib", -1), l: -1, tf: T0 * 1.05 }, { el: mk("bib2", 1), l: 1, tf: T0 * 1.15 }].map(r => ({ ...r, v: vFor(r.tf), lt: 0 }));
+  const rPos = (r, t) => Math.min(SP_M + 6, r.v * (t - TAU * (1 - Math.exp(-t / TAU))));
+  [meEl, ...rivals.map(r => r.el)].forEach(el => el.classList.add("d3still"));
+  const legT = (el, sp) => { const v = Math.max(.16, .42 - sp * .26).toFixed(2); if (el._lt !== v) { el._lt = v; el.style.setProperty("--lt", v + "s"); } };
+  const t0 = performance.now(), goAt = 1.3 + Math.random() * 0.9;
+  let goT = 0, started = false, falseStart = 0, holding = false, g = 0, pos = 0, v = 0, cramp = 0, raf, last = t0, finishT = null, ended = false, ph = Math.random() * 6, cz = 0;
+  const say = html => { status.innerHTML = html; };
+  const showCount = (txt, go) => { count.textContent = txt; count.className = `sp3count show${go ? " go" : ""}`; };
+  const press = () => {
+    if (ended) return;
+    holding = true; btn.classList.add("on");
+    const k = (performance.now() - t0) / 1000;
+    if (!goT) { if (k > 0.7 && !falseStart) { falseStart = 0.3; say(`<b class="down">부정 출발! +0.3초</b>`); } return; }
+    if (!started) { started = true; meEl.classList.remove("d3still"); const rt = (performance.now() - goT) / 1000; say(`<b class="${rt < 0.25 ? "up" : ""}">반응 ${rt.toFixed(2)}초${rt < 0.2 ? " · 번개 출발!" : ""}</b>`); }
+  };
+  const release = () => { holding = false; btn.classList.remove("on"); };
+  btn.addEventListener("pointerdown", ev => { ev.preventDefault(); press(); });
+  ["pointerup", "pointercancel", "pointerleave"].forEach(n => btn.addEventListener(n, release));
+  btn.addEventListener("contextmenu", ev => ev.preventDefault());
+  const kd = ev => { if ((ev.code === "Space" || ev.key === "Enter") && !ev.repeat) { ev.preventDefault(); press(); } };
+  const ku = ev => { if (ev.code === "Space" || ev.key === "Enter") { ev.preventDefault(); release(); } };
+  document.addEventListener("keydown", kd); document.addEventListener("keyup", ku);
+  const cleanup = () => { document.removeEventListener("keydown", kd); document.removeEventListener("keyup", ku); };
+  const finish = () => {
+    if (ended) return; ended = true; cleanup(); release();
+    const t = finishT, rank = t == null ? 3 : 1 + rivals.filter(r => r.tf < t).length;
+    say(`<b class="${rank === 1 ? "up" : ""}">${t != null ? `${t.toFixed(2)}초 · ${rank}위` : "시간 초과"}</b>`);
+    st.classList.add("d3stop");
+    setTimeout(() => done(t == null ? "C" : t <= T0 * CUT.S ? "S" : t <= T0 * CUT.A ? "A" : t <= T0 * CUT.B ? "B" : "C"), 900);
+  };
+  const meter = d3Meter();
+  const loop = now => {
+    const dt = Math.min(0.05, (now - last) / 1000); last = now;
+    const k = (now - t0) / 1000;
+    meter(now);
+    if (!goT) {
+      const txt = k < 0.7 ? "준비" : k < goAt ? "…" : "";
+      if (txt && count.textContent !== txt) showCount(txt, false);
+      if (k >= goAt) {
+        goT = now; sfx.play("kickoff"); btn.textContent = "누르고 있으면 힘을 낸다"; showCount("삑!", true); setTimeout(() => { count.className = "sp3count"; }, 500);
+        rivals.forEach(r => r.el.classList.remove("d3still")); if (holding) press();
+      }
+    }
+    const t = goT ? (now - goT) / 1000 + falseStart : 0;
+    if (goT && !started && t - falseStart > 1) { started = true; meEl.classList.remove("d3still"); say(`<b class="down">출발이 늦었다…</b>`); }
+    if (started && finishT == null) {
+      const wob = 1 + 0.2 * Math.sin(k * 5.3 + ph) + 0.08 * Math.sin(k * 11.7);
+      const late = pos > SP_M * 0.55 ? 1.22 : 1;
+      if (cramp > 0) { cramp -= dt; g = Math.max(0.35, g - P.fall * dt); }
+      else if (holding) g = Math.min(1, g + P.rise * wob * late * dt);
+      else g = Math.max(0, g - P.fall * dt);
+      if (g >= SP_RED && cramp <= 0) { cramp = 0.6; say(`<b class="down">다리가 풀렸다!</b>`); shk.classList.remove("hit"); void shk.offsetWidth; shk.classList.add("hit"); }
+      const vt = P.vmax * (cramp > 0 ? 0.55 : spFactor(g, P));
+      v += (vt - v) * dt / (vt > v ? SP_TAU_UP : SP_TAU_DN);
+      pos += v * dt;
+      if (pos >= SP_M) {
+        finishT = t - (pos - SP_M) / Math.max(0.1, v);
+        tape.classList.add("broken"); showCount("FINISH", true); setTimeout(() => { count.className = "sp3count"; }, 650);
+        setTimeout(finish, 700);
+      }
+      if (t > T0 * 2) { finishT = null; finish(); }
+    } else if (finishT != null) { v *= 1 - dt * 1.5; pos += v * dt; }
+    if (goT && finishT == null) timeEl.textContent = `${t.toFixed(2)}초`;
+    else if (finishT != null) timeEl.textContent = `${finishT.toFixed(2)}초`;
+    needle.style.transform = `translateX(${(g * (needleW ||= needle.parentElement.clientWidth)).toFixed(1)}px)`;
+    hud.classList.toggle("hot", g >= P.lo && g <= P.hi);
+    hud.classList.toggle("over", g > P.hi || cramp > 0);
+    // 트랙은 내가 달린 만큼 다가옴, 잔디 무늬도 같은 거리만큼
+    const run = pos * SP3.M;
+    world.style.transform = `translateY(${run.toFixed(1)}px)`;
+    tile.style.transform = `translateY(${(run % 300).toFixed(1)}px)`;
+    const sp = Math.min(1, v / P.vmax);
+    legT(meEl, sp);
+    rivals.forEach(r => {
+      const p = goT ? rPos(r, (now - goT) / 1000) : 0, rv = goT ? (rPos(r, (now - goT) / 1000 + 0.05) - p) / 0.05 : 0;
+      d3Place(r.el, r.l * D3.LANE, SP3.ME + (p - pos) * SP3.M);
+      r.el.style.zIndex = p < pos ? 6 : 1;
+      legT(r.el, Math.min(1, rv / P.vmax));
+    });
+    // 카메라: 빨라질수록 뒤로 빠지고, 다리가 풀리면 휘청
+    cz += ((-sp * 140) - cz) * Math.min(1, dt * 3);
+    const wob2 = cramp > 0 ? Math.sin(now / 45) * 2.2 : 0;
+    cam.style.transform = `translateZ(${cz.toFixed(1)}px) rotateZ(${wob2.toFixed(2)}deg)`;
+    spd.style.opacity = (sp * sp).toFixed(2);
+    if (!ended || finishT != null) raf = requestAnimationFrame(loop);
+  };
+  raf = requestAnimationFrame(loop);
+  return () => { ended = true; cancelAnimationFrame(raf); cleanup(); removeEventListener("resize", reW); ro?.disconnect(); st.classList.add("d3stop"); };
+}
+
+const GAMES = { shooting, passing, dribble: (...a) => (dr3dOn() ? dribble3d : dribble)(...a), weight, defend, sprint: (...a) => (dr3dOn() ? sprint3d : sprint)(...a) };
