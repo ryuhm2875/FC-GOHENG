@@ -16245,10 +16245,10 @@ const GRADES = { S: 1.5, A: 1.25, B: 1.0, C: 0.8 };
 const STAT_FOR = { shooting: "tech.shoot", passing: "tech.pass", dribble: "tech.dribble", weight: "phys.strength", defend: "tech.defense", sprint: "phys.speed" };
 const INFO = {
   shooting: { title: "슈팅 훈련", tag: "SHOOTING DRILL", how: "움직이는 조준점을 보고 <b>골키퍼 반대쪽 구석</b>에서 누르세요. 다섯 번 찹니다.", btn: "슈팅" },
-  passing:  { title: "패스 훈련", tag: "PASSING DRILL", how: "동료 등번호를 <b>1부터 6까지 순서대로</b> 빠르게 누르세요. 흰 유니폼은 상대입니다.", btn: null },
+  passing:  { title: "패스 훈련", tag: "PASSING DRILL", how: "동료 등번호를 <b>1부터 5까지 순서대로</b> 빠르게 누르세요. 흰 유니폼은 상대입니다.", btn: null },
   dribble:  { title: "드리블 훈련", tag: "DRIBBLE DRILL", how: "◀ ▶ 버튼이나 화면을 밀어 <b>마네킹과 콘을 피하세요</b>. 12초 버티면 끝납니다.", btn: null },
-  weight:   { title: "웨이트 트레이닝", tag: "STRENGTH", how: "줄어드는 원이 <b>주황 테두리에 닿을 때</b> 누르세요. 여섯 번 듭니다.", btn: "들어 올리기" },
-  defend:   { title: "수비 훈련", tag: "1 ON 1 DEFENDING", how: "<b>어깨가 기우는 쪽(주황 화살표)</b>으로 옮겨 서고, 초록 띠 안에서 태클하세요. 여섯 번 막습니다.", btn: null },
+  weight:   { title: "웨이트 트레이닝", tag: "STRENGTH", how: "줄어드는 원이 <b>주황 테두리에 닿을 때</b> 누르세요. 다섯 번 듭니다.", btn: "들어 올리기" },
+  defend:   { title: "수비 훈련", tag: "1 ON 1 DEFENDING", how: "<b>어깨가 기우는 쪽(주황 화살표)</b>으로 옮겨 서고, 초록 띠 안에서 태클하세요. 다섯 번 막습니다.", btn: null },
   sprint:   { title: "스프린트 훈련", tag: "40M SPRINT", how: "호루라기(삑!)가 울리면 누른 채 출발. 힘 게이지를 <b>초록 칸</b>에 맞추고, 빨간 칸은 피하세요.", btn: null },
 };
 const ease = v => Math.max(0, Math.min(1, (v - 20) / 60));
@@ -16431,7 +16431,7 @@ const PREVIEW = {
   shooting: (area, tall) => { area.innerHTML = shootScene(tall); },
   passing: (area, tall) => {
     const demo = [{ x: 40, y: 30 }, { x: 74, y: 22 }, { x: 116, y: 34 }, { x: 54, y: 66 }, { x: 96, y: 70 }, { x: 132, y: 62 }, { x: 80, y: 74 }];
-    area.innerHTML = passScene(demo, 6, tall).replace(/<\/svg>/, `<text x="${tall ? 48 : 80}" y="${tall ? 84 : 54}" class="mg-cap mgp-cap">준비되면 시작</text></svg>`);
+    area.innerHTML = passScene(demo, 5, tall).replace(/<\/svg>/, `<text x="${tall ? 48 : 80}" y="${tall ? 84 : 54}" class="mg-cap mgp-cap">준비되면 시작</text></svg>`);
   },
   dribble: (area, tall) => { area.innerHTML = `<div class="mgd-wrap">${dribbleScene(tall)}</div>`; },
   weight: (area, tall) => { area.innerHTML = weightScene(tall); wtDraw(area.querySelector("svg"), 1); },
@@ -16788,17 +16788,17 @@ function passScene(spots, nMates, tall = false) {
   </svg>`;
 }
 function passing(area, status, ctl, e, done, lv = 1, tall = false) {
-  const limit = (6 + e * 3) * [1, 1, 0.92, 0.86, 0.8][lv];   // 단계가 오를수록 시간이 줄어듦
+  const limit = (5 + e * 2.5) * [1, 1, 0.92, 0.86, 0.8][lv];   // 다섯 번 패스 (예전 여섯 번의 5/6). 단계가 오를수록 시간이 줄어듦
   const foesN = [0, 2, 3, 4, 5][lv];                          // 상대 수
   const spots = [];
   let sep = lv >= 4 ? 21 : 24, tries = 0;
   const far = (x, y) => spots.every(s => Math.hypot(s.x - x, s.y - y) > sep);
-  while (spots.length < 6 + foesN) {
+  while (spots.length < 5 + foesN) {
     const x = 14 + Math.random() * 132, y = 17 + Math.random() * 62;
     if (far(x, y) && Math.hypot(x - 80, y - 48) > 9) spots.push({ x, y });
     if (++tries % 400 === 0) sep *= 0.92;                     // 자리가 안 나오면 간격을 조금씩 줄임 (무한 반복 방지)
   }
-  area.innerHTML = passScene(spots, 6, tall) + `<div class="mg-hud"><span class="mg-timer"><i id="tbar"></i></span><span id="nx" class="num">다음 1</span></div>`;
+  area.innerHTML = passScene(spots, 5, tall) + `<div class="mg-hud"><span class="mg-timer"><i id="tbar"></i></span><span id="nx" class="num">다음 1</span></div>`;
   const lines = area.querySelector("#lines"), fx = area.querySelector("#fx"), pball = area.querySelector("#pball"), pspin = area.querySelector("#pspin"),
     pshadow = area.querySelector("#pshadow"), tbar = area.querySelector("#tbar"), nx = area.querySelector("#nx");
   let nextN = 1, mistakes = 0, start = performance.now(), timer, last = { x: 80, y: 48 }, ended = false;
@@ -16856,7 +16856,7 @@ function passing(area, status, ctl, e, done, lv = 1, tall = false) {
   const finish = () => {
     if (ended) return; ended = true;
     const used = (performance.now() - start) / 1000, made = nextN - 1;
-    done(made === 6 && mistakes === 0 && used < limit * 0.65 ? "S" : made === 6 && mistakes <= 1 ? "A" : made >= 4 ? "B" : "C");
+    done(made === 5 && mistakes === 0 && used < limit * 0.65 ? "S" : made === 5 && mistakes <= 1 ? "A" : made >= 3 ? "B" : "C");
   };
   const flash = (g, label, x, y) => {
     g.classList.remove("bad"); void g.getBBox(); g.classList.add("bad"); setTimeout(() => g.classList.remove("bad"), 280);
@@ -16874,11 +16874,11 @@ function passing(area, status, ctl, e, done, lv = 1, tall = false) {
       [...lines.children].forEach(l => l.classList.add("old"));
       lines.insertAdjacentHTML("beforeend", `<line x1="${last.x.toFixed(1)}" y1="${last.y.toFixed(1)}" x2="${s.x.toFixed(1)}" y2="${s.y.toFixed(1)}" class="mgp-glow"/><line x1="${last.x.toFixed(1)}" y1="${last.y.toFixed(1)}" x2="${s.x.toFixed(1)}" y2="${s.y.toFixed(1)}" class="mgp-trail"/>`);
       ball.queue.push(tall ? { x: s.x + 8.6, y: s.y - 3.4, el: g } : { x: s.x + 3.4, y: s.y + 8.6, el: g });   // 받는 선수의 발밑
-      { const [tx, ty] = tall ? [s.x - 19, s.y] : [s.x, s.y - 19], word = mistakes ? "좋아!" : ["착!", "착!", "좋아!", "빠르다!", "하나 더!", "완벽!"][nextN - 1];
+      { const [tx, ty] = tall ? [s.x - 19, s.y] : [s.x, s.y - 19], word = mistakes ? "좋아!" : ["착!", "좋아!", "빠르다!", "하나 더!", "완벽!"][nextN - 1];
         fx.insertAdjacentHTML("beforeend", `<g transform="translate(${tx.toFixed(1)},${ty.toFixed(1)})${tall ? " rotate(-90)" : ""}"><text class="mgp-pop good" x="0" y="0">${word}</text></g>`);
         const t = fx.lastElementChild; setTimeout(() => t.remove(), 720); }
-      last = s; nextN++; nx.textContent = nextN <= 6 ? `다음 ${nextN}` : "완료"; markNext();
-      if (nextN > 6) { if (!mistakes) burst(fx, s.x, s.y, { n: 16, colors: ["#FFC93C", "#FFFFFF", "#FF6B1A"], spread: 13, size: .9 }); finish(); }
+      last = s; nextN++; nx.textContent = nextN <= 5 ? `다음 ${nextN}` : "완료"; markNext();
+      if (nextN > 5) { if (!mistakes) burst(fx, s.x, s.y, { n: 16, colors: ["#FFC93C", "#FFFFFF", "#FF6B1A"], spread: 13, size: .9 }); finish(); }
     } else if (!g.classList.contains("ok")) { mistakes++; flash(g, "", 0, 0); }
   }));
   foeEls.forEach(g => g.addEventListener("pointerdown", () => {
@@ -17359,12 +17359,12 @@ function weightScene(tall = false) {
       <circle r="${(26 * WT.K).toFixed(1)}" fill="rgba(5,8,26,.55)" stroke="rgba(255,255,255,.08)"/>
       <circle r="${(10 * WT.K).toFixed(1)}" class="mg-target" fill="rgba(255,107,26,.12)"/>
       <circle id="ring" r="${(26 * WT.K).toFixed(1)}" class="mg-ring"/>
-      <text id="wtRep" y="-24.5" text-anchor="middle" class="mgw-rep">REP 1 / 6</text>
+      <text id="wtRep" y="-24.5" text-anchor="middle" class="mgw-rep">REP 1 / 5</text>
     </g>
     <text id="wtMsg" x="${WT.CX}" y="${WT.CY + 3}" text-anchor="middle" class="mg-shmsg mgw-msg"></text>
     <rect width="160" height="${WT.H}" fill="url(#wtVig)" pointer-events="none"/>
   </svg>
-  <div class="mg-hud"><span class="mg-dots" id="dots">${"<i></i>".repeat(6)}</span><span id="pts" class="num">0점</span></div>`;
+  <div class="mg-hud"><span class="mg-dots" id="dots">${"<i></i>".repeat(5)}</span><span id="pts" class="num">0점</span></div>`;
 }
 // a에서 b로 가는 팔다리: 시작 굵기 wa, 끝 굵기 wb, 가운데가 bulge만큼 불룩한 근육 모양
 function limb(a, b, wa, wb, bulge = 0.6) {
@@ -17471,8 +17471,8 @@ function weight(area, status, ctl, e, done, lv = 1, tall = false) {
     msg.setAttribute("class", `mg-shmsg mgw-msg show ${pts ? "goal" : "save"}`);
     setTimeout(() => {
       ring.classList.remove("perfect", "good", "miss"); msg.setAttribute("class", "mg-shmsg mgw-msg");
-      if (rep >= 6) return done(score >= 10 ? "S" : score >= 7 ? "A" : score >= 4 ? "B" : "C");
-      repEl.textContent = `REP ${rep + 1} / 6`;
+      if (rep >= 5) return done(score >= 8 ? "S" : score >= 6 ? "A" : score >= 3 ? "B" : "C");   // 다섯 번, 최대 10점
+      repEl.textContent = `REP ${rep + 1} / 5`;
       lift = null; t0 = performance.now(); nextDur(); lock = false;
     }, 480);
   };
@@ -17486,7 +17486,7 @@ function weight(area, status, ctl, e, done, lv = 1, tall = false) {
 // ── 수비 ────────────────────────────
 // 드리블 훈련과 같은 원근 화면을 반대로 씀: 공을 가진 공격수가 멀리서 나를 향해 달려옴.
 // 어깨가 한쪽으로 기울면(주황 화살표) 그쪽 길로 옮겨 서고, 초록 띠 안에 들어왔을 때 태클.
-// 같은 길 + 가운데(진한 띠) 2점 / 같은 길 + 띠 안 1점 / 다른 길·너무 이르거나 늦음 0점. 여섯 번.
+// 같은 길 + 가운데(진한 띠) 2점 / 같은 길 + 띠 안 1점 / 다른 길·너무 이르거나 늦음 0점. 다섯 번.
 const DF_C = 76;                                                  // 태클 판정 기준 깊이 (fy)
 function dfBand(y0, y1, cls) {
   const a = drY(y0), b = drY(y1);
@@ -17501,7 +17501,7 @@ function defendScene(tall = false, good = 11, perfect = 4) {
     .replace(/<g id="drBall"[\s\S]*?<\/g><\/g>/, "");             // 내 공은 없음 (공은 공격수가 가짐)
 }
 function defend(area, status, ctl, e, done, lv = 1, tall = false) {
-  const N = 6;
+  const N = 5;
   const speed = (31 - e * 9) * [1, 1, 1.12, 1.22, 1.32][lv];     // 공격수가 다가오는 속도 (fy/초)
   const good = (9 + e * 4) * (lv >= 4 ? 0.85 : 1), perfect = (3 + e * 1.8) * (lv >= 4 ? 0.85 : 1);
   const fakeP = [0, 0, 0, 0.35, 0.5][lv];                         // LV.3부터 한 번 속이고 들어옴
@@ -17602,7 +17602,7 @@ function defend(area, status, ctl, e, done, lv = 1, tall = false) {
       if (!atk.done && atk.y > DF_C + good + 5) resolve(0, "뚫렸다! 태클 타이밍을 놓쳤다", "late");
       if (atk.done && now > wait) {
         atk.el.remove(); atk = null; tackle = null;
-        if (n >= N) { cancelAnimationFrame(raf); document.removeEventListener("keydown", key); return done(score >= 10 ? "S" : score >= 7 ? "A" : score >= 4 ? "B" : "C"); }
+        if (n >= N) { cancelAnimationFrame(raf); document.removeEventListener("keydown", key); return done(score >= 8 ? "S" : score >= 6 ? "A" : score >= 3 ? "B" : "C"); }
         spawn(); status.textContent = "";
       }
     }
