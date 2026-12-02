@@ -367,3 +367,32 @@ td.tn { white-space: nowrap; }
 .sp-gauge b { left: 0; will-change: transform; }
 /* 화면을 다 덮는 미니게임 창이 떠 있는 동안 뒤 화면(흐림 효과가 많은 패널들)은 그리지 않음 */
 body:has(.backdrop.mg-tall) #app { visibility: hidden; }
+
+/* §120 훈련 화면 꾸밈: 훈련마다 색, 짧은 설명, 테두리, 점수 칸, 누르는 버튼 */
+.mg { --ac: #FF6B1A; --ac-d: #A8420C; }
+.mg.k-passing { --ac: #3DB2FF; --ac-d: #1A6FA8; }
+.mg.k-dribble { --ac: #2ED47A; --ac-d: #18874B; }
+.mg.k-weight { --ac: #B06CFF; --ac-d: #6B37B0; }
+.mg.k-defend { --ac: #5B7CFF; --ac-d: #3046B5; }
+.mg.k-sprint { --ac: #FFC93C; --ac-d: #B5860F; }
+.mg .mg-head .eyebrow { color: var(--ac); display: inline-flex; align-items: center; gap: 7px; }
+.mg .mg-head .eyebrow::before { content: ""; width: 5px; height: 13px; border-radius: 1px; background: var(--ac); transform: skewX(-14deg); }
+.mg .sub { font-size: 14px; line-height: 1.55; margin: 6px 0 12px; color: rgba(225, 231, 250, .82); word-break: keep-all; }
+.mg .sub > b:not(.mg-lvnote) { color: #fff; font-weight: 700; box-shadow: inset 0 -.38em 0 color-mix(in srgb, var(--ac) 45%, transparent); }
+.mg .mg-area { border: 1.5px solid color-mix(in srgb, var(--ac) 60%, transparent); border-radius: 14px; box-shadow: 0 10px 26px rgba(0, 0, 0, .45); }
+.mg .mg-area::before { content: ""; position: absolute; left: 0; right: 0; top: 0; height: 3px; background: var(--ac); z-index: 4; pointer-events: none; }
+.mg .mg-timer { height: 8px; border-radius: 2px; }
+.mg .mg-timer i { background: var(--ac); }
+.mg .mg-timer i.low { background: #FF3B4E; }
+.mg .mg-dots { gap: 6px; }
+.mg .mg-dots i { width: 15px; height: 15px; border-radius: 2px; background: rgba(255, 255, 255, .1); border: 1.5px solid rgba(255, 255, 255, .35); }
+.mg .mg-dots i.hit { background: var(--ac); border-color: var(--ac); }
+.mg .mg-dots i.top { background: #FFC93C; border-color: #FFE7A3; box-shadow: none; }
+.mg .mg-dots i.miss { background: rgba(140, 148, 170, .35); border-color: rgba(140, 148, 170, .5); }
+.mg .ctl-row .btn { border-radius: 14px; transition: transform .07s, box-shadow .07s; }
+.mg .ctl-row .btn-kit { box-shadow: 0 5px 0 #A8420C, 0 10px 18px rgba(0, 0, 0, .35) !important; }
+.mg .ctl-row .btn-kit:active { transform: translateY(4px); box-shadow: 0 1px 0 #A8420C !important; }
+.mg .ctl-row .btn-ghost { box-shadow: 0 4px 0 rgba(0, 0, 0, .45); }
+.mg .mg-dir { background: #1B2443; color: #fff; border: 1px solid rgba(255, 255, 255, .16); box-shadow: 0 5px 0 #0A0F22; font-size: 17px; }
+.mg .mg-dir:active { transform: translateY(4px); box-shadow: 0 1px 0 #0A0F22; background: #243058; }
+.mg .mg-dir .ar, .mg.k-defend .mg-dir { font-size: 24px; line-height: 1; vertical-align: -3px; }

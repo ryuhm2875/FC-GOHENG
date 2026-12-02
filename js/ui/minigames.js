@@ -7,12 +7,12 @@ import { sfx } from "./sfx.js";
 export const GRADES = { S: 1.5, A: 1.25, B: 1.0, C: 0.8 };
 const STAT_FOR = { shooting: "tech.shoot", passing: "tech.pass", dribble: "tech.dribble", weight: "phys.strength", defend: "tech.defense", sprint: "phys.speed" };
 const INFO = {
-  shooting: { title: "슈팅 훈련", tag: "SHOOTING DRILL", how: "조준점이 골문 위를 움직입니다. 우리 팀 골키퍼를 피해 구석을 노려 누르세요. 다섯 번 찹니다.", btn: "슈팅" },
-  passing:  { title: "패스 훈련", tag: "PASSING DRILL", how: "동료 등번호를 1부터 6까지 순서대로 빠르게 누르세요. 흰 유니폼 상대를 누르면 끊깁니다.", btn: null },
-  dribble:  { title: "드리블 훈련", tag: "DRIBBLE DRILL", how: "공을 몰고 가며 앞에 놓인 마네킹과 콘을 왼쪽·오른쪽으로 피하세요. 12초 동안 몰고 가면 끝입니다. 방향키나 화면을 밀어서도 움직일 수 있습니다.", btn: null },
-  weight:   { title: "웨이트 트레이닝", tag: "STRENGTH", how: "줄어드는 원이 주황 테두리에 닿는 순간 누르세요. 여섯 번 들어 올립니다.", btn: "들어 올리기" },
-  defend:   { title: "수비 훈련", tag: "1 ON 1 DEFENDING", how: "조끼 입은 동료와 1 대 1입니다. 어깨가 기우는 쪽(주황 화살표)으로 ◀ ▶ 옮겨 서고, 초록 띠 안에 들어왔을 때 태클하세요. 여섯 번 막습니다.", btn: null },
-  sprint:   { title: "스프린트 훈련", tag: "40M SPRINT", how: "코치님 호루라기(삑!)에 맞춰 버튼을 누르면 출발합니다. 누르고 있으면 힘 게이지가 오르고, 떼면 내려갑니다. 게이지를 초록 칸에 맞춰 두면 최고 속도, 빨간 칸까지 올리면 다리가 풀립니다. 40m 달리기.", btn: null },
+  shooting: { title: "슈팅 훈련", tag: "SHOOTING DRILL", how: "움직이는 조준점을 보고 <b>골키퍼 반대쪽 구석</b>에서 누르세요. 다섯 번 찹니다.", btn: "슈팅" },
+  passing:  { title: "패스 훈련", tag: "PASSING DRILL", how: "동료 등번호를 <b>1부터 6까지 순서대로</b> 빠르게 누르세요. 흰 유니폼은 상대입니다.", btn: null },
+  dribble:  { title: "드리블 훈련", tag: "DRIBBLE DRILL", how: "◀ ▶ 버튼이나 화면을 밀어 <b>마네킹과 콘을 피하세요</b>. 12초 버티면 끝납니다.", btn: null },
+  weight:   { title: "웨이트 트레이닝", tag: "STRENGTH", how: "줄어드는 원이 <b>주황 테두리에 닿을 때</b> 누르세요. 여섯 번 듭니다.", btn: "들어 올리기" },
+  defend:   { title: "수비 훈련", tag: "1 ON 1 DEFENDING", how: "<b>어깨가 기우는 쪽(주황 화살표)</b>으로 옮겨 서고, 초록 띠 안에서 태클하세요. 여섯 번 막습니다.", btn: null },
+  sprint:   { title: "스프린트 훈련", tag: "40M SPRINT", how: "호루라기(삑!)가 울리면 누른 채 출발. 힘 게이지를 <b>초록 칸</b>에 맞추고, 빨간 칸은 피하세요.", btn: null },
 };
 const ease = v => Math.max(0, Math.min(1, (v - 20) / 60));
 export function statFor(kind) { return STAT_FOR[kind]; }
@@ -111,7 +111,7 @@ export function playMinigame(kind, statValue, slotLabel) {
     // 세로로 긴 휴대폰 화면: 창을 화면 가득 띄우고 장면도 세로형으로 그림
     const tall = innerHeight / innerWidth > 1.3 && innerWidth < 700;
     let finished = false, stop = () => {};
-    const html = `<div class="mg">
+    const html = `<div class="mg k-${kind}">
       <div class="mg-head"><span class="eyebrow">${info.tag}</span><h2>${info.title}</h2><span class="mg-lv lv${lv}">LV.${lv} ${LV_NAME[lv]}</span><span class="mute">${slotLabel}</span></div>
       <p class="sub">${info.how}${LV_NOTE[kind][lv] ? ` <b class="mg-lvnote">${LV_NOTE[kind][lv]}</b>` : ""}</p>
       <div class="mg-area k-${kind}" id="mga"></div>
@@ -809,7 +809,7 @@ function dribble(area, status, ctl, e, done, lv = 1, tall = false) {
   area.innerHTML = `<div class="mgd-wrap" id="lanes">${dribbleScene(tall)}</div>
     <div class="mg-hud"><span class="mg-timer"><i id="tbar"></i></span><span id="hits" class="num">건드림 0</span></div>`;
   const conesG = area.querySelector("#drCones");
-  ctl.innerHTML = `<button class="btn mg-dir" data-l>◀ 왼쪽</button><button class="btn mg-dir" data-r>오른쪽 ▶</button>`;
+  ctl.innerHTML = `<button class="btn mg-dir" data-l><span class="ar">◀</span> 왼쪽</button><button class="btn mg-dir" data-r>오른쪽 <span class="ar">▶</span></button>`;
   const lanes = area.querySelector("#lanes"), tbar = area.querySelector("#tbar"), hitsEl = area.querySelector("#hits");
   const stripesG = area.querySelector("#drStripes"), backG = area.querySelector("#drBack"), frontG = area.querySelector("#drFront"), fxG = area.querySelector("#drFx");
   const meG = area.querySelector("#drMe"), leanG = area.querySelector("#drLean"), legs = area.querySelector("#drLegs"),
