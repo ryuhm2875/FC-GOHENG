@@ -54,7 +54,7 @@ function figSvg(i) {
   const leg = `<g class="lg"><rect x="-.5" y="-.31" width="1.35" height=".62" rx=".31" class="fs"/><ellipse cx=".92" rx=".42" ry=".33" class="fb"/></g>`;
   const arm = `<g class="am"><ellipse rx=".64" ry=".35" class="fj"/><circle cx=".62" r=".28" style="fill:${sk};stroke:none"/></g>`;
   return `<g class="fig"><g transform="scale(1.3)"><ellipse cx=".5" cy=".6" rx="1.8" ry="1.4" class="fsh"/>${leg}${leg}${arm}${arm}`
-    + `<ellipse rx="1" ry="1.62" class="fj ft"/><path d="M-.55 -1.25Q.45 -1.5 .8 -.6" class="flt"/><circle r=".68" style="fill:${sk};stroke:none"/><circle cx="-.13" r=".6" style="fill:${hr};stroke:none"/></g></g>`;
+    + `<ellipse rx="1" ry="1.62" class="fj ft"/><path d="M-.55 -1.25Q.45 -1.5 .8 -.6" class="flt"/><g class="hd"><circle r=".68" style="fill:${sk};stroke:none"/><circle cx="-.13" r=".6" style="fill:${hr};stroke:none"/></g></g></g>`;
 }
 function pitchSvg(players, kit, us = null) {
   return `<svg class="pitch" viewBox="0 0 105 68" role="img" aria-label="경기장" style="--opp:${kit.fill};--opp2:${kit.stroke};--oppText:${kit.text};--oppGk:${kit.gk};--oppGkText:${kit.gkText}${us ? `;--us:${us.fill};--us2:${us.stroke};--usText:${us.text}; --usGk:${us.gk};--usGkText:${us.gkText}${us.me ? `;--me:${us.me}` : ""}` : ""}">
@@ -197,6 +197,7 @@ export function showMatch(app, m, onDone) {
   // 움직임 줄이기(윈도우 '애니메이션 효과' 끔, 안드로이드 '애니메이션 삭제', 아이폰 '동작 줄이기')를 켜 둬도 경기장은 그대로 움직임.
   // 바둑알 움직임이 경기 자체라서. 골 장면 화면 확대·내 선수 고리 깜빡임 같은 꾸밈만 끔 (HANDOFF §46)
   const pitch = createPitch({ svg, players, dotEls, ballEl, shadowEl, trailEl, calm: false });
+  if (location.search.includes("dev")) window.__pitch = pitch;   // 점검 도구용 (tools/dev/pose-audit.mjs)
   // 선택 창이 뜰 때: 문장에 이름이 나온 선수의 바둑알 위에 이름표를 띄움 (한 번에 셋까지, 나는 '나' 표시가 있어 뺌). 평소에는 공 가진 선수 이름만 뜸 (pitch.js)
   const saying = [];                                                    // 지금 이름표가 떠 있는 바둑알 (오래된 것부터)
   const unsay = el => { el.classList.remove("say"); clearTimeout(el._say); const i = saying.indexOf(el); if (i >= 0) saying.splice(i, 1); };
