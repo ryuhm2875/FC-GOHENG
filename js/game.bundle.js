@@ -35,11 +35,14 @@ const STAT_INFO = {
   "tech.defense": ["태클·가로채기 장면의 성공률을 정합니다.",
     "수비수·미드필더라면 상대가 공격할 때 내가 알아서 공을 끊어 낼 확률도 올라갑니다.",
     "수비 훈련 미니게임이 쉬워집니다."],
-  "phys.speed": ["뒷공간으로 뛰어드는 장면, 따라붙어 막는 장면의 성공률을 정합니다.", "스프린트 훈련 미니게임의 초록 칸이 넓어집니다."],
+  "phys.speed": ["뒷공간으로 뛰어드는 장면, 따라붙어 막는 장면의 성공률을 정합니다.",
+    "경기장에서 내가 달리는 속도도 빨라집니다. 뒷공간 경주에서 수비보다 먼저 닿기 쉽고, 동료들이 뒷공간 패스를 더 자주 줍니다.",
+    "스프린트 훈련 미니게임의 초록 칸이 넓어집니다."],
   "phys.agility": ["방향을 바꾸며 빠져나가는 장면의 성공률을 정합니다.", "바이시클킥 같은 곡예 슈팅의 골 확률에도 들어갑니다."],
   "phys.stamina": ["후반에 덜 무뎌집니다. 60보다 낮으면 후반으로 갈수록 모든 선택의 성공률이 조금씩 떨어집니다.",
+    "경기장에서도 후반에 다리가 덜 무거워져, 늦은 시간까지 처음 속도에 가깝게 뜁니다.",
     "65 이상에서 합숙 훈련을 두 번 다녀오면 특성 '강철 체력'이 생깁니다."],
-  "phys.strength": ["몸싸움 장면의 성공률을 정합니다.", "고등학교 형들과 연습경기를 할 때 키와 함께 체격 차이를 줄여 줍니다.",
+  "phys.strength": ["몸싸움 장면의 성공률을 정합니다.", "경기장에서 공을 다투다 부딪힐 때도 덜 밀립니다.", "고등학교 형들과 연습경기를 할 때 키와 함께 체격 차이를 줄여 줍니다.",
     "웨이트 트레이닝 미니게임이 쉬워집니다. 키가 클 때 조금씩 함께 오릅니다."],
   "phys.jump": ["공중볼 경합과 헤딩 장면의 성공률을 정합니다. 헤딩슛 골 확률의 60%를 차지합니다.",
     "키가 클 때 조금씩 함께 오릅니다."],
@@ -6037,11 +6040,16 @@ const WX = {
 const wxOf = S => WX[S.wx] || WX.clear;
 // 후반 중반부터 다들 다리가 무거워짐: 이동·스프린트가 조금씩 느려져 자연스럽게 공간이 생긴다
 // (장면 연출·대본·승부차기는 그대로: 그때는 속도를 줄이지 않음)
-function legSpeed(S) {
-  if (S.stage || S.so) return 1;
+// 선수마다 체력(sta)이 달라서, 여기서는 "보통 체력 선수가 얼마나 느려지나"만 셈: 실제 속도 = 1 - 이 값 × sta
+function legDrop(S) {
+  if (S.stage || S.so) return 0;
   const k = clamp((playT(S) * RATE / 60 - 46) / 22, 0, 1);        // 46분부터 68분까지 서서히
-  return 1 - 0.055 * k * wxOf(S).fat;
+  return 0.055 * k * wxOf(S).fat;
 }
+// 선수 몸 (§A): pace 빠르기 배율(1이 보통), sta 후반 피로 배율(1이 보통, 작을수록 덜 지침), bod 몸싸움(0이 보통, 능력치 점수 차)
+// 셋 다 보통이면 예전 계산과 한 자리도 다르지 않음. 장면 연출·대본·승부차기 중에는 빠르기를 쓰지 않음 (연출 시간이 어긋나지 않게)
+const PACE_LO = 0.92, PACE_HI = 1.08, BOD_K = 150, PACE_MAXV = 9.5;
+const freePlay = S => !S.stage && !S.so && !S.scur && !S.script.length;
 
 // 대본 목표 (모양을 하나로 맞춰 두면 빨라짐)
 const OV = (x, y, v, f = "") => ({ x, y, v, recv: f === "recv", carry: f === "carry", plan: f === "plan", keep: f === "keep", stage: f === "stage" });
@@ -6076,7 +6084,7 @@ function createSim(cfg) {
     const [, pos, i] = p.id.split("-");
     const role = ROLES[pos][+i] || pos;
     return { id: p.id, team: p.team, pos: p.pos, name: p.name, number: p.number, me: !!p.me, st: { pass: 50, shoot: 50, drib: 50, def: 50, jump: 50, ...p.st },
-      longShot: !!p.longShot, ace: !!p.ace, qMul: p.qMul || null, slot: p.slot ?? null, tune: p.tune || [0, 0, 0],   // tune: 세부 포지션 [공격, 수비] 앞뒤 조정, [2] 공격할 때 터치라인 쪽으로 (m)
+      longShot: !!p.longShot, ace: !!p.ace, pace: clamp(p.pace ?? 1, PACE_LO, PACE_HI), sta: clamp(p.sta ?? 1, 0.4, 1.6), bod: clamp(p.bod ?? 0, -20, 20), qMul: p.qMul || null, slot: p.slot ?? null, tune: p.tune || [0, 0, 0],   // tune: 세부 포지션 [공격, 수비] 앞뒤 조정, [2] 공격할 때 터치라인 쪽으로 (m)
       role, ri: RI[role], runner: ["ST1", "ST2", "LM", "RM"].includes(role), x: 0, y: 0, vx: 0, vy: 0, tx: 0, ty: 0, v: JOG, ov: null, stun: 0, cool: 0,
       press: false, held: false, pressedAt: 0, eng: 0, waitT: 0,
       runUntil: 0, runTo: [0, 0], overlap: false, ovStay: 0, boxRun: false, cRun: false,   // 경기 중에 쓰는 값도 처음부터 만들어 둠 (객체 모양이 바뀌면 느려짐)
@@ -6426,11 +6434,12 @@ function targets(S) {
   }
 }
 function movePlayers(S) {
-  const ACC = 16 * DT, fat = legSpeed(S);          // fat: 후반으로 갈수록 1 → 0.95 정도
+  const ACC = 16 * DT, drop = legDrop(S), free = freePlay(S);          // drop: 후반으로 갈수록 0 → 0.055 정도 (보통 체력 기준)
   for (const p of S.P) {
     if (p.stun > 0) p.stun -= DT;
     const dx = p.tx - p.x, dy = p.ty - p.y, d = hyp(dx, dy);
-    const v = d < 0.05 ? 0 : Math.min(p.v * fat, d * 2.2);
+    const fat = 1 - drop * p.sta;
+    const v = d < 0.05 ? 0 : Math.min(p.v * fat * (free && p.v <= PACE_MAXV ? p.pace : 1), d * 2.2);   // 빠르기는 경기 중 달리기에만 (공 받으러 뛰는 9.5m/s까지. 따라잡기용 특별 속도 11m/s는 그대로)
     const wx = d < 0.05 ? 0 : dx / d * v, wy = d < 0.05 ? 0 : dy / d * v;
     let ax = wx - p.vx, ay = wy - p.vy; const am = hyp(ax, ay);
     const acc = p.ov && p.ov.v >= 11 ? ACC * 2 : ACC;
@@ -6469,9 +6478,9 @@ function laneRisk(S, from, to, tp, air) {
     const lx = b.x + (tp[0] - b.x) * s, ly = b.y + (tp[1] - b.y) * s;
     const dl = hyp(o.x - lx, o.y - ly);
     const tb = 0.1 + s * T;
-    const to_ = Math.max(0, dl - (o.pos === "GK" ? 1.6 : 0.9)) / 7.6 + 0.22 + (o.stun > 0 ? 0.4 : 0);
+    const to_ = Math.max(0, dl - (o.pos === "GK" ? 1.6 : 0.9)) / (7.6 * o.pace) + 0.22 + (o.stun > 0 ? 0.4 : 0);
     let pi = sig((tb - to_) * 5) * (air ? 0.5 : S.ik) * Math.exp((o.st.def - passQ) / 70) * (ox(from.team, lx) > 70 ? S.ft : 1);
-    if (s > 0.92 && to) { const tr = hyp(to.x - tp[0], to.y - tp[1]) / 7.6; pi *= clamp(1.4 - (to_ - tr) * 1.5, 0.3, 1.4); }
+    if (s > 0.92 && to) { const tr = hyp(to.x - tp[0], to.y - tp[1]) / (7.6 * to.pace); pi *= clamp(1.4 - (to_ - tr) * 1.5, 0.3, 1.4); }
     pi = clamp(pi, 0, 0.92);
     if (pi > 0.01) { list.push([o, pi, [lx, ly], s]); keep *= 1 - pi; }
   }
@@ -6523,6 +6532,12 @@ function oneOnOneAct(S, H) {
   if (dGoal <= 12) { shoot(S, H, {}); return true; }
   H.ov = OV(clamp(H.x + g * 6, 2, 103), clamp(H.y + (34 - H.y) * 0.3, 3, 65), DRIB + 0.8, "carry");   // 골문 쪽으로 몰고 감
   S.decideAt = S.t + 0.3; return true;
+}
+// 그 자리에서 가장 가까운 상대 필드 선수의 빠르기 (뒷공간 경주 상대)
+function foePace(S, foe, at) {
+  let best = null, bd = 99;
+  for (const o of S.P) { if (o.team !== foe || !o.ri || o.pos === "GK") continue; const d = hyp(o.x - at[0], o.y - at[1]); if (d < bd) { bd = d; best = o; } }
+  return best ? best.pace : 1;
 }
 function decide(S) {
   const H = S.holder; if (!H) return;
@@ -6603,6 +6618,7 @@ function decide(S) {
           const lr2 = laneRisk(S, H, r, sp, air2);
           let u2 = (1 - lr2.risk) * (keepV(sx, sy) + clamp(sx - hx, -15, 30) * S.prog) - lr2.risk * lossV((hx + sx) / 2, (hy + sy) / 2);
           u2 *= (S.style[team]?.counter ? 1.15 : 1) * (air2 ? 0.45 : 1);
+          if (u2 > 0) { const fp = foePace(S, foe, sp); if (r.pace !== 1 || fp !== 1) u2 *= clamp(1 + (r.pace - fp) * 4, 0.75, 1.35); }   // 발 빠른 선수에게는 뒷공간 패스를 더 (§A)
           if (r.me && S.bias?.me) u2 = u2 > 0 ? u2 * S.bias.me : u2;
           opts.push({ k: "pass", r, tp: sp, air: air2, through: true, space: true, u: u2 > 0 ? u2 * noise() : u2, risk: lr2.risk });
         }
@@ -6639,7 +6655,7 @@ function decide(S) {
     const va = keepV(ox(team, ahead[0]), oy(team, ahead[1])) + 7 * S.prog;
     let carryU;
     if (front || block > 0.6) {
-      const pT = clamp(S.tk + 0.06 + ((nearO?.st.def ?? 50) - H.st.drib) / 85, 0.1, 0.8);
+      const pT = clamp(S.tk + 0.06 + ((nearO?.st.def ?? 50) - H.st.drib) / 85 + ((nearO?.bod ?? 0) - H.bod) / BOD_K, 0.1, 0.8);
       carryU = (1 - pT) * va - pT * lose * 0.9;
     } else carryU = va * (1 - Math.min(0.5, block * 0.25)) * (near < 6 ? 0.75 : 1);
     if (st.counter && S.chain.length < 3) carryU *= 1.15;
@@ -6997,6 +7013,7 @@ function newPlan(S, H, force = false) {
   if (rand() > pA) { S.plan = { team, recycle: true, until: S.t + range(1.8, 3.6) }; return; }
   const mates = S.P.filter(p => p.team === team);
   const hasLong = mates.some(p => p.longShot && p.ri);
+  let fwPace = 1; for (const p of mates) if (p.pos === "FW" && p.pace > fwPace) fwPace = p.pace;   // 발 빠른 공격수가 있으면 뒷공간을 노리는 공격을 더 (§A)
   const pairs = [];
   for (const pl of OPEN_PLAYS) {
     let w = pl.weight;
@@ -7009,6 +7026,7 @@ function newPlan(S, H, force = false) {
     if (pl.id === "longshot" && !hasLong) continue;
     if (S.bias?.planPos && team === "us" && pl.steps.some(st => st.who === S.bias.planPos && st.at[0] >= 78)) w *= 2.5;   // 내 장면을 기다릴 때: 내가 마무리 근처에 끼는 공격
     if (S.bias?.lure && S.bias.lureTeam === team && S.bias.lure.includes(pl.id)) w *= 3;   // 기다리는 장면의 모양을 만드는 공격 (data/scenes.js lure)
+    if (fwPace > 1 && (pl.id === "counter" || pl.steps.some(x => x.behind))) w *= 1 + (fwPace - 1) * 6;
     if (st.long && ["long", "keeper", "switch", "recycleSwitch"].includes(pl.id)) w *= 1.8;
     if (st.cross && ["wing", "overlap", "wingdribble", "cutin"].includes(pl.id)) w *= 2.2;   // 측면형: 측면에서 안으로 접는 컷인도 어울림 (§99)
     if (st.keep && ["build", "buildup", "onetwo", "triangle", "recycleSwitch"].includes(pl.id)) w *= 1.5;   // 점유형: 짧은 삼각 패스·템포 전환
@@ -7061,6 +7079,7 @@ function planNext(S) {
     let d = hyp(p.x - zx, p.y - zy);
     if (p.me) d *= S.bias?.me ? 0.35 : (S.meBias ?? 1);    // 내 차례가 다가오면, 그리고 잘할수록 공이 나에게 더 자주 옴
     if (p.ace && S.style[team]?.ace) d *= 0.6;
+    if (step.behind && p.pace > 1) d *= 1 - (p.pace - 1) * 4;   // 뒷공간으로 뛰는 단계는 발 빠른 선수에게 (§A)
     if (d < bd) { bd = d; best = p; }
   }
   if (!best) return null;
@@ -7183,7 +7202,7 @@ function duels(S) {
     const rough = S.style[d.team]?.rough ? 1.5 : 1;
     const inPlan = S.plan && !S.plan.recycle && S.plan.team === H.team;
     const building = S.plan?.build && S.plan.team === H.team;
-    let p = clamp((S.tk * (ox(H.team, H.x) > 70 ? S.ft : 1) + (d.st.def - H.st.drib) / 85) * (inPlan ? (S.brk?.[H.team] ?? S.brk0) : 1) * (building ? 0.75 : 1), 0.04, 0.75);
+    let p = clamp((S.tk * (ox(H.team, H.x) > 70 ? S.ft : 1) + (d.st.def - H.st.drib) / 85 + (d.bod - H.bod) / BOD_K) * (inPlan ? (S.brk?.[H.team] ?? S.brk0) : 1) * (building ? 0.75 : 1), 0.04, 0.75);
     const r = rand();
     if (r < p) {
       const keep = rand() < 0.75;                            // 뺏어서 가짐 / 발로 쳐 내 흘러감 (해설이 '빼앗았다'라고 말해도 되는지, §90)
@@ -7930,7 +7949,7 @@ __m["js/engine/match.js"] = (function () {
 const {JN_TALK, SITUATIONS, OUTCOMES, LINES, HALFTIME_TALK, HT_TALK, PLAYS, FINISH, RESULT, AMBIENT, TO_ME, SIGNATURE, ME_IN_PLAY, BREAK, PREMATCH, FLOW, SIM_LINES} = __m["data/match.js"];
 const {SURNAMES, GIVEN_NAMES} = __m["data/world.js"];
 const {POSITIONS, DETAIL_POS} = __m["data/player.js"];
-const {GOALKEEPERS, STAFF} = __m["data/roster.js"];
+const {GOALKEEPERS, STAFF, ROSTER} = __m["data/roster.js"];
 const {JN_STAFF} = __m["js/engine/jn.js"];
 const {rand, int, range, normal, chance, pick, weighted, clamp, getPath, shuffle} = __m["js/rng.js"];
 const {ovr, depthChart, teamStrength, activeRoster, mateGrade} = __m["js/engine/team.js"];
@@ -8144,7 +8163,7 @@ function timingOf(c) {
 // 모두 우리 전력 − 상대 전력(D)에 따라 바뀜
 // 시험 도구(tools/dev)가 경기 끝마다 내용을 받아 볼 수 있게
 const DEV = { onFinish: null };
-const CAL = { sp: 1, gs: 1, brk: 0.1, kb: 30, a0: 2, ka: 14, cu: 6.0, kcu: 5.8, kcun: 80, ct: 2.95, kct: 22, kctn: 13, ft: 0.2, meShot: 1.08, meBias: 0.62, meBiasMF: 1.0, luck: 0.5, mq: 0.8, fin: 0.105, dfk: 1.45, mfk: 0.6, rk: { FW: 0.82, MF: 1.08, DF: 1.1 }, dfCS: 0.45 };   // mq: 선발 경기에서 내 순간이 하나 더 생길 확률, fin: 내 순간 슈팅 성공률 보정, dfk: 수비수가 경기 흐름 중 해낸 수비 기여 배수, mfk: 미드필더 선택 하나가 평점에 주는 몫 (선택이 많은 만큼), rk: 포지션별 평점 배율, dfCS: 수비수 무실점 가산
+const CAL = { phys: 1, sp: 1, gs: 1, brk: 0.1, kb: 30, a0: 2, ka: 14, cu: 6.0, kcu: 5.8, kcun: 80, ct: 2.95, kct: 22, kctn: 13, ft: 0.2, meShot: 1.08, meBias: 0.62, meBiasMF: 1.0, luck: 0.5, mq: 0.8, fin: 0.105, dfk: 1.45, mfk: 0.6, rk: { FW: 0.82, MF: 1.08, DF: 1.1 }, dfCS: 0.45 };   // mq: 선발 경기에서 내 순간이 하나 더 생길 확률, fin: 내 순간 슈팅 성공률 보정, dfk: 수비수가 경기 흐름 중 해낸 수비 기여 배수, mfk: 미드필더 선택 하나가 평점에 주는 몫 (선택이 많은 만큼), rk: 포지션별 평점 배율, dfCS: 수비수 무실점 가산
 const sig = x => 1 / (1 + Math.exp(-x));
 
 // 상대 성향 → 경기장 움직임
@@ -8186,6 +8205,45 @@ const HT_ORDER_LINE = {
 
 // 경기장 위 22명 (우리 팀은 왼쪽 수비 → 오른쪽 공격). 점 하나하나가 명단의 실제 선수와 이어져 있음
 const SLOTS = [["GK", 1], ["DF", 4], ["MF", 4], ["FW", 2]];
+// ── 선수 몸과 특기 (§A·§C) ──
+// 상대 핵심 선수의 특기(data/world.js OPPONENT_STARS 넷째 칸)와 우리 동료 성향(data/roster.js style)을 경기장 값으로 바꿉니다.
+// 능력치 묶음(st)은 그 능력치를 올리고 나머지 넷을 조금씩 내려 합이 0 (팀 전체 힘은 그대로, 색깔만 달라짐).
+// 몸 묶음(pace 빠르기, bod 몸싸움, sta 후반 피로 배율)은 대신 다섯 능력치를 1씩 내림. 표에 없는 특기는 아무것도 바꾸지 않음
+const BODY_GROUP = {
+  pace: { pace: 0.07 }, body: { bod: 12 }, engine: { sta: -0.45 },
+  air: { st: "jump", up: 8 }, feet: { st: "drib", up: 6 }, pass: { st: "pass", up: 6 }, shot: { st: "shoot", up: 6 }, def: { st: "def", up: 6 },
+};
+const TRAIT_GROUP = {
+  "스피드": "pace", "침투": "pace", "뒷공간 침투": "pace", "빠른 역습": "pace",
+  "헤더": "air", "제공권": "air", "공중볼": "air",
+  "힘": "body", "몸싸움": "body", "거친 몸싸움": "body", "투지": "body",
+  "활동량": "engine", "지치지 않는 체력": "engine", "끈질긴 압박": "engine", "전방 압박": "engine",
+  "드리블": "feet", "탈압박": "feet", "드리블 돌파": "feet", "침착함": "feet",
+  "킬패스": "pass", "롱패스": "pass", "왼발 롱패스": "pass", "바람을 읽는 롱볼": "pass", "패스": "pass", "짧은 패스": "pass", "전진 패스": "pass", "빌드업": "pass", "경기 조율": "pass",
+  "중거리 슛": "shot", "골 결정력": "shot", "결정력": "shot", "왼발 슛": "shot", "오른발 감아 차기": "shot", "프리킥": "shot", "세트피스 킥": "shot", "문전 위치 선정": "shot",
+  "태클": "def", "1 대 1 수비": "def", "커버 수비": "def", "대인 마크": "def", "수비 조율": "def",
+};
+const STYLE_GROUP = { "스피드": "pace", "패서": "pass", "파이터": "body", "테크닉": "feet", "골잡이": "shot", "철벽": "def" };   // 우리 동료 성향
+const ST_KEYS = ["pass", "shoot", "drib", "def", "jump"];
+// x: 경기장 선수 정보 (st가 이미 있음). group 묶음 이름, k 세기 (동료 성향은 0.8)
+function applyGroup(x, group, k = 1) {
+  const g = BODY_GROUP[group];
+  if (!g || CAL.phys === 0) return;
+  if (g.st) { for (const s of ST_KEYS) x.st[s] += s === g.st ? g.up * k : -g.up * k / 4; return; }
+  for (const s of ST_KEYS) x.st[s] -= k;
+  if (g.pace) x.pace = (x.pace ?? 1) + g.pace * k;
+  if (g.bod) x.bod = (x.bod ?? 0) + g.bod * k;
+  if (g.sta) x.sta = (x.sta ?? 1) + g.sta * k;
+}
+const mateStyle = name => ROSTER.find(r => r.name === name)?.style || null;   // 저장 파일이 아니라 data에서 바로 읽음 (선생님이 고치면 바로 반영)
+// 내 몸: 스피드·체력·몸싸움을 내 종합 능력치와 비교 (실력 자체는 이미 팀 전력·능력치에 들어 있음. 여기서는 어떤 몸을 가진 선수인지만)
+function myBody(state, m, x) {
+  if (CAL.phys === 0) return;
+  const pl = state.player, ph = pl.stats.phys, o = ovr(pl);
+  x.pace = 1 + clamp((ph.speed - o) / 250, -0.06, 0.06);
+  x.sta = clamp(1 - (ph.stamina - o) / 50, 0.6, 1.4) * (hasTrait(pl, "ironLungs") ? 0.5 : 1);
+  x.bod = clamp((ph.strength - o) * 0.6, -10, 10);
+}
 const TILT = { GK: {}, DF: { pass: -2, shoot: -12, drib: -8, def: 6, jump: 4 }, MF: { pass: 4, shoot: -2, drib: 2, def: -2, jump: 0 }, FW: { pass: -2, shoot: 6, drib: 4, def: -12, jump: 2 } };
 function pitchPlayers(state, m) {
   const p = state.player;
@@ -8200,13 +8258,19 @@ function pitchPlayers(state, m) {
       const mySlot = pos === p.position && i === mySlotOf(p);
       if (mySlot && m.status === "start") { ours[pos].splice(i, 0, { name: p.name, number: p.number }); who = ours[pos][i]; me = true; }
       const base = m.ours + ((who?.ovr ?? avg) - avg) * 0.5;
-      list.push({ id: `u-${pos}-${i}`, team: "us", pos, name: who?.name ?? "", number: who?.number ?? "", me, subSlot: mySlot && m.status === "sub",
+      const u = { id: `u-${pos}-${i}`, team: "us", pos, name: who?.name ?? "", number: who?.number ?? "", me, subSlot: mySlot && m.status === "sub",
         st: me ? myStats(p) : st(base, pos), tune: mySlot ? detailOf(p)?.tune : null, longShot: me ? p.stats.tech.shoot >= 62 && pos !== "DF" : pos === "MF" && (who?.ovr ?? 0) >= 64,
-        qMul: me ? myShotMul(state, m) : null });
+        qMul: me ? myShotMul(state, m) : null };
+      if (me) myBody(state, m, u);
+      else if (pos !== "GK" && who?.name && !m.fx.jn) applyGroup(u, STYLE_GROUP[mateStyle(who.name)], 0.8);
+      list.push(u);
       const opp = pos === "GK" ? { name: m.gk.them, number: 1 } : m.oppPlayers.filter(o => o.pos === pos)[i];
       const ace = !!(opp && m.oppAce && opp.name === m.oppAce.name);
-      list.push({ id: `t-${pos}-${i}`, team: "them", pos, name: opp?.name ?? "", number: opp?.number ?? "", me: false,
-        st: st(m.theirs + (ace ? 6 : opp?.star != null ? 3 : 0), pos), ace, longShot: ace && pos !== "DF" });
+      const t = { id: `t-${pos}-${i}`, team: "them", pos, name: opp?.name ?? "", number: opp?.number ?? "", me: false,
+        st: st(m.theirs + (ace ? 6 : opp?.star != null ? 3 : 0), pos), ace, longShot: ace && pos !== "DF" };
+      if (opp?.trait) applyGroup(t, TRAIT_GROUP[opp.trait]);
+      else if (m.fx.practice && opp?.name) applyGroup(t, STYLE_GROUP[mateStyle(opp.name)], 0.8);   // 청백전 B조도 우리 축구부 선수
+      list.push(t);
     }
   }
   return list;
@@ -8289,7 +8353,7 @@ function prepareMatch(state, info, fx) {
     }
     oppPlayers.sort((a, b) => ["DF", "MF", "FW"].indexOf(a.pos) - ["DF", "MF", "FW"].indexOf(b.pos));
   } else if (known) {
-    oppPlayers = known.lineup.map(x => ({ name: x.name, number: x.number, pos: x.pos, star: x.star }));
+    oppPlayers = known.lineup.map(x => ({ name: x.name, number: x.number, pos: x.pos, star: x.star, trait: x.trait || null }));
     oppPlayers.forEach(x => usedNames.add(x.name));
     for (const [pos, n] of [["DF", 4], ["MF", 4], ["FW", 2]]) {
       for (let have = oppPlayers.filter(x => x.pos === pos).length; have < n; have++) {
@@ -8762,10 +8826,15 @@ function swapMe(m, who, _me) {
   const p = meOf(m.sim); if (!p) return;
   p.me = false; p.name = who.name; p.number = who.number; p.qMul = null; p.longShot = false;
   p.st = { pass: m.ours, shoot: m.ours, drib: m.ours, def: m.ours, jump: m.ours };
+  p.pace = 1; p.sta = 1; p.bod = 0;                          // 들어온 동료는 보통 몸 (§A)
 }
 function swapIn(state, m, tok) {
   const pl = state.player;
   tok.me = true; tok.name = pl.name; tok.number = pl.number; tok.st = myStats(pl); tok.qMul = myShotMul(state, m);
+  if (CAL.phys !== 0) {                                        // 내 몸 (§A): 후반에 들어와 다리가 가벼움
+    const b = { st: {} }; myBody(state, m, b);
+    tok.pace = clamp(b.pace, 0.92, 1.08); tok.bod = clamp(b.bod, -20, 20); tok.sta = clamp(b.sta * 0.5, 0.4, 1.6);
+  }
   tok.longShot = pl.stats.tech.shoot >= 62 && tok.pos !== "DF";
 }
 
@@ -10093,7 +10162,8 @@ function resolve(state, m, ci, timing = null) {
   else if (out === "decoy") teammateFinish(0.3, ["{mate|이/가} 빈 공간에서 마무리한다! 골!", "내가 비운 자리로 {mate|이/가} 뛰어들었다! 골!"], LINES.assistMiss, false);   // 도움은 아니지만 공간을 만든 몫
   // 골키퍼 앞 장면: 동료의 슈팅을 골키퍼가 잡거나(시야를 못 가렸을 때·흘러나온 공을 노렸는데 잡았을 때) 쳐 냄(흘러나온 공을 내가)
   if (scSit.screen && (out === "miss" && !/방향/.test(c.label) || out === "shot" && /쳐 낼/.test(c.label))) {
-    m.stats.us.shots++; m.stats.us.on++;
+    if (!(out === "miss" && isShotChoice(c) && !CLEAR_FIRST.test(outTpl))) m.stats.us.shots++;   // 위에서 '빗나간 슈팅'으로 이미 센 경우는 한 번만 ("쳐 낼 공을 노린다" 실패: 동료 슈팅 한 번)
+    m.stats.us.on++;
     if (out === "miss") R = { who: "mate", res: "save", kind: "long", save: "catch" };
   }
   if (out === "pkAgainst") concede(0.74, LINES.pkAgainstGoal, LINES.pkAgainstSave);
@@ -11025,7 +11095,7 @@ function finishMatch(state, m) {
 // 점검 도구용 (tools/dev): 장면 조건 함수
 const _dev = { holderOk: (ctx, s, S, m) => holderOk(ctx, s, S, m), newSceneOk: (ctx, sc, S, m) => newSceneOk(ctx, sc, S, m), sitCat: s => sitCat(s), canSit: (state, m, s) => canSit(state, m, s) };
 
-return { staffOf, LENGTH, MY_SLOT, detailOf, mySlotOf, HALF, STATUS_LABEL, fill, eligibility, tagFit, TAG_LABEL, choiceTag, timingKind, timingOf, DEV, CAL, styleSim, prepareMatch, choiceMood, PRE_TACTICS, HT_TACTICS, TACTIC_NAME, tacticsVoice, setBaseTactic, FLOW_RULE, next, statLine, prob, playKind, resolve, applyHalftime, autoChoice, autoPlay, finishMatch, _dev };
+return { staffOf, LENGTH, MY_SLOT, detailOf, mySlotOf, HALF, STATUS_LABEL, fill, eligibility, tagFit, TAG_LABEL, choiceTag, timingKind, timingOf, DEV, CAL, styleSim, TRAIT_GROUP, prepareMatch, choiceMood, PRE_TACTICS, HT_TACTICS, TACTIC_NAME, tacticsVoice, setBaseTactic, FLOW_RULE, next, statLine, prob, playKind, resolve, applyHalftime, autoChoice, autoPlay, finishMatch, _dev };
 })();
 (__fix["js/engine/match.js"] || []).forEach(f => f());
 
