@@ -526,8 +526,8 @@ Firebase 프로젝트 `fcgoheung` (무료 Spark). SDK 없이 REST로 직접 부�
 - **데이터**: `fcg_config/main` {open, message, quiet{on,from,to,message}} · `fcg_login/{학번}` {key, blocked} (누구나 읽음) · `fcg_students/{학번}` {name, created / play, now, lastSeen} · `fcg_saves/{학번}` {enc:"gz64", data, at, summary}. 권한은 `firestore.rules`.
 - **게임 쪽** (`js/net/online.js`): boot() → checkAccess() (닫힘·시간 제한·차단·열쇠 바뀜·인터넷 없음이면 `js/ui/login.js`의 잠금 화면). 게임 중 3분마다 다시 확인. 선생님 계정은 언제나 통과.
   - 저장 키를 학번별로 나눔 (`js/userkey.js` ukey: `gfc_auto` → `gfc_u20301_auto`, 기록실·업적·엔딩 도감도). 선생님·로그인 전은 예전 키 그대로.
-  - 클라우드 저장: 자동 저장을 gzip+base64로 1분에 한 번까지 올림 (화면을 떠날 때·엔딩 때는 바로). 로그인할 때 서버 것이 더 새것이면 기기 저장을 덮음.
-  - 기록 `track(kind)`: newGame(판 번호 state.meta.run) · plan(활동·분류, 시험 주간 따로) · match(m.my.log 의 diff로 안정 ≤-4 / 도전 ≥5, 점수 상황 sc, 쓰인 능력 계열, 타이밍, 고를 수 있었던 비율 nb/ns/no) · event(id, 앞 70자, 고른 선택 문구, 최대 500개) · ending. 한 주 끝에 flush.
+  - 클라우드 저장: 자동 저장을 gzip+base64로 5분에 한 번까지 올림 (화면을 떠날 때·엔딩 때는 바로) (§133). 로그인할 때 서버 것이 더 새것이면 기기 저장을 덮음.
+  - 기록 `track(kind)`: newGame(판 번호 state.meta.run) · plan(활동·분류, 시험 주간 따로) · match(m.my.log 의 diff로 안정 ≤-4 / 도전 ≥5, 점수 상황 sc, 쓰인 능력 계열, 타이밍, 고를 수 있었던 비율 nb/ns/no) · event(id, 앞 70자, 고른 선택 문구, 최대 500개) · ending. 한 주 끝에 flush (5분에 한 번까지 모아서. 화면을 떠날 때·엔딩·로그아웃·잠금은 flush(true)로 바로) (§133).
   - '알아서 하기'(m.autoNext)와 '결과만 보기'(autoPlay의 m.autoAll)로 넘긴 선택은 auto로만 세고 성향에서 뺌.
   - 성향 지수(관리자 페이지) = ((도전 고름 − 도전 기댓값) − (안정 고름 − 안정 기댓값)) / 고른 수. ±0.12 넘으면 도전형·안정형, 15번 미만은 기록 부족.
 - **관리자 페이지**: `admin.html` + `js/admin/admin.js` (번들 안 함, 모듈로 바로). 학생 등록·일괄 등록·차단·비밀번호·삭제·CSV, 학생 상세 창, 반 통계, 게임 스위치.
@@ -2243,3 +2243,11 @@ Firebase 프로젝트 `fcgoheung` (무료 Spark). SDK 없이 REST로 직접 부�
   - simulate 30: 오류 없음
 - 화면: 골키퍼가 몸을 날리는 자세는 따로 그리지 않음 (화면 코드는 손대지 않음. 골키퍼는 공 쪽으로 실제로 움직이고, 공 높이는 원래 그려짐)
 - 번들 BUILD **0efcf1109eaf**
+
+## §133 서버 쓰기를 5분에 한 번까지 (12/3)
+- 사용자 질문: 50명이 하루 4시간이면 Firebase 무료 한도(쓰기 20,000·읽기 50,000/일, 태평양 자정에 초기화)에 걸리나.
+- 그전: 클라우드 저장 1분에 한 번까지 + 플레이 기록 flush는 매주 끝날 때마다(간격 없음). 경기 없는 주를 빨리 넘기면 학생 한 명이 1시간에 100번 넘게 쓸 수 있었음 → 50명×4시간이면 한도를 넘을 수 있음.
+- 바꿈 (`js/net/online.js`): `SAVE_GAP` 1분 → 5분, 새 `FLUSH_GAP` 5분(`flush(force)`: 간격 안이면 타이머로 미뤘다가 보냄). 바로 보내는 곳: 화면 숨김(visibilitychange), 로그아웃, 잠금, 새 판 시작(main.js startGame), 엔딩(career.js).
+- 어림: 학생 한 명 1시간에 쓰기 많아야 약 24번(저장 12 + 기록 12, 화면을 자주 떠나면 조금 더), 읽기 약 64번(입장 확인 3분마다 2번 + 쓸 때 규칙의 get). 50명×4시간 → 쓰기 약 4,800(24%), 읽기 약 13,000(26%).
+- 잃는 것: 관리자 페이지 기록이 최대 5분 늦음. 다른 기기로 옮길 때 마지막 5분이 빠질 수 있음(화면을 떠날 때는 바로 올리므로 드묾). 기기 안 자동 저장은 그대로 매주.
+

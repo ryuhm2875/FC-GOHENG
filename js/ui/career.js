@@ -182,7 +182,7 @@ export function showEnding(app) {
   markEnding(ending.id);
   try { addHallCard(state, ending, c); } catch (e) { console.warn(e); }   // 기록실에 선수 카드
   app.saveTo("auto");
-  track("ending", { state }); flush(); pushSave(true);
+  track("ending", { state }); flush(true); pushSave(true);
   try { queueRank(state, ending); sendRank().then(n => { if (n) app.toast("🏆 랭킹에 기록이 올라갔습니다."); }).catch(() => {}); } catch (e) { console.warn(e); }
   const g = GRADE_INFO[ending.grade];
   const p = state.player;

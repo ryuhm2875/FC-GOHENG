@@ -20,7 +20,8 @@ import { ENDINGS } from "../../data/endings.js";
 
 const SESS_KEY = "gfc_session";
 const CHECK_EVERY = 3 * 60 * 1000;          // 게임 중 입장 확인 간격
-const SAVE_GAP = 60 * 1000;                 // 클라우드 저장 최소 간격
+const SAVE_GAP = 5 * 60 * 1000;             // 클라우드 저장 최소 간격 (Firestore 무료 한도: 하루 쓰기 20,000번)
+const FLUSH_GAP = 5 * 60 * 1000;            // 플레이 기록 전송 최소 간격 (화면을 떠날 때·엔딩·로그아웃은 바로)
 const MAX_EVENTS = 500;
 
 let sess = null;            // { sid, key, admin, offline, name, idToken, refreshToken, exp }
@@ -28,6 +29,7 @@ let play = null;            // 서버에서 받아 온 플레이 기록 (받기 
 let now = null;             // 지금 판 요약
 let dirty = false, onLock = null, timers = [], watching = false;
 let lastSave = 0, saveTimer = null, saving = null, flushing = null;
+let lastFlush = 0, flushTimer = null;
 
 const readSess = () => { try { return JSON.parse(localStorage.getItem(SESS_KEY) || "null"); } catch { return null; } };
 const writeSess = s => { try { s ? localStorage.setItem(SESS_KEY, JSON.stringify(s)) : localStorage.removeItem(SESS_KEY); } catch { /* 저장 못 하면 이번만 */ } };
@@ -97,7 +99,7 @@ export async function signup(sid, name, pw, pw2) {
 }
 
 export function logout() {
-  flush().catch(() => {});
+  flush(true).catch(() => {});
   sess = null; play = null; now = null; writeSess(null); setUserNS(null);
 }
 
@@ -167,11 +169,11 @@ export function watch(lock) {
     setInterval(async () => {
       if (document.visibilityState !== "visible" || !sess) return;
       const r = await checkAccess();
-      if (!r.ok && r.kind !== "offline") { await flush().catch(() => {}); onLock?.(r); }
+      if (!r.ok && r.kind !== "offline") { await flush(true).catch(() => {}); onLock?.(r); }
     }, CHECK_EVERY),
     setInterval(() => { if (play && document.visibilityState === "visible") { play.minutes++; dirty = true; } }, 60 * 1000),
   ];
-  if (!watching) document.addEventListener("visibilitychange", () => { if (document.visibilityState === "hidden") { flush().catch(() => {}); pushSave(true).catch(() => {}); } });
+  if (!watching) document.addEventListener("visibilitychange", () => { if (document.visibilityState === "hidden") { flush(true).catch(() => {}); pushSave(true).catch(() => {}); } });
   watching = true;
 }
 
@@ -302,10 +304,14 @@ export function track(kind, d) {
   } catch (e) { console.warn("기록 실패", e); }
 }
 
-// 서버로 보내기 (한 주가 끝날 때, 화면을 떠날 때)
-export async function flush() {
+// 서버로 보내기 (한 주가 끝날 때는 5분에 한 번까지 모아서, 화면을 떠날 때·force면 바로)
+export async function flush(force = false) {
   if (!play || !sess?.sid || !dirty) return;
+  const wait = FLUSH_GAP - (Date.now() - lastFlush);
+  if (!force && wait > 0) { clearTimeout(flushTimer); flushTimer = setTimeout(() => flush(true), wait); return; }
+  clearTimeout(flushTimer);
   if (flushing) return flushing;
+  lastFlush = Date.now();
   dirty = false;
   flushing = (async () => {
     try {
