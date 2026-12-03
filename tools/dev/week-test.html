@@ -1,0 +1,58 @@
+<!doctype html><html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<!-- 한 주 흐름 시험 (로그인 없이): 훈련 미니게임 → 경기 전 미팅 → 경기 → 주간 보고. main.js의 advance·startWeek·finishWeek와 같은 순서 -->
+<link rel="stylesheet" href="../../css/style.css"><link rel="stylesheet" href="../../css/fc.css"><link rel="stylesheet" href="../../css/polish.css"><link rel="stylesheet" href="../../css/fc26.css">
+</head><body><div id="app"></div><div id="modal-root"></div>
+<script type="module">
+import { setSeed, getPath } from "../../js/rng.js";
+import { rollPlayer, newGame } from "../../js/state.js";
+import { beginWeek, endWeek, SLOTS, slotLocked, actionAllowed, currentFixture, playClubWhileAway } from "../../js/engine/week.js";
+import { prepareMatch } from "../../js/engine/match.js";
+import { showMatch } from "../../js/ui/match.js";
+import { playMinigame, statFor } from "../../js/ui/minigames.js";
+import { meetingModal, weekReport } from "../../js/ui/modals.js";
+import { ACTION_MAP } from "../../data/actions.js";
+const q = new URLSearchParams(location.search), pos = q.get("pos") || "FW";
+setSeed(+(q.get("seed") || 3));
+const s = newGame(rollPlayer({ name: "테스트", face: "face_01", position: pos, foot: "R", growthType: "steady" }));
+const acts = { FW: ["shoot", "dribble", "sprint"], MF: ["pass", "defend", "sprint"], DF: ["defend", "sprint", "pass"] }[pos];
+const app = window.app = { state: s, root: document.getElementById("app"), settings: { timing: true, minigame: true }, view: "home", weeks: 0, matches: 0,
+  toast() {}, saveTo() {}, render() {},
+  async runMinigames() {
+    const mult = {};
+    for (const slot of SLOTS) {
+      if (slotLocked(s, slot.id)) continue;
+      const a = ACTION_MAP[s.plan[slot.id]];
+      if (!a?.minigame || !actionAllowed(s, a).ok) continue;
+      const r = await playMinigame(a.minigame, getPath(s.player.stats, statFor(a.minigame)), `${slot.label}, ${a.label}`);
+      mult[slot.id] = r.mult;
+    }
+    s.planMult = Object.keys(mult).length ? mult : null;
+  },
+  advance() {
+    SLOTS.forEach((sl, i) => { if (!slotLocked(s, sl.id)) s.plan[sl.id] = acts[i % acts.length]; });
+    s.lastPlan = { ...s.plan };
+    this.runMinigames().then(() => this.startWeek()).catch(e => { window.err = String(e.stack || e); });
+  },
+  startWeek() {
+    const ctx = beginWeek(s);
+    const play = fx => {
+      const m = prepareMatch(s, ctx.info, fx);
+      this.view = "match"; this.matches++;
+      showMatch(this, m, result => {
+        const nx = fx.jn && result?.result === "승" ? currentFixture(s) : null;
+        if (nx?.jn) return meetingModal(this, nx, () => play(nx));
+        this.view = "home"; this.finishWeek(ctx, result);
+      });
+    };
+    if (ctx.fx?.clubAway) playClubWhileAway(s, ctx.info, ctx.fx);
+    if (ctx.fx) meetingModal(this, ctx.fx, () => play(ctx.fx));
+    else this.finishWeek(ctx, null);
+  },
+  finishWeek(ctx, result) {
+    const rep = endWeek(s, ctx, result);
+    this.view = "report";
+    weekReport(this, rep, () => { this.weeks++; s.pending = null; s.pendingEvent = null; this.view = "home"; });
+  },
+};
+window.ready = true;
+</script></body></html>

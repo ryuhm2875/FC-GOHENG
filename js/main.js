@@ -55,7 +55,7 @@ const app = {
     birthdayWeek(this.state, turnInfo(this.state));      // 입단 첫 주가 생일 주간인 경우
     track("newGame", { state: this.state });
     this.saveTo("auto");
-    flush(); pushSave(true);
+    flush(true); pushSave(true);
     this.go("home");
     this.toast(`${player.name}, 등번호 ${this.state.player.number}번으로 입단했습니다`);
     startTutorial(this);                                     // 첫 주 튜토리얼 (환영 → 청백전 → 홈 안내)
