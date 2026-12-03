@@ -120,6 +120,7 @@ export function createSim(cfg) {
     spVar: !!cfg.spVar, fShot: null, gsOn: !!cfg.gsOn, sc: { us: 0, them: 0 }, surge: { us: -1, them: -1 }, surgeSaid: { us: true, them: true }, openSaid: false,   // 경기 국면(점수·시간): lock 잠그기 / chase 쫓아가기 / open 난타전, k는 0→1로 천천히. surge 몰아치기: 골 넣은 팀이 그 뒤 4분(경기 시간) 압박형처럼
     shot: null, pending: null, clockOff: 0, tk: cfg.tk ?? 0.32, ik: cfg.ik ?? 0.8, prog: cfg.prog ?? 0.00045, dw: cfg.dw ?? 17, ft: cfg.ft ?? 1, brk0: cfg.brk ?? 1,
     wx: cfg.weather && WX[cfg.weather] ? cfg.weather : "clear",   // 날씨 (연출이 아니라 실제 움직임·패스·슈팅에 조금 영향)
+    gkStyle: { us: cfg.gkStyle?.us || null, them: cfg.gkStyle?.them || null }, shotVar: !!cfg.shotVar,   // §132 골키퍼 성향, 슈팅이 어떻게 안 들어갔는지
   };
   S.GK = P.filter(p => p.pos === "GK");
   kickoffSetup(S, "us", true);
@@ -133,11 +134,11 @@ export const minuteOf = S => Math.min(70, Math.floor(playT(S) * RATE / 60));
 function emit(S, type, o = {}) { S.ev.push({ type, t: S.t, minute: minuteOf(S), ...o }); }
 
 // ── 공 ──
-function launch(S, x1, y1, { air = false, T, h, shot = false, kind = "pass", to = null, then = null } = {}) {
+function launch(S, x1, y1, { air = false, T, h, shot = false, kind = "pass", to = null, then = null, zE = 0 } = {}) {
   const b = S.ball, d = hyp(x1 - b.x, y1 - b.y);
   if (kind === "clear") S.clearT = S.t;                    // 걷어 낸 시각 (세컨드볼 공격, §130)
   const T0 = T ?? (shot ? 0.1 + d / 25 : air ? 0.35 + d / 26 : 0.12 + d / 15.5);
-  b.fl = { x0: b.x, y0: b.y, x1, y1, T: Math.max(0.12, T0), u: 0, air, h: h ?? Math.min(8, 0.8 + d * 0.13), z0: b.z || 0, kind, to, then };
+  b.fl = { x0: b.x, y0: b.y, x1, y1, T: Math.max(0.12, T0), u: 0, air, h: h ?? Math.min(8, 0.8 + d * 0.13), z0: b.z || 0, kind, to, then, zE };   // zE: 날아가 닿는 높이 (크로스바, §132)
   S.holder = null;
   return b.fl.T;
 }
@@ -166,9 +167,9 @@ function moveBall(S) {
   f.u = Math.min(1, f.u + DT / f.T);
   const [x, y] = ballAt(S, f.u);
   b.x = x; b.y = y;
-  b.z = (f.air ? f.h * 4 * f.u * (1 - f.u) : 0) + f.z0 * Math.max(0, 1 - f.u * 3);
+  b.z = (f.air ? f.h * 4 * f.u * (1 - f.u) : 0) + f.z0 * Math.max(0, 1 - f.u * 3) + f.zE * f.u;
   if (f.u >= 1) {
-    b.fl = null; b.z = 0;
+    b.fl = null; b.z = f.zE;
     const cb = f.then; f.then = null;
     cb?.(S);
   }
@@ -816,7 +817,7 @@ function arrive(S, r, from, kind, offside, space = null) {
     const def = other(r.team);
     const gk = gkOf(S, def);
     const inBox = ox(r.team, b.x) > 88.5 && Math.abs(b.y - 34) < 20;
-    if (gk && inBox && hyp(gk.x - b.x, gk.y - b.y) < 3.2 && ox(r.team, b.x) > 94 && rand() < 0.55) { emit(S, "claim", { by: gk.name, team: def }); return give(S, gk); }   // 골키퍼가 손 닿는 거리일 때만 (멀리서 공이 미끄러져 붙지 않게)
+    if (gk && inBox && hyp(gk.x - b.x, gk.y - b.y) < 3.2 && ox(r.team, b.x) > 94 && rand() < (S.gkStyle[def] === "aerial" ? 0.68 : 0.55)) { emit(S, "claim", { by: gk.name, team: def }); return give(S, gk); }   // 골키퍼가 손 닿는 거리일 때만 (멀리서 공이 미끄러져 붙지 않게)
     const ds = S.P.filter(p => p.team === def && p.pos !== "GK" && hyp(p.x - b.x, p.y - b.y) < 3.2);
     const rd = hyp(r.x - b.x, r.y - b.y);
     if (space != null && rd < 3.4) { give(S, r); emit(S, "recv", { p: r.name, team: r.team, from: from.name, fx: from.x, fy: from.y, kind, me: r.me, x: b.x, y: b.y, air: true, behind: true, chaser: space || null }); planRecv(S, r); return; }
@@ -891,6 +892,39 @@ function outCheck(S) {
 
 // ── 슈팅 ──
 // 결과는 찬 순간 정함 (opts.result로 정해서 넣을 수도 있음: 내 장면 선택 결과)
+// ── 골키퍼 성향 (§132) ──
+// 성향마다 잘 막는 슈팅과 약한 슈팅이 있음 (골 확률 배율). base는 성향마다 실제 슈팅 분포에서 평균이 1이 되게 맞춘 값
+// (tools/dev/keeper-audit.mjs가 성향별 '배율 평균'을 잼). 페널티킥에는 쓰지 않음
+export const GK_STYLE = {
+  sweeper: { base: 1.01, oneOn: 0.8, chip: 1.3, long: 1.12 },   // 나오는 골키퍼: 1 대 1에 강하고, 머리 위로 넘기는 칩슛·중거리에 약함
+  reflex:  { base: 1, close: 0.85, long: 1.1 },              // 반사신경: 코앞 슈팅에 강하고 중거리에 약함
+  aerial:  { base: 1.01, head: 0.85, close: 1.06 },             // 공중볼: 헤더에 강하고(크로스도 더 잘 잡음), 가까운 땅볼에 조금 약함
+  steady:  { base: 1.01, long: 0.82, fk: 0.85, close: 1.08, oneOn: 1.06 },   // 안정형: 중거리·프리킥에 강하고 코앞·1 대 1에 조금 약함
+};
+const GK_KEYS = ["oneOn", "close", "head", "long", "chip", "fk"];
+export function gkMul(style, f) {
+  const g = GK_STYLE[style]; if (!g) return 1;
+  let k = g.base; for (const key of GK_KEYS) if (f[key] && g[key]) k *= g[key];
+  return k;
+}
+// 골이 아닌 슈팅이 어떻게 안 들어갔는지 (§132): 빗나감 over 위로·near 한 뼘 옆·side 옆그물 / 골대 post 기둥·bar 크로스바 / 선방 catch·parry·feet 발·corner 손끝으로 코너
+function missDetail(result, kind, hx, hy, dGoal) {
+  const r = rand(), tight = Math.abs(hy - 34) > Math.max(1, 105 - hx) * 0.9, long = kind === "long" || dGoal > 21;
+  if (result === "wide") {
+    if (kind === "head") return r < 0.65 ? "over" : "near";
+    if (tight) return r < 0.6 ? "side" : r < 0.9 ? "near" : "over";
+    if (long) return r < 0.55 ? "over" : r < 0.85 ? "near" : "side";
+    return r < 0.4 ? "over" : r < 0.85 ? "near" : "side";
+  }
+  if (result === "post") return r < (kind === "head" || long ? 0.6 : 0.35) ? "bar" : "post";
+  if (result === "save") {
+    if (dGoal < 11) return r < 0.35 ? "catch" : r < 0.75 ? "feet" : "corner";   // 선방 중 손끝으로 코너는 예전(약 16%)과 같게
+    if (long) return r < 0.72 ? "catch" : r < 0.88 ? "parry" : "corner";
+    if (kind === "head") return r < 0.66 ? "catch" : r < 0.84 ? "parry" : "corner";
+    return r < 0.58 ? "catch" : r < 0.85 ? "parry" : "corner";
+  }
+  return null;
+}
 export function shoot(S, H, opts = {}) {
   const team = H.team, def = other(team);
   const hx = ox(team, H.x), hy = oy(team, H.y);
@@ -905,6 +939,8 @@ export function shoot(S, H, opts = {}) {
     if (H.qMul) q *= H.qMul(kind);
     if (opts.qm) q *= opts.qm;                              // 상황 보정 (프리킥을 옆으로 받아 찬 슈팅: 벽이 뛰어나와 막음)
     q *= wxOf(S).shot;                                      // 비·눈 오는 날은 공이 미끄럽고 무거워 슈팅이 조금 약해짐
+    const gs = S.gkStyle[def];
+    if (gs && kind !== "pk") { const dG = hyp(105 - hx, 34 - hy); q *= gkMul(gs, { oneOn: S.oneOn === H, close: dG < 11, head: kind === "head", long: kind === "long" || dG > 21, chip: kind === "chip", fk: kind === "fk" }); }   // §132
     if (opts.pot || kind === "fk") q = clamp(q * (kind === "fk" ? FK_Q : POT_Q), 0.005, 0.2);   // 중거리 시도·직접 프리킥: 전력 보정(conv) 없이 실제 확률 가깝게 (§90, 프리킥 배율은 §92에서 3.2로 — 0.2 상한이 곧 "프리킥은 20%까지")
     else q = clamp(q * (S.conv?.[team] ?? 1), 0.005, 0.8);
     const gk0 = gkOf(S, def); if (gk0 && gk0.stun > 0) q = Math.max(q, 0.35);                       // 골키퍼를 제친 뒤 빈 골문
@@ -916,15 +952,28 @@ export function shoot(S, H, opts = {}) {
       result = w < pBlock ? "block" : w < pBlock + pSave ? "save" : w < pBlock + pSave + pPost ? "post" : "wide";
     }
   }
+  // §132 어떻게 안 들어갔는지 (장면 결과는 문장이 정한 값만, 없으면 예전 궤적)
+  let miss = opts.miss || (S.shotVar && !opts.result && result !== "goal" && result !== "block" && kind !== "pk" ? missDetail(result, kind, hx, hy, hyp(105 - hx, 34 - hy)) : null);
   const assist = opts.assist !== undefined ? opts.assist : (S.chain.length && S.chain[S.chain.length - 1] !== H && S.chain[S.chain.length - 1].team === team ? S.chain[S.chain.length - 1] : null);
   const gk = gkOf(S, def);
   const goalX = team === "us" ? 105 : 0;
   let ty = range(30.8, 37.2);
   let tx = goalX + dirOf(team) * 0.8;
-  if (result === "wide") { ty = rand() < 0.5 ? range(26, 30) : range(38, 42); tx = goalX + dirOf(team) * 1.2; }
-  if (result === "post") { ty = rand() < 0.5 ? 30.35 : 37.65; tx = goalX - dirOf(team) * 0.2; }
-  if (result === "save" && gk && gk.stun > 0) result = "post";                // 쓰러진 골키퍼는 막을 수 없음 (골대를 맞고 나옴)
+  let hFl = null, zE = 0, ground = false;
+  if (result === "wide" && miss === "over") {                // 크로스바 위로: 골문 안쪽 방향, 골라인에서 2.8m쯤 높이
+    ty = range(31.5, 36.5); tx = goalX + dirOf(team) * range(1.5, 3);   // 골라인 바로 뒤 (예전 빗나감과 비행 시간이 비슷하게)
+    const dL = Math.abs(goalX - H.x), dT = hyp(tx - H.x, ty - H.y), u = clamp(dL / Math.max(0.5, dT), 0.2, 0.95);
+    hFl = clamp(2.8 / (4 * u * (1 - u)), 2.5, 9);
+  } else if (result === "wide" && (miss === "near" || miss === "side")) {   // 한 뼘 옆 / 옆그물 (슈팅한 쪽 골대 바깥)
+    const lo = miss === "side" ? hy < 34 : rand() < 0.5, off = miss === "side" ? range(0.1, 0.5) : range(0.3, 1.1);
+    ty = lo ? 30.34 - off : 37.66 + off; tx = goalX + dirOf(team) * (miss === "side" ? 0.7 : 1.2);
+  } else if (result === "wide") { ty = rand() < 0.5 ? range(26, 30) : range(38, 42); tx = goalX + dirOf(team) * 1.2; }
+  if (result === "post" && miss === "bar") { ty = range(31.5, 36.5); tx = goalX - dirOf(team) * 0.2; zE = 2.4; hFl = 1.1; }   // 크로스바: 그 높이에서 맞고 튀어나옴
+  else if (result === "post") { ty = rand() < 0.5 ? 30.35 : 37.65; tx = goalX - dirOf(team) * 0.2; }
+  if (result === "save" && gk && gk.stun > 0) { result = "post"; if (miss) miss = "post"; }   // 쓰러진 골키퍼는 막을 수 없음 (골대를 맞고 나옴)
   if (result === "save") { tx = goalX - dirOf(team) * 1.3; if (gk) { tx = gk.x + (goalX - gk.x) * 0.25; ty = clamp(gk.y, 29.5, 38.5); } }   // 선방: 골키퍼가 있는 쪽으로 (멀리서 공이 손에 붙지 않게)
+  if (result === "save" && miss === "corner" && gk) { ty = clamp(gk.y + (gk.y < 34 ? -1 : 1) * range(1.6, 2.6), 30.8, 37.2); }   // 손끝으로: 골키퍼 옆 구석 쪽 (몸을 날려 닿음)
+  if (result === "save" && miss === "feet") ground = true;   // 코앞 땅볼을 발로
   let blocker = null;
   if (result === "block" && opts.blocker) { blocker = opts.blocker; tx = blocker.x - dirOf(team) * 0.4; ty = blocker.y; }       // 정해진 수비(나)의 몸에 맞음
   else if (result === "block") {
@@ -935,10 +984,12 @@ export function shoot(S, H, opts = {}) {
     const dive = result === "save" ? ty : result === "goal" ? ty + (ty > 34 ? -2.4 : 2.4) : 34 + (ty - 34) * 0.4;
     gk.ov = result === "save" ? OV(tx, ty, 9) : OV(goalX - dirOf(team) * 1.2, clamp(dive, 30, 38), 9);
   }
-  S.shot = { by: H, team, result, kind, assist, pot: !!opts.pot, forced: !!opts.result, gk, blocker, saveKind: opts.saveKind || null, parryTo: opts.parryTo || null };
+  const saveKind = opts.saveKind || (miss === "catch" || miss === "corner" ? miss : miss === "parry" || miss === "feet" ? "parry" : null);
+  S.shot = { by: H, team, result, kind, assist, pot: !!opts.pot, forced: !!opts.result, gk, blocker, saveKind, parryTo: opts.parryTo || null, miss };
   emit(S, "shot", { by: H.name, team, kind, result, pot: !!opts.pot, me: H.me, assist: assist?.name || null, assistMe: !!assist?.me, x: hx, y: hy, q, silent: !!opts.silent, forced: !!opts.result });
   S.last = H; S.lastTeam = team; H.ov = null;
-  launch(S, tx, ty, { shot: true, air: kind === "head" || kind === "long" || kind === "chip" || rand() < 0.3, h: kind === "head" ? 1.6 : kind === "chip" ? 4.5 : 1.2, T: kind === "chip" ? 0.5 + hyp(tx - H.x, ty - H.y) / 14 : undefined, kind: "shot", then: S2 => shotEnd(S2) });
+  const airR = kind === "head" || kind === "long" || kind === "chip" || rand() < 0.3;
+  launch(S, tx, ty, { shot: true, air: hFl != null || zE ? true : ground ? false : airR, h: hFl ?? (kind === "head" ? 1.6 : kind === "chip" ? 4.5 : 1.2), T: kind === "chip" ? 0.5 + hyp(tx - H.x, ty - H.y) / 14 : undefined, kind: "shot", zE, then: S2 => shotEnd(S2) });
 }
 function shotEnd(S) {
   const sh = S.shot; S.shot = null;
@@ -950,7 +1001,7 @@ function shotEnd(S) {
   let save = null;
   if (result === "save") save = sh.saveKind || (gk && rand() < 0.62 ? "catch" : rand() < 0.45 ? "corner" : "parry");
   if (save === "catch" && (!gk || hyp(gk.x - S.ball.x, gk.y - S.ball.y) > 2.6)) save = "parry";   // 손이 닿을 때만 잡음
-  emit(S, "shotEnd", { by: by.name, team, result, me: by.me, gk: gk?.name, blocker: sh.blocker?.name, blockerMe: !!sh.blocker?.me, kind: sh.kind, forced: sh.forced, assist: sh.assist?.name || null, assistMe: !!sh.assist?.me, save });
+  emit(S, "shotEnd", { by: by.name, team, result, me: by.me, gk: gk?.name, blocker: sh.blocker?.name, blockerMe: !!sh.blocker?.me, kind: sh.kind, forced: sh.forced, assist: sh.assist?.name || null, assistMe: !!sh.assist?.me, save, ...(S.shotVar || S.gkStyle[def] ? { miss: sh.miss && (result !== "save" || save === sh.saveKind) ? sh.miss : result === "save" ? save : null, style: S.gkStyle[def], one: S.oneOn === by } : {}) });
   if (result === "goal") {
     S.ball.x = team === "us" ? 104.6 : 0.4;
     S.sc[team]++;
@@ -975,7 +1026,7 @@ function shotEnd(S) {
     if (save === "corner") return overLine("save", 9);
     const g = dirOf(def);
     if (sh.parryTo) { launch(S, sh.parryTo[0], sh.parryTo[1], { air: true, h: 2, kind: "parry", then: S2 => landLoose(S2) }); return; }   // 장면 결과: 쳐 낸 공이 정해진 자리로 (흘러나온 공이 내 앞)
-    launch(S, clamp(S.ball.x + g * range(6, 12), 2, 103), clamp(S.ball.y + range(-10, 10), 2, 66), { air: true, h: 2, kind: "parry", then: S2 => landLoose(S2) });
+    launch(S, clamp(S.ball.x + g * range(6, 12), 2, 103), clamp(S.ball.y + range(-10, 10), 2, 66), { air: sh.miss !== "feet", h: 2, kind: "parry", then: S2 => landLoose(S2) });   // 발로 막은 공은 낮게 흘러나옴 (§132)
     return;
   }
   if (result === "block") {
@@ -1949,8 +2000,14 @@ function startStep(S, st) {
   }
   if (st.do === "shot") {
     const p = st.by;
+    if (S.shotVar && S.holder !== p && !st.fetch && (S.ball.fl || hyp(p.x - S.ball.x, p.y - S.ball.y) > 3)) {   // §132: 공에서 먼 선수는 먼저 공까지 뛰어감 (공이 발 앞으로 순간이동하지 않게)
+      st.fetch = true; S.script.unshift(st); S.pickOnly = p;
+      const bx = S.ball.fl ? S.ball.fl.x1 : S.ball.x, by = S.ball.fl ? S.ball.fl.y1 : S.ball.y;
+      p.ov = OV(clamp(bx, 1, 104), clamp(by, 1, 67), SPRINT + 0.6, "recv");
+      return busy(() => !S.ball.fl && (S.holder === p || hyp(p.x - S.ball.x, p.y - S.ball.y) < 1.6), 2.5);
+    }
     if (S.holder !== p) { if (hyp(p.x - S.ball.x, p.y - S.ball.y) > 3) { S.ball.fl = null; S.ball.x = p.x + dirOf(p.team) * 0.8; S.ball.y = p.y; } give(S, p); }
-    shoot(S, p, { result: st.result, kind: st.kind || "shot", assist: st.assist ?? null, silent: true, saveKind: st.saveKind || null, blocker: st.blocker || null, parryTo: st.parryTo || null });
+    shoot(S, p, { result: st.result, kind: st.kind || "shot", assist: st.assist ?? null, silent: true, saveKind: st.saveKind || null, blocker: st.blocker || null, parryTo: st.parryTo || null, miss: st.miss || null });
     return busy(() => !S.shot, 4);                         // 슈팅 결과가 나는 순간 다음 단계(중계 문장)로
   }
   if (st.do === "restart") {
