@@ -1,0 +1,18 @@
+<!doctype html><html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="stylesheet" href="../../css/style.css"><link rel="stylesheet" href="../../css/fc.css"><link rel="stylesheet" href="../../css/polish.css"><link rel="stylesheet" href="../../css/fc26.css">
+</head><body><div id="app"></div><div id="modal-root"></div>
+<script type="module">
+import { setSeed } from "../../js/rng.js";
+import { rollPlayer, newGame } from "../../js/state.js";
+import { beginWeek, endWeek } from "../../js/engine/week.js";
+import { prepareMatch } from "../../js/engine/match.js";
+import { showMatch } from "../../js/ui/match.js";
+const q = new URLSearchParams(location.search), pos = q.get("pos") || "FW", nth = +(q.get("n") || 1);
+setSeed(+(q.get("seed") || 7));
+const s = newGame(rollPlayer({ name: "테스트", face: "face_01", position: pos, foot: "R", growthType: "steady" }));
+let ctx, k = 0; for (let i = 0; i < 200; i++) { ctx = beginWeek(s); if (ctx.fx && ++k >= nth) break; endWeek(s, ctx, null); }
+window.fxInfo = ctx.fx.compLabel + " vs " + ctx.fx.opponent.name;
+const m = prepareMatch(s, ctx.info, ctx.fx);
+showMatch({ state: s, root: document.getElementById("app"), settings: { timing: true }, view: "match", toast() {}, saveTo() {}, render() {} }, m, res => { window.done = res; });
+window.ready = true;
+</script></body></html>

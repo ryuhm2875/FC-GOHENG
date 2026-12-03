@@ -70,7 +70,7 @@ function keeperOf(state) {
   return list[0] || { name: "골키퍼" };
 }
 function ourKeeper(state) { return keeperOf(state).name; }
-// ── 골키퍼 성향 (§132) ── 우리 골키퍼는 data/roster.js GOALKEEPERS의 style, 상대는 팀마다 고정(팀 이름으로 정함), 그 밖(전남 대표 등)은 이름으로
+// ── 골키퍼 성향 (§132) ── 우리 골키퍼는 data/roster.js GOALKEEPERS의 gkStyle, 상대는 팀마다 고정(팀 이름으로 정함), 그 밖(전남 대표 등)은 이름으로
 export const GK_STYLES = ["sweeper", "reflex", "aerial", "steady"];
 const strHash = t => { let h = 7; for (const ch of String(t || "")) h = (h * 31 + ch.codePointAt(0)) >>> 0; return h; };
 const styleByKey = key => GK_STYLES[strHash(key) % GK_STYLES.length];
@@ -80,7 +80,7 @@ function oppKeeperStyle(opp, gkName) {               // 리그 팀은 data/world
 }
 function keeperStyle(name) {
   const k = GOALKEEPERS.find(g => g.name === name);
-  return k?.style && GK_STYLES.includes(k.style) ? k.style : styleByKey(name);
+  return k?.gkStyle && GK_STYLES.includes(k.gkStyle) ? k.gkStyle : styleByKey(name);
 }
 // 청백전(연습 경기): 축구부를 A조(나)·B조로 나눔. 포지션마다 번갈아 넣어 전력을 맞추고, 내 자리는 A조가 한 명 덜 뽑음
 function practiceSplit(state, roster) {

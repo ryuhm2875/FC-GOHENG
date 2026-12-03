@@ -67,11 +67,11 @@ export const ROSTER = [
 
 // 골키퍼 (경기 중계에 이름이 나옵니다). 학년이 지나면 위 학년부터 나섭니다.
 // strong: true 인 골키퍼가 골문을 지키면 팀 수비가 조금 단단해집니다.
-// style: 골키퍼 성향 (§132) sweeper 앞으로 잘 나옴 / reflex 반사 신경 / aerial 공중볼 / steady 침착함
+// gkStyle: 골키퍼 성향 (looks.js의 style=체형과 겹치지 않게 이름을 따로 씀) (§132) sweeper 앞으로 잘 나옴 / reflex 반사 신경 / aerial 공중볼 / steady 침착함
 export const GOALKEEPERS = [
-  { name: "조요훈", cohort: "2학년선배", style: "aerial" },
-  { name: "장만춘", cohort: "동기", style: "reflex" },
-  { name: "강인서", cohort: "1년후배", strong: true, style: "sweeper" }, // 강자
+  { name: "조요훈", cohort: "2학년선배", gkStyle: "aerial" },
+  { name: "장만춘", cohort: "동기", gkStyle: "reflex" },
+  { name: "강인서", cohort: "1년후배", strong: true, gkStyle: "sweeper" }, // 강자
 ];
 
 // 학년별 주장 (주인공 학년 기준). 중3은 주장 선거에서 주인공이 떨어지면 이 선수가 주장이 됩니다.
