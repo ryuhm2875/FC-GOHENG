@@ -2201,3 +2201,21 @@ Firebase 프로젝트 `fcgoheung` (무료 Spark). SDK 없이 REST로 직접 부�
 - baseline 60: 승무패 66/16/18 (전 67/15/18), 득점 2.31 실점 1.04 (전 2.38/1.05), FW 골 1.74 (전 1.79)
 - audit 480·moment 480·deep 900: 수정 전과 같은 범위. 공 순간이동 2건은 §129와 같은 원래 있던 경우(상대 슈팅이 선방·골대 뒤 '내 몸에 맞음' 장면의 대본 shot 단계)
 - 번들 BUILD **4c2af36d032c**
+
+## §131 내 장면 선택지 44개 더 (12/3)
+- 사용자: 공격 루트와 함께 "선택지도 몇 개 더". 예시 4개 확인 뒤 "한번에 다 하고 병합"
+- `data/match.js` SITUATIONS: 선택지가 2개뿐이던 축구 장면 44개(fw 14·mf 11·df 19)에 세 번째 선택지. wx_·crowd_·parents_ 같은 분위기 장면 13개는 그대로
+- 결과 종류는 그 장면에서 이미 쓰던 것만 씀 (shot·chip·head·longShot·keyPass·decoy·keep·win·danger·turnover·miss)
+- 낱말이 경기장을 정하는 곳 (새 선택지 쓸 때 꼭 볼 것)
+  - 선택지 이름 → `TIMING_RULES` (타이밍 게임 종류). 예: '가운데로'는 페널티킥, '내준다'는 패스, '달려든다'·'압박'은 압박, '슬라이딩'은 태클
+  - 결과 문장 → `actOf` (우리 공: passNear·passBack·passWide·passSwitch·cut·steal·gkLoss·outLoss… / 상대 공: steal·clear·oppBack·oppPassCut·gkUs·blockShot·outGoalUs·oppAttack…), `shotMove` (run·first·drib·carry), `ONE_TWO`(다시 받았다 → 원투), `PASS_RE`·`CARRY_RE`
+  - '가로챘다'는 actOf의 '가로채' 정규식에 안 걸림(챘≠채) → 몸에서 빼앗김(steal)으로 연출. 패스가 끊긴 걸 말하려면 '발에 걸렸다'·'공이 짧았다'
+  - sync-audit는 '반대편/반대쪽'(전환), '뒷공간'(스루), '골키퍼에게 돌'(골키퍼 백패스), '뒤로 돌'(백패스), '걷어 낸 공'(그 팀이 걷어 냄)을 실제 공 움직임과 맞대 봄 → 그런 뜻이 아니면 다른 말로
+  - 세트피스 장면(mf_quick_fk, set:fkKick)은 결과 문장의 {mate}를 받는 선수로 쓰지 않음 → 이름 대신 '가까운 동료'
+- 점검 (점검 도구 세 개를 '새 선택지가 있으면 그것을 고르는' 임시 판으로 돌림, 난수 순서는 그대로)
+  - sync-audit 240: 새 선택지 관련 불일치 0 (처음 19건: 위 낱말 문제)
+  - deep-audit 900: '{mate}에게 패스인데 다른 선수' 62건 → mf_quick_fk 문장 고친 뒤 3건(모두 원래 있던 penalty 장면)
+  - moment-audit 480: 수정 전과 같은 종류·수준 (fw_screen·att_corner_head·wx_rain_shot 등 원래 있던 것)
+  - audit 480 (보통 진행): 수정 전과 같은 수준
+- baseline 60: 승무패 66/16/18 그대로, 득점 2.36 실점 1.06, FW 골 1.76, MF 도움 1.13(전 1.07)·최우수 29.1%(전 27.1%). mf_backpass_steal 새 선택지(빈 골문 찬스)는 난이도 5 (2일 때 MF 최우수 30.6%)
+- 번들 BUILD **943bbd699d1e**

@@ -64,7 +64,7 @@ self.OFFLINE_FILES = [
   ["data/events4.js","95bcd642ed"],
   ["data/events5.js","c7a038b852"],
   ["data/goals.js","d2df61fedd"],
-  ["data/match.js","2bba3e279a"],
+  ["data/match.js","e22327fec7"],
   ["data/messages.js","478c45896b"],
   ["data/player.js","2ba21ac2cc"],
   ["data/roster.js","1d1e97be65"],
