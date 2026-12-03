@@ -581,7 +581,7 @@ function narrate(state, m, e) {
     case "step": {
       const pl = PLAY_BY[e.play], st = pl?.steps[e.i];
       if (!st) break;
-      if (st.onPass) {                                                            // 패스 방향을 말하는 문장: 실제 패스를 보고 나서 씀 ("pass")
+      if (st.onPass || st.onCross) {                                              // 패스 방향을 말하는 문장: 실제 패스를 보고 나서 씀 ("pass"). onCross: 실제로 크로스를 올렸을 때만 (§130)
         m.stepPend = { e, st };
         if (e.me && e.team === "us") { my.involved = (my.involved || 0) + 1; my.delta += m.myPos === "MF" ? 0.008 : 0.02; }
         break;
@@ -750,7 +750,7 @@ function narrate(state, m, e) {
         const wide = sp.e.play === "switch" || sp.e.play === "recycleSwitch" ? dy >= 22 && dy >= dx * 0.6 : dy >= 10 && dy >= dx * 0.8;
         const tx = sp.st.t.filter(t => !/\{b[|}]/.test(t) || e.to !== e.from);
         const mine = sp.e.me && e.team === "us";
-        if (wide && tx.length && (mine ? !S.bias?.me : !quiet() && chance(sp.e.first ? 0.55 : 0.85))) {
+        if ((sp.st.onCross ? e.kind === "cross" : wide) && tx.length && (mine ? !S.bias?.me : !quiet() && chance(sp.e.first ? 0.55 : 0.85))) {
           add(fill(pick(tx), { a: e.from, b: e.to }), mine ? "me-auto" : kt(e.team));
           break;
         }

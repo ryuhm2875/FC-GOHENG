@@ -135,6 +135,7 @@ function emit(S, type, o = {}) { S.ev.push({ type, t: S.t, minute: minuteOf(S), 
 // ── 공 ──
 function launch(S, x1, y1, { air = false, T, h, shot = false, kind = "pass", to = null, then = null } = {}) {
   const b = S.ball, d = hyp(x1 - b.x, y1 - b.y);
+  if (kind === "clear") S.clearT = S.t;                    // 걷어 낸 시각 (세컨드볼 공격, §130)
   const T0 = T ?? (shot ? 0.1 + d / 25 : air ? 0.35 + d / 26 : 0.12 + d / 15.5);
   b.fl = { x0: b.x, y0: b.y, x1, y1, T: Math.max(0.12, T0), u: 0, air, h: h ?? Math.min(8, 0.8 + d * 0.13), z0: b.z || 0, kind, to, then };
   S.holder = null;
@@ -823,7 +824,15 @@ function arrive(S, r, from, kind, offside, space = null) {
     let pAtt = rd > 3.4 ? 0 : ds.length ? clamp(0.5 + (r.st.jump - Math.max(...ds.map(d => d.st.jump))) / 70 - (ds.length - 1) * 0.12 + (kind === "cross" && S.lastRestart === "corner" ? 0.04 : 0), 0.12, 0.85) : 0.92;   // 코너킥 크로스: 문전에서 한 발 먼저 뛰어드는 쪽이 조금 유리 (§93)
     if (S.dbg) S.dbg["duelA_" + kind] = (S.dbg["duelA_" + kind] || 0) + 1;
     if (rand() < pAtt) {
-      if (inBox && ox(r.team, b.x) > 90 && kind !== "long" && !(r.me && S.bias?.me)) { planRecv(S, r, true); return shoot(S, r, { kind: "head", assist: from }); }   // 내 장면을 기다릴 때는 내가 받고 멈춤
+      if (inBox && ox(r.team, b.x) > 90 && kind !== "long" && !(r.me && S.bias?.me)) {   // 내 장면을 기다릴 때는 내가 받고 멈춤
+        const P = S.plan, nod = P && !P.recycle && P.team === r.team && P.expect?.r === r && P.steps[P.expect.i]?.nod && !S.scur && !S.script.length;
+        planRecv(S, r, true);
+        if (nod) {                                         // 반대편 포스트에서 머리로 다시 문전으로 (§130). 받을 동료가 가까이 없으면 그냥 헤더 슈팅
+          const n2 = planNext(S);
+          if (n2 && n2.r !== r && !(n2.r.me && S.bias?.me) && hyp(n2.r.x - b.x, n2.r.y - b.y) < 16) return passTo(S, r, n2.r, [n2.r.x + dirOf(r.team) * 0.5, n2.r.y], { air: true, force: true, kind: "head", step: n2.j });
+        }
+        return shoot(S, r, { kind: "head", assist: from });
+      }
       give(S, r); emit(S, "recv", { p: r.name, team: r.team, from: from.name, fx: from.x, fy: from.y, kind, me: r.me, x: b.x, y: b.y, air: true, behind: space != null, chaser: space || null }); planRecv(S, r);
       return;
     }
@@ -1001,6 +1010,7 @@ function zoneY(spec, side) {
   if (spec === "H") return side < 0 ? 20 : 48;
   if (spec === "WO") return side < 0 ? 60.5 : 7.5;   // 반대편 측면 (방향 전환 패스를 차는 쪽)
   if (spec === "HO") return side < 0 ? 48 : 20;
+  if (spec === "PF") return side < 0 ? 41 : 27;      // 크로스를 올리는 쪽에서 먼 골대 앞 (§130 반대편 포스트)
   return 34 + side * 3;
 }
 function endPlan(S) {
@@ -1044,17 +1054,19 @@ function newPlan(S, H, force = false) {
     if (pl.id === "press") { if (!won || hx < 70 || H.pos !== "FW") continue; w *= 4; }
     if (pl.id === "solo" && (H.pos !== "FW" || hx < 45 || hx > 72)) continue;
     if (pl.id === "longshot" && !hasLong) continue;
+    if (pl.id === "secondball") { if (!won || S.t - (S.clearT ?? -9) > 4 || (H.pos !== "MF" && H.pos !== "FW") || hx < 64 || hx > 86) continue; w *= 6; }   // 걷어 낸 공을 박스 앞에서 주웠을 때만 (§130)
     if (S.bias?.planPos && team === "us" && pl.steps.some(st => st.who === S.bias.planPos && st.at[0] >= 78)) w *= 2.5;   // 내 장면을 기다릴 때: 내가 마무리 근처에 끼는 공격
     if (S.bias?.lure && S.bias.lureTeam === team && S.bias.lure.includes(pl.id)) w *= 3;   // 기다리는 장면의 모양을 만드는 공격 (data/scenes.js lure)
     if (fwPace > 1 && (pl.id === "counter" || pl.steps.some(x => x.behind))) w *= 1 + (fwPace - 1) * 6;
     if (st.long && ["long", "keeper", "switch", "recycleSwitch"].includes(pl.id)) w *= 1.8;
-    if (st.cross && ["wing", "overlap", "wingdribble", "cutin"].includes(pl.id)) w *= 2.2;   // 측면형: 측면에서 안으로 접는 컷인도 어울림 (§99)
-    if (st.keep && ["build", "buildup", "onetwo", "triangle", "recycleSwitch"].includes(pl.id)) w *= 1.5;   // 점유형: 짧은 삼각 패스·템포 전환
+    if (st.cross && ["wing", "overlap", "wingdribble", "cutin", "earlycross", "farpost"].includes(pl.id)) w *= 2.2;   // 측면형: 측면에서 안으로 접는 컷인도 어울림 (§99)
+    if (st.keep && ["build", "buildup", "onetwo", "triangle", "recycleSwitch", "layoff"].includes(pl.id)) w *= 1.5;   // 점유형: 짧은 삼각 패스·템포 전환
     // 지금 공 자리보다 한참 뒤에서 시작하는 공격은 중간부터
     const lastX = pl.steps[pl.steps.length - 1].at[0];
     if (lastX < hx - 4) continue;
     if (pl.minX != null && hx < pl.minX) continue;      // 그 자리에서만 어울리는 공격 (§99: 인사이드 컷인·템포 전환…)
     if (pl.maxX != null && hx > pl.maxX) continue;
+    if (pl.whole && pl.steps[0].at[0] < hx - 6) continue;   // 처음 단계부터만 하는 공격 (§130: 크로스·떨궈 주기를 말하는 단계에서 갑자기 시작하지 않게)
     if (first.at[0] > hx + 45) w *= 0.4;
     pairs.push([pl, w]);
   }
@@ -1069,7 +1081,7 @@ function newPlan(S, H, force = false) {
   let i = 0;
   while (i < pl.steps.length - 1 && pl.steps[i].at[0] < hx - 6) i++;
   const cur = pl.steps[i];
-  const fits = cur.who === H.pos || (cur.who === "GK" && H.pos === "GK");
+  const fits = cur.who === H.pos || (cur.who === "GK" && H.pos === "GK") || pl.id === "secondball";   // 세컨드볼은 주운 선수(미드필더·공격수)가 그대로
   // 측면으로 벌림·반대편 전환을 공 가진 선수가 시작하면 그 선수 자리에 맞는 쪽으로 (전환은 반대쪽, 가운데에서 벌리면 가까운 측면)
   if (!me && fits && i === 0 && ["wing", "switch"].includes(pl.id)) {
     const hy = oy(team, H.y);
@@ -1090,11 +1102,18 @@ function planNext(S) {
   if (P.actors[j]) return { j, step, r: P.actors[j] };
   const H = S.holder;
   if (step.same) return { j, step, r: H };
+  const best = pickActor(S, P, step, H);
+  if (!best) return null;
+  P.actors[j] = best;
+  return { j, step, r: best };
+}
+// 그 단계를 맡을 선수: 단계 자리에서 가장 가까운 그 포지션 선수 (not: 빼는 선수)
+function pickActor(S, P, step, not) {
   const team = P.team;
   const zx = ox(team, step.at[0]), zy = oy(team, zoneY(step.at[1], P.side));
   let best = null, bd = 1e9;
   for (const p of S.P) {
-    if (p.team !== team || p === H) continue;
+    if (p.team !== team || p === not) continue;
     if (step.who === "GK" ? p.pos !== "GK" : p.pos !== step.who) continue;
     let d = hyp(p.x - zx, p.y - zy);
     if (p.me) d *= S.bias?.me ? 0.35 : (S.meBias ?? 1);    // 내 차례가 다가오면, 그리고 잘할수록 공이 나에게 더 자주 옴
@@ -1102,9 +1121,7 @@ function planNext(S) {
     if (step.behind && p.pace > 1) d *= 1 - (p.pace - 1) * 4;   // 뒷공간으로 뛰는 단계는 발 빠른 선수에게 (§A)
     if (d < bd) { bd = d; best = p; }
   }
-  if (!best) return null;
-  P.actors[j] = best;
-  return { j, step, r: best };
+  return best;
 }
 function planRun(S) {
   const P = S.plan; if (!P || P.recycle) return;
@@ -1151,6 +1168,7 @@ function planDecide(S, H) {
     endPlan(S); return false;
   }
   const { j, step, r } = n;
+  if (P.steps[j - 1]?.nod && P.i === j - 1) { endPlan(S); return false; }   // 반대편 포스트에서 머리로 떨구지 못하고 발로 받았으면 이 공격은 접음 (해설이 '머리로'라고 말하지 않게, §130)
   const [zx, zy] = planZone(P, step);
   if (step.same || r === H) {                          // 같은 선수가 몰고 감
     if (hyp(H.x - zx, H.y - zy) < 4 || (ox(team, H.x) > step.at[0] - 3)) {
@@ -1200,9 +1218,14 @@ function planDecide(S, H) {
   }
   const d = hyp(tp[0] - H.x, tp[1] - H.y);
   const prevSpec = P.steps[P.i]?.at?.[1];
-  const cross = step.at[1] === "C" && prevSpec === "W" && hx > 84;
+  const cross = (step.cross && prevSpec === "W" && hx >= 64) || ((step.at[1] === "C" || step.at[1] === "PF") && prevSpec === "W" && hx > 84);   // step.cross: 깊이 들어가지 않고 일찍 올리는 크로스 (§130)
   const air = cross || d > 32 || (["long", "switch", "keeper"].includes(P.id) && j === (P.id === "keeper" ? 1 : P.id === "switch" ? 1 : 1) && d > 22);
+  if (step.cross && !cross) { endPlan(S); return false; }   // 얼리 크로스 자리가 아니면 이 공격은 접고 평소 판단으로 (해설이 '크로스'라고 말하지 않게)
   passTo(S, H, r, tp, { air, cross, step: j, kind: cross ? "cross" : undefined });
+  if (step.nod && cross && S.plan === P && P.steps[j + 1] && !P.actors[j + 1]) {   // 반대편 포스트 (§130): 머리로 떨궈 줄 공을 받을 동료도 크로스와 함께 문전으로 뛰어듦
+    const s2 = P.steps[j + 1], a2 = pickActor(S, P, s2, r);
+    if (a2 && a2 !== H && !(a2.me && S.bias?.me)) { P.actors[j + 1] = a2; const [x2, y2] = planZone(P, s2); a2.ov = OV(x2, y2, SPRINT, "plan"); }
+  }
   return true;
 }
 
