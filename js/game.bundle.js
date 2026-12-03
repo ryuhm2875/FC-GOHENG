@@ -326,10 +326,11 @@ const ROSTER = [
 
 // 골키퍼 (경기 중계에 이름이 나옵니다). 학년이 지나면 위 학년부터 나섭니다.
 // strong: true 인 골키퍼가 골문을 지키면 팀 수비가 조금 단단해집니다.
+// style: 골키퍼 성향 (§132) sweeper 앞으로 잘 나옴 / reflex 반사 신경 / aerial 공중볼 / steady 침착함
 const GOALKEEPERS = [
-  { name: "조요훈", cohort: "2학년선배" },
-  { name: "장만춘", cohort: "동기" },
-  { name: "강인서", cohort: "1년후배", strong: true }, // 강자
+  { name: "조요훈", cohort: "2학년선배", style: "aerial" },
+  { name: "장만춘", cohort: "동기", style: "reflex" },
+  { name: "강인서", cohort: "1년후배", strong: true, style: "sweeper" }, // 강자
 ];
 
 // 학년별 주장 (주인공 학년 기준). 중3은 주장 선거에서 주인공이 떨어지면 이 선수가 주장이 됩니다.
@@ -1310,16 +1311,17 @@ __m["data/world.js"] = (function () {
 // color: 유니폼 색, color2: 테두리 색 (경기장 위 상대 선수 점의 색)
 // style: 팀 전술 색깔 (경기장 움직임·해설·경기 전 분석). press 압박, counter 역습, keep 점유, cross 측면·크로스, long 롱볼,
 //        rough 몸싸움, low 내려앉기, ace 에이스 의존. 저장 파일에는 없고 늘 여기서 읽음 (바꾸면 진행 중인 게임에도 반영)
+// gk: 그 팀 골키퍼 성향 (§132) sweeper 앞으로 잘 나옴 / reflex 반사 신경 / aerial 공중볼 / steady 침착함. 없으면 팀 이름으로 정함
 const LEAGUE_OPPONENTS = [
-  { name: "목포 갈매기FC U-15", style: "press", strength: 1,  color: "#1E88E5", color2: "#FFFFFF" },
-  { name: "목포 유달중",        style: "press", strength: 0,  color: "#FFFFFF", color2: "#1B5E20" },
-  { name: "광양 쇠울중",        style: "long", strength: 3,  color: "#455A64", color2: "#FFD54F" },
-  { name: "광주 빛고을중",      style: "ace", strength: 4,  color: "#FDD835", color2: "#1A237E" },
-  { name: "순천 새벽별중",      style: "counter", strength: 3,  color: "#6A1B9A", color2: "#FFFFFF" },
-  { name: "장흥 정남진중",      style: "press", strength: -2, color: "#2E7D32", color2: "#FFFFFF" },
-  { name: "해남 땅끝중",        style: "cross", strength: -1, color: "#C62828", color2: "#FFFFFF" },
-  { name: "영광 칠산중",        style: "long", strength: -3, color: "#00897B", color2: "#E0F2F1" },
-  { name: "여수 바다솔중",      style: "long", strength: 2,  color: "#0D47A1", color2: "#81D4FA" },
+  { name: "목포 갈매기FC U-15", style: "press", strength: 1,  color: "#1E88E5", color2: "#FFFFFF", gk: "sweeper" },
+  { name: "목포 유달중",        style: "press", strength: 0,  color: "#FFFFFF", color2: "#1B5E20", gk: "reflex" },
+  { name: "광양 쇠울중",        style: "long", strength: 3,  color: "#455A64", color2: "#FFD54F", gk: "aerial" },
+  { name: "광주 빛고을중",      style: "ace", strength: 4,  color: "#FDD835", color2: "#1A237E", gk: "steady" },
+  { name: "순천 새벽별중",      style: "counter", strength: 3,  color: "#6A1B9A", color2: "#FFFFFF", gk: "sweeper" },
+  { name: "장흥 정남진중",      style: "press", strength: -2, color: "#2E7D32", color2: "#FFFFFF", gk: "reflex" },
+  { name: "해남 땅끝중",        style: "cross", strength: -1, color: "#C62828", color2: "#FFFFFF", gk: "aerial" },
+  { name: "영광 칠산중",        style: "long", strength: -3, color: "#00897B", color2: "#E0F2F1", gk: "steady" },
+  { name: "여수 바다솔중",      style: "long", strength: 2,  color: "#0D47A1", color2: "#81D4FA", gk: "aerial" },
 ];
 
 // 진학 연습경기 상대 고등학교 (모두 가상)
@@ -4002,6 +4004,16 @@ const RESULT = {
     wide:  ["골대를 살짝 벗어난다.", "크로스바를 넘어간다.", "옆 그물을 때린다. 아깝다.", "힘이 너무 들어갔다. 관중석으로."],
     block: ["수비수 몸에 맞고 굴절된다.", "수비가 발을 뻗어 막아 낸다.", "몸을 던진 {d}에게 맞았다."],
     post:  ["골대를 맞고 튀어나온다! 아깝다!", "크로스바를 때렸다!", "골대 안쪽을 맞고 골라인 위로 굴러 나온다! 이게 안 들어가나!"],
+    // §132 어떻게 안 들어갔는지 (경기장 궤적과 같은 값: sim.js missDetail)
+    wide_over:   ["크로스바를 살짝 넘어간다.", "{a}의 슈팅이 크로스바 위로 뜬다.", "힘이 너무 실렸다. 크로스바 위로 날아간다."],
+    wide_near:   ["골대를 한 뼘 차이로 벗어난다! 아깝다!", "골대 옆을 스치듯 지나간다.", "{a}의 슈팅이 골대를 살짝 비껴간다."],
+    wide_side:   ["옆그물을 때린다. 아깝다.", "각이 너무 좁았다. 공이 옆그물에 걸린다."],
+    post_post:   ["골대를 맞고 튀어나온다! 아깝다!", "골대 안쪽을 맞고 골라인 위로 굴러 나온다! 이게 안 들어가나!", "{a}의 슈팅이 골대를 때린다!"],
+    post_bar:    ["크로스바를 때렸다!", "크로스바를 맞고 튀어나온다! 관중석에서 탄식이 터진다."],
+    save_catch:  ["골키퍼 정면. {gk|이/가} 잡아 낸다.", "{gk|이/가} 가슴으로 안아 낸다."],
+    save_parry:  ["{gk|이/가} 몸을 날려 쳐 낸다!", "{gk}의 선방에 막혔다. 공이 흘러나온다."],
+    save_feet:   ["{gk|이/가} 다리를 뻗어 막아 낸다!", "코앞 슈팅을 {gk|이/가} 발로 막아 낸다!"],
+    save_corner: ["몸을 날린 {gk}의 선방!", "{gk|이/가} 몸을 쭉 뻗는다!"],   // 코너킥 안내는 재개 문장이 따로 함
   },
   them: {
     goal:  ["실점. {a}의 슈팅이 그대로 들어갔다.", "{a|이/가} 마무리한다. 실점.", "막을 수 없었다. {a}의 골.", "{gk|이/가} 손을 뻗었지만 닿지 않았다. 실점."],
@@ -4009,7 +4021,34 @@ const RESULT = {
     wide:  ["골대를 벗어난다. 휴.", "크로스바 위로 날아간다.", "{a}의 슈팅이 골대 옆으로 흘러간다."],
     block: ["{d|이/가} 몸을 던져 막아 낸다!", "{d|이/가} 발을 뻗어 슈팅을 막았다.", "{d|이/가} 다리를 쭉 뻗어 슈팅 길을 막았다!"],
     post:  ["골대를 맞혔다! 가슴이 철렁한다.", "{a}의 슈팅이 골대를 때리고 나온다. 운이 따랐다.", "크로스바를 맞고 위로 튄다. 휴, 살았다."],
+    wide_over:   ["크로스바 위로 날아간다. 휴.", "{a}의 슈팅이 크로스바를 넘어간다."],
+    wide_near:   ["{a}의 슈팅이 골대를 한 뼘 차이로 벗어난다. 휴.", "골대 옆을 스치고 지나간다. 가슴이 철렁했다."],
+    wide_side:   ["{a}의 슈팅이 옆그물에 걸린다.", "각이 없는 데서 때린 공, 옆그물이다."],
+    post_post:   ["골대를 맞혔다! 가슴이 철렁한다.", "{a}의 슈팅이 골대를 때리고 나온다. 운이 따랐다."],
+    post_bar:    ["크로스바를 맞고 위로 튄다. 휴, 살았다.", "{a}의 슈팅이 크로스바를 때린다!"],
+    save_catch:  ["{gk|이/가} 정확하게 잡아 낸다.", "{gk|이/가} 가슴으로 안아 낸다. 침착하다."],
+    save_parry:  ["우리 골키퍼 {gk}의 선방! 공이 흘러나온다.", "{gk|이/가} 끝까지 공을 보고 쳐 낸다!"],
+    save_feet:   ["{gk|이/가} 다리를 쭉 뻗어 막아 낸다!", "코앞 슈팅을 {gk|이/가} 발로 막아 냈다!"],
+    save_corner: ["우리 골키퍼 {gk|이/가} 몸을 날린다!", "{gk|이/가} 몸을 쭉 뻗어 막아 낸다!"],
   },
+};
+
+// §132 골키퍼 성향: 경기 시작 때 상대 골키퍼 소개 / 성향이 드러나는 선방 / 선방 세 번째 '그 골키퍼의 날'
+const GK_INTRO = {
+  sweeper: "앞으로 잘 나오는 골키퍼. 1 대 1은 어렵고, 머리 위로 넘기는 공이 통한다",
+  reflex: "반사 신경이 좋다. 코앞에서 때린 공은 잘 막지만, 박스 밖에서 날아오는 공에는 약하다",
+  aerial: "공중볼에 강하다. 높이 띄우는 공으로는 쉽지 않다",
+  steady: "침착한 골키퍼. 박스 밖에서 때린 공과 프리킥을 잘 막는다",
+};
+const GK_STYLE_LINE = {
+  sweeper: { catch: ["{gk|이/가} 먼저 뛰쳐나와 각을 지웠다! 공을 품에 안는다."], parry: ["{gk|이/가} 먼저 뛰쳐나와 각을 지웠다! 1 대 1을 막아 낸다!"] },
+  reflex:  { catch: ["{gk}의 반사 신경! 코앞에서 잡아 낸다!"], parry: ["{gk}의 반사 신경! 코앞에서 쳐 낸다!"] },
+  aerial:  { catch: ["{gk|이/가} 높이 떠서 헤더를 잡아 낸다."], parry: ["{gk|이/가} 높이 떠서 헤더를 쳐 낸다!"] },
+  steady:  { catch: ["{gk|이/가} 침착하게 중거리 슈팅을 품에 안는다."], parry: ["{gk|이/가} 침착하게 중거리 슈팅을 막아 낸다."] },
+};
+const GK_DAY = {
+  us: ["상대 골키퍼 {gk}의 날이다. 벌써 세 번째 선방.", "또 {gk}에게 막혔다. 오늘 상대 골키퍼가 심상치 않다."],
+  them: ["오늘은 {gk}의 날이다. 벌써 세 번째 선방!", "{gk|이/가} 또 막았다. 우리 골문 앞에 벽이 섰다."],
 };
 
 // 경기 흐름 사이사이에 나오는 문장
@@ -4295,7 +4334,7 @@ const JN_TALK = {
   homeCoach: ["전남 마크는 무겁다. 근데 너한테는 맞는 옷이다. 하던 대로 해라. — 김 감독", "서 감독님은 말이 짧다. 그 말 다 들어라. 내가 아는 감독 중에 제일 정확한 사람이다. — 김 감독"],
 };
 
-return { OUTCOMES, SITUATIONS, LINES, FLOW, HALFTIME_TALK, HT_TALK, PLAYS, BREAK, FINISH, RESULT, AMBIENT, TO_ME, SIGNATURE, ME_IN_PLAY, PREMATCH, SIM_LINES, JN_TALK };
+return { OUTCOMES, SITUATIONS, LINES, FLOW, HALFTIME_TALK, HT_TALK, PLAYS, BREAK, FINISH, RESULT, GK_INTRO, GK_STYLE_LINE, GK_DAY, AMBIENT, TO_ME, SIGNATURE, ME_IN_PLAY, PREMATCH, SIM_LINES, JN_TALK };
 })();
 (__fix["data/match.js"] || []).forEach(f => f());
 
@@ -6218,6 +6257,7 @@ function createSim(cfg) {
     spVar: !!cfg.spVar, fShot: null, gsOn: !!cfg.gsOn, sc: { us: 0, them: 0 }, surge: { us: -1, them: -1 }, surgeSaid: { us: true, them: true }, openSaid: false,   // 경기 국면(점수·시간): lock 잠그기 / chase 쫓아가기 / open 난타전, k는 0→1로 천천히. surge 몰아치기: 골 넣은 팀이 그 뒤 4분(경기 시간) 압박형처럼
     shot: null, pending: null, clockOff: 0, tk: cfg.tk ?? 0.32, ik: cfg.ik ?? 0.8, prog: cfg.prog ?? 0.00045, dw: cfg.dw ?? 17, ft: cfg.ft ?? 1, brk0: cfg.brk ?? 1,
     wx: cfg.weather && WX[cfg.weather] ? cfg.weather : "clear",   // 날씨 (연출이 아니라 실제 움직임·패스·슈팅에 조금 영향)
+    gkStyle: { us: cfg.gkStyle?.us || null, them: cfg.gkStyle?.them || null }, shotVar: !!cfg.shotVar,   // §132 골키퍼 성향, 슈팅이 어떻게 안 들어갔는지
   };
   S.GK = P.filter(p => p.pos === "GK");
   kickoffSetup(S, "us", true);
@@ -6231,11 +6271,11 @@ const minuteOf = S => Math.min(70, Math.floor(playT(S) * RATE / 60));
 function emit(S, type, o = {}) { S.ev.push({ type, t: S.t, minute: minuteOf(S), ...o }); }
 
 // ── 공 ──
-function launch(S, x1, y1, { air = false, T, h, shot = false, kind = "pass", to = null, then = null } = {}) {
+function launch(S, x1, y1, { air = false, T, h, shot = false, kind = "pass", to = null, then = null, zE = 0 } = {}) {
   const b = S.ball, d = hyp(x1 - b.x, y1 - b.y);
   if (kind === "clear") S.clearT = S.t;                    // 걷어 낸 시각 (세컨드볼 공격, §130)
   const T0 = T ?? (shot ? 0.1 + d / 25 : air ? 0.35 + d / 26 : 0.12 + d / 15.5);
-  b.fl = { x0: b.x, y0: b.y, x1, y1, T: Math.max(0.12, T0), u: 0, air, h: h ?? Math.min(8, 0.8 + d * 0.13), z0: b.z || 0, kind, to, then };
+  b.fl = { x0: b.x, y0: b.y, x1, y1, T: Math.max(0.12, T0), u: 0, air, h: h ?? Math.min(8, 0.8 + d * 0.13), z0: b.z || 0, kind, to, then, zE };   // zE: 날아가 닿는 높이 (크로스바, §132)
   S.holder = null;
   return b.fl.T;
 }
@@ -6264,9 +6304,9 @@ function moveBall(S) {
   f.u = Math.min(1, f.u + DT / f.T);
   const [x, y] = ballAt(S, f.u);
   b.x = x; b.y = y;
-  b.z = (f.air ? f.h * 4 * f.u * (1 - f.u) : 0) + f.z0 * Math.max(0, 1 - f.u * 3);
+  b.z = (f.air ? f.h * 4 * f.u * (1 - f.u) : 0) + f.z0 * Math.max(0, 1 - f.u * 3) + f.zE * f.u;
   if (f.u >= 1) {
-    b.fl = null; b.z = 0;
+    b.fl = null; b.z = f.zE;
     const cb = f.then; f.then = null;
     cb?.(S);
   }
@@ -6914,7 +6954,7 @@ function arrive(S, r, from, kind, offside, space = null) {
     const def = other(r.team);
     const gk = gkOf(S, def);
     const inBox = ox(r.team, b.x) > 88.5 && Math.abs(b.y - 34) < 20;
-    if (gk && inBox && hyp(gk.x - b.x, gk.y - b.y) < 3.2 && ox(r.team, b.x) > 94 && rand() < 0.55) { emit(S, "claim", { by: gk.name, team: def }); return give(S, gk); }   // 골키퍼가 손 닿는 거리일 때만 (멀리서 공이 미끄러져 붙지 않게)
+    if (gk && inBox && hyp(gk.x - b.x, gk.y - b.y) < 3.2 && ox(r.team, b.x) > 94 && rand() < (S.gkStyle[def] === "aerial" ? 0.68 : 0.55)) { emit(S, "claim", { by: gk.name, team: def }); return give(S, gk); }   // 골키퍼가 손 닿는 거리일 때만 (멀리서 공이 미끄러져 붙지 않게)
     const ds = S.P.filter(p => p.team === def && p.pos !== "GK" && hyp(p.x - b.x, p.y - b.y) < 3.2);
     const rd = hyp(r.x - b.x, r.y - b.y);
     if (space != null && rd < 3.4) { give(S, r); emit(S, "recv", { p: r.name, team: r.team, from: from.name, fx: from.x, fy: from.y, kind, me: r.me, x: b.x, y: b.y, air: true, behind: true, chaser: space || null }); planRecv(S, r); return; }
@@ -6989,6 +7029,39 @@ function outCheck(S) {
 
 // ── 슈팅 ──
 // 결과는 찬 순간 정함 (opts.result로 정해서 넣을 수도 있음: 내 장면 선택 결과)
+// ── 골키퍼 성향 (§132) ──
+// 성향마다 잘 막는 슈팅과 약한 슈팅이 있음 (골 확률 배율). base는 성향마다 실제 슈팅 분포에서 평균이 1이 되게 맞춘 값
+// (tools/dev/keeper-audit.mjs가 성향별 '배율 평균'을 잼). 페널티킥에는 쓰지 않음
+const GK_STYLE = {
+  sweeper: { base: 1.01, oneOn: 0.8, chip: 1.3, long: 1.12 },   // 나오는 골키퍼: 1 대 1에 강하고, 머리 위로 넘기는 칩슛·중거리에 약함
+  reflex:  { base: 1, close: 0.85, long: 1.1 },              // 반사신경: 코앞 슈팅에 강하고 중거리에 약함
+  aerial:  { base: 1.01, head: 0.85, close: 1.06 },             // 공중볼: 헤더에 강하고(크로스도 더 잘 잡음), 가까운 땅볼에 조금 약함
+  steady:  { base: 1.01, long: 0.82, fk: 0.85, close: 1.08, oneOn: 1.06 },   // 안정형: 중거리·프리킥에 강하고 코앞·1 대 1에 조금 약함
+};
+const GK_KEYS = ["oneOn", "close", "head", "long", "chip", "fk"];
+function gkMul(style, f) {
+  const g = GK_STYLE[style]; if (!g) return 1;
+  let k = g.base; for (const key of GK_KEYS) if (f[key] && g[key]) k *= g[key];
+  return k;
+}
+// 골이 아닌 슈팅이 어떻게 안 들어갔는지 (§132): 빗나감 over 위로·near 한 뼘 옆·side 옆그물 / 골대 post 기둥·bar 크로스바 / 선방 catch·parry·feet 발·corner 손끝으로 코너
+function missDetail(result, kind, hx, hy, dGoal) {
+  const r = rand(), tight = Math.abs(hy - 34) > Math.max(1, 105 - hx) * 0.9, long = kind === "long" || dGoal > 21;
+  if (result === "wide") {
+    if (kind === "head") return r < 0.65 ? "over" : "near";
+    if (tight) return r < 0.6 ? "side" : r < 0.9 ? "near" : "over";
+    if (long) return r < 0.55 ? "over" : r < 0.85 ? "near" : "side";
+    return r < 0.4 ? "over" : r < 0.85 ? "near" : "side";
+  }
+  if (result === "post") return r < (kind === "head" || long ? 0.6 : 0.35) ? "bar" : "post";
+  if (result === "save") {
+    if (dGoal < 11) return r < 0.35 ? "catch" : r < 0.75 ? "feet" : "corner";   // 선방 중 손끝으로 코너는 예전(약 16%)과 같게
+    if (long) return r < 0.72 ? "catch" : r < 0.88 ? "parry" : "corner";
+    if (kind === "head") return r < 0.66 ? "catch" : r < 0.84 ? "parry" : "corner";
+    return r < 0.58 ? "catch" : r < 0.85 ? "parry" : "corner";
+  }
+  return null;
+}
 function shoot(S, H, opts = {}) {
   const team = H.team, def = other(team);
   const hx = ox(team, H.x), hy = oy(team, H.y);
@@ -7003,6 +7076,8 @@ function shoot(S, H, opts = {}) {
     if (H.qMul) q *= H.qMul(kind);
     if (opts.qm) q *= opts.qm;                              // 상황 보정 (프리킥을 옆으로 받아 찬 슈팅: 벽이 뛰어나와 막음)
     q *= wxOf(S).shot;                                      // 비·눈 오는 날은 공이 미끄럽고 무거워 슈팅이 조금 약해짐
+    const gs = S.gkStyle[def];
+    if (gs && kind !== "pk") { const dG = hyp(105 - hx, 34 - hy); q *= gkMul(gs, { oneOn: S.oneOn === H, close: dG < 11, head: kind === "head", long: kind === "long" || dG > 21, chip: kind === "chip", fk: kind === "fk" }); }   // §132
     if (opts.pot || kind === "fk") q = clamp(q * (kind === "fk" ? FK_Q : POT_Q), 0.005, 0.2);   // 중거리 시도·직접 프리킥: 전력 보정(conv) 없이 실제 확률 가깝게 (§90, 프리킥 배율은 §92에서 3.2로 — 0.2 상한이 곧 "프리킥은 20%까지")
     else q = clamp(q * (S.conv?.[team] ?? 1), 0.005, 0.8);
     const gk0 = gkOf(S, def); if (gk0 && gk0.stun > 0) q = Math.max(q, 0.35);                       // 골키퍼를 제친 뒤 빈 골문
@@ -7014,15 +7089,28 @@ function shoot(S, H, opts = {}) {
       result = w < pBlock ? "block" : w < pBlock + pSave ? "save" : w < pBlock + pSave + pPost ? "post" : "wide";
     }
   }
+  // §132 어떻게 안 들어갔는지 (장면 결과는 문장이 정한 값만, 없으면 예전 궤적)
+  let miss = opts.miss || (S.shotVar && !opts.result && result !== "goal" && result !== "block" && kind !== "pk" ? missDetail(result, kind, hx, hy, hyp(105 - hx, 34 - hy)) : null);
   const assist = opts.assist !== undefined ? opts.assist : (S.chain.length && S.chain[S.chain.length - 1] !== H && S.chain[S.chain.length - 1].team === team ? S.chain[S.chain.length - 1] : null);
   const gk = gkOf(S, def);
   const goalX = team === "us" ? 105 : 0;
   let ty = range(30.8, 37.2);
   let tx = goalX + dirOf(team) * 0.8;
-  if (result === "wide") { ty = rand() < 0.5 ? range(26, 30) : range(38, 42); tx = goalX + dirOf(team) * 1.2; }
-  if (result === "post") { ty = rand() < 0.5 ? 30.35 : 37.65; tx = goalX - dirOf(team) * 0.2; }
-  if (result === "save" && gk && gk.stun > 0) result = "post";                // 쓰러진 골키퍼는 막을 수 없음 (골대를 맞고 나옴)
+  let hFl = null, zE = 0, ground = false;
+  if (result === "wide" && miss === "over") {                // 크로스바 위로: 골문 안쪽 방향, 골라인에서 2.8m쯤 높이
+    ty = range(31.5, 36.5); tx = goalX + dirOf(team) * range(1.5, 3);   // 골라인 바로 뒤 (예전 빗나감과 비행 시간이 비슷하게)
+    const dL = Math.abs(goalX - H.x), dT = hyp(tx - H.x, ty - H.y), u = clamp(dL / Math.max(0.5, dT), 0.2, 0.95);
+    hFl = clamp(2.8 / (4 * u * (1 - u)), 2.5, 9);
+  } else if (result === "wide" && (miss === "near" || miss === "side")) {   // 한 뼘 옆 / 옆그물 (슈팅한 쪽 골대 바깥)
+    const lo = miss === "side" ? hy < 34 : rand() < 0.5, off = miss === "side" ? range(0.1, 0.5) : range(0.3, 1.1);
+    ty = lo ? 30.34 - off : 37.66 + off; tx = goalX + dirOf(team) * (miss === "side" ? 0.7 : 1.2);
+  } else if (result === "wide") { ty = rand() < 0.5 ? range(26, 30) : range(38, 42); tx = goalX + dirOf(team) * 1.2; }
+  if (result === "post" && miss === "bar") { ty = range(31.5, 36.5); tx = goalX - dirOf(team) * 0.2; zE = 2.4; hFl = 1.1; }   // 크로스바: 그 높이에서 맞고 튀어나옴
+  else if (result === "post") { ty = rand() < 0.5 ? 30.35 : 37.65; tx = goalX - dirOf(team) * 0.2; }
+  if (result === "save" && gk && gk.stun > 0) { result = "post"; if (miss) miss = "post"; }   // 쓰러진 골키퍼는 막을 수 없음 (골대를 맞고 나옴)
   if (result === "save") { tx = goalX - dirOf(team) * 1.3; if (gk) { tx = gk.x + (goalX - gk.x) * 0.25; ty = clamp(gk.y, 29.5, 38.5); } }   // 선방: 골키퍼가 있는 쪽으로 (멀리서 공이 손에 붙지 않게)
+  if (result === "save" && miss === "corner" && gk) { ty = clamp(gk.y + (gk.y < 34 ? -1 : 1) * range(1.6, 2.6), 30.8, 37.2); }   // 손끝으로: 골키퍼 옆 구석 쪽 (몸을 날려 닿음)
+  if (result === "save" && miss === "feet") ground = true;   // 코앞 땅볼을 발로
   let blocker = null;
   if (result === "block" && opts.blocker) { blocker = opts.blocker; tx = blocker.x - dirOf(team) * 0.4; ty = blocker.y; }       // 정해진 수비(나)의 몸에 맞음
   else if (result === "block") {
@@ -7033,10 +7121,12 @@ function shoot(S, H, opts = {}) {
     const dive = result === "save" ? ty : result === "goal" ? ty + (ty > 34 ? -2.4 : 2.4) : 34 + (ty - 34) * 0.4;
     gk.ov = result === "save" ? OV(tx, ty, 9) : OV(goalX - dirOf(team) * 1.2, clamp(dive, 30, 38), 9);
   }
-  S.shot = { by: H, team, result, kind, assist, pot: !!opts.pot, forced: !!opts.result, gk, blocker, saveKind: opts.saveKind || null, parryTo: opts.parryTo || null };
+  const saveKind = opts.saveKind || (miss === "catch" || miss === "corner" ? miss : miss === "parry" || miss === "feet" ? "parry" : null);
+  S.shot = { by: H, team, result, kind, assist, pot: !!opts.pot, forced: !!opts.result, gk, blocker, saveKind, parryTo: opts.parryTo || null, miss };
   emit(S, "shot", { by: H.name, team, kind, result, pot: !!opts.pot, me: H.me, assist: assist?.name || null, assistMe: !!assist?.me, x: hx, y: hy, q, silent: !!opts.silent, forced: !!opts.result });
   S.last = H; S.lastTeam = team; H.ov = null;
-  launch(S, tx, ty, { shot: true, air: kind === "head" || kind === "long" || kind === "chip" || rand() < 0.3, h: kind === "head" ? 1.6 : kind === "chip" ? 4.5 : 1.2, T: kind === "chip" ? 0.5 + hyp(tx - H.x, ty - H.y) / 14 : undefined, kind: "shot", then: S2 => shotEnd(S2) });
+  const airR = kind === "head" || kind === "long" || kind === "chip" || rand() < 0.3;
+  launch(S, tx, ty, { shot: true, air: hFl != null || zE ? true : ground ? false : airR, h: hFl ?? (kind === "head" ? 1.6 : kind === "chip" ? 4.5 : 1.2), T: kind === "chip" ? 0.5 + hyp(tx - H.x, ty - H.y) / 14 : undefined, kind: "shot", zE, then: S2 => shotEnd(S2) });
 }
 function shotEnd(S) {
   const sh = S.shot; S.shot = null;
@@ -7048,7 +7138,7 @@ function shotEnd(S) {
   let save = null;
   if (result === "save") save = sh.saveKind || (gk && rand() < 0.62 ? "catch" : rand() < 0.45 ? "corner" : "parry");
   if (save === "catch" && (!gk || hyp(gk.x - S.ball.x, gk.y - S.ball.y) > 2.6)) save = "parry";   // 손이 닿을 때만 잡음
-  emit(S, "shotEnd", { by: by.name, team, result, me: by.me, gk: gk?.name, blocker: sh.blocker?.name, blockerMe: !!sh.blocker?.me, kind: sh.kind, forced: sh.forced, assist: sh.assist?.name || null, assistMe: !!sh.assist?.me, save });
+  emit(S, "shotEnd", { by: by.name, team, result, me: by.me, gk: gk?.name, blocker: sh.blocker?.name, blockerMe: !!sh.blocker?.me, kind: sh.kind, forced: sh.forced, assist: sh.assist?.name || null, assistMe: !!sh.assist?.me, save, ...(S.shotVar || S.gkStyle[def] ? { miss: sh.miss && (result !== "save" || save === sh.saveKind) ? sh.miss : result === "save" ? save : null, style: S.gkStyle[def], one: S.oneOn === by } : {}) });
   if (result === "goal") {
     S.ball.x = team === "us" ? 104.6 : 0.4;
     S.sc[team]++;
@@ -7073,7 +7163,7 @@ function shotEnd(S) {
     if (save === "corner") return overLine("save", 9);
     const g = dirOf(def);
     if (sh.parryTo) { launch(S, sh.parryTo[0], sh.parryTo[1], { air: true, h: 2, kind: "parry", then: S2 => landLoose(S2) }); return; }   // 장면 결과: 쳐 낸 공이 정해진 자리로 (흘러나온 공이 내 앞)
-    launch(S, clamp(S.ball.x + g * range(6, 12), 2, 103), clamp(S.ball.y + range(-10, 10), 2, 66), { air: true, h: 2, kind: "parry", then: S2 => landLoose(S2) });
+    launch(S, clamp(S.ball.x + g * range(6, 12), 2, 103), clamp(S.ball.y + range(-10, 10), 2, 66), { air: sh.miss !== "feet", h: 2, kind: "parry", then: S2 => landLoose(S2) });   // 발로 막은 공은 낮게 흘러나옴 (§132)
     return;
   }
   if (result === "block") {
@@ -8047,8 +8137,14 @@ function startStep(S, st) {
   }
   if (st.do === "shot") {
     const p = st.by;
+    if (S.shotVar && S.holder !== p && !st.fetch && (S.ball.fl || hyp(p.x - S.ball.x, p.y - S.ball.y) > 3)) {   // §132: 공에서 먼 선수는 먼저 공까지 뛰어감 (공이 발 앞으로 순간이동하지 않게)
+      st.fetch = true; S.script.unshift(st); S.pickOnly = p;
+      const bx = S.ball.fl ? S.ball.fl.x1 : S.ball.x, by = S.ball.fl ? S.ball.fl.y1 : S.ball.y;
+      p.ov = OV(clamp(bx, 1, 104), clamp(by, 1, 67), SPRINT + 0.6, "recv");
+      return busy(() => !S.ball.fl && (S.holder === p || hyp(p.x - S.ball.x, p.y - S.ball.y) < 1.6), 2.5);
+    }
     if (S.holder !== p) { if (hyp(p.x - S.ball.x, p.y - S.ball.y) > 3) { S.ball.fl = null; S.ball.x = p.x + dirOf(p.team) * 0.8; S.ball.y = p.y; } give(S, p); }
-    shoot(S, p, { result: st.result, kind: st.kind || "shot", assist: st.assist ?? null, silent: true, saveKind: st.saveKind || null, blocker: st.blocker || null, parryTo: st.parryTo || null });
+    shoot(S, p, { result: st.result, kind: st.kind || "shot", assist: st.assist ?? null, silent: true, saveKind: st.saveKind || null, blocker: st.blocker || null, parryTo: st.parryTo || null, miss: st.miss || null });
     return busy(() => !S.shot, 4);                         // 슈팅 결과가 나는 순간 다음 단계(중계 문장)로
   }
   if (st.do === "restart") {
@@ -8081,14 +8177,14 @@ function startStep(S, st) {
 const scriptDone = S => !S.script.length && !S.scur;
 const isDead = S => S.phase === "dead";
 
-return { DT, RATE, HALF_T, FORMS, setSimK, OUT_K, POT_U, POT_Q, xgAt, createSim, meOf, gkOf, playT, minuteOf, passTo, kickLoose, pokeOut, shoot, setRestart, kickoffSetup, soSetup, soKick, soReady, soCancelNext, soSetResult, step, setGameState, frameNow, stageStart, stageDone, setScript, scriptDone, isDead };
+return { DT, RATE, HALF_T, FORMS, setSimK, OUT_K, POT_U, POT_Q, xgAt, createSim, meOf, gkOf, playT, minuteOf, passTo, kickLoose, pokeOut, GK_STYLE, gkMul, shoot, setRestart, kickoffSetup, soSetup, soKick, soReady, soCancelNext, soSetResult, step, setGameState, frameNow, stageStart, stageDone, setScript, scriptDone, isDead };
 })();
 (__fix["js/engine/sim.js"] || []).forEach(f => f());
 
 // ── js/engine/match.js
 __m["js/engine/match.js"] = (function () {
-const {JN_TALK, SITUATIONS, OUTCOMES, LINES, HALFTIME_TALK, HT_TALK, PLAYS, FINISH, RESULT, AMBIENT, TO_ME, SIGNATURE, ME_IN_PLAY, BREAK, PREMATCH, FLOW, SIM_LINES} = __m["data/match.js"];
-const {SURNAMES, GIVEN_NAMES} = __m["data/world.js"];
+const {GK_INTRO, GK_STYLE_LINE, GK_DAY, JN_TALK, SITUATIONS, OUTCOMES, LINES, HALFTIME_TALK, HT_TALK, PLAYS, FINISH, RESULT, AMBIENT, TO_ME, SIGNATURE, ME_IN_PLAY, BREAK, PREMATCH, FLOW, SIM_LINES} = __m["data/match.js"];
+const {SURNAMES, GIVEN_NAMES, LEAGUE_OPPONENTS, NATIONAL_OPPONENTS, ELEMENTARY_OPPONENTS, HIGH_SCHOOLS} = __m["data/world.js"];
 const {POSITIONS, DETAIL_POS} = __m["data/player.js"];
 const {GOALKEEPERS, STAFF, ROSTER} = __m["data/roster.js"];
 const {JN_STAFF} = __m["js/engine/jn.js"];
@@ -8103,6 +8199,7 @@ const {oppLineup, noteOpp} = __m["js/engine/opponents.js"];
 const {nemesisOf, nemesisAfter} = __m["js/engine/nemesis.js"];
 const {SCENES} = __m["data/scenes.js"];
 const {KICKER_KIND} = __m["js/engine/kicker.js"];
+const {gkMul} = __m["js/engine/sim.js"];
 const {createSim, setGameState, step: simStep, DT, RATE, HALF_T, playT, kickoffSetup, soSetup, soKick, soReady, soSetResult, soCancelNext, setScript, stageStart, minuteOf, meOf, gkOf, setRestart, passTo, kickLoose, pokeOut} = __m["js/engine/sim.js"];
 // 경기 엔진: 경기장 시뮬레이션(sim.js)이 실제로 경기를 굴리고, 여기서는 그 사건을 중계 문장으로 받아 적습니다.
 // 공이나 상황이 실제로 나에게 오면 그때의 자리와 압박에 맞는 장면(SITUATIONS)을 골라 멈추고 선택을 받습니다.
@@ -8114,6 +8211,7 @@ const {createSim, setGameState, step: simStep, DT, RATE, HALF_T, playT, kickoffS
 
 // 벤치 사람 이름: 전남 대표 경기면 서 감독·한 코치
 const staffOf = (m, who) => (m?.fx?.jn ? JN_STAFF : STAFF)[who === "coach" ? "coach" : "assistant"];
+
 
 
 
@@ -8174,6 +8272,18 @@ function keeperOf(state) {
   return list[0] || { name: "골키퍼" };
 }
 function ourKeeper(state) { return keeperOf(state).name; }
+// ── 골키퍼 성향 (§132) ── 우리 골키퍼는 data/roster.js GOALKEEPERS의 style, 상대는 팀마다 고정(팀 이름으로 정함), 그 밖(전남 대표 등)은 이름으로
+const GK_STYLES = ["sweeper", "reflex", "aerial", "steady"];
+const strHash = t => { let h = 7; for (const ch of String(t || "")) h = (h * 31 + ch.codePointAt(0)) >>> 0; return h; };
+const styleByKey = key => GK_STYLES[strHash(key) % GK_STYLES.length];
+function oppKeeperStyle(opp, gkName) {               // 리그 팀은 data/world.js의 gk (저장 파일이 아니라 data에서 바로 읽음)
+  const t = [LEAGUE_OPPONENTS, NATIONAL_OPPONENTS, ELEMENTARY_OPPONENTS, HIGH_SCHOOLS].flat().find(x => x && x.name === opp?.name);
+  return t?.gk && GK_STYLES.includes(t.gk) ? t.gk : styleByKey("opp:" + (opp?.id || opp?.name || gkName));
+}
+function keeperStyle(name) {
+  const k = GOALKEEPERS.find(g => g.name === name);
+  return k?.style && GK_STYLES.includes(k.style) ? k.style : styleByKey(name);
+}
 // 청백전(연습 경기): 축구부를 A조(나)·B조로 나눔. 포지션마다 번갈아 넣어 전력을 맞추고, 내 자리는 A조가 한 명 덜 뽑음
 function practiceSplit(state, roster) {
   const me = state.player.position, a = [], b = [];
@@ -8304,7 +8414,7 @@ function timingOf(c) {
 // 모두 우리 전력 − 상대 전력(D)에 따라 바뀜
 // 시험 도구(tools/dev)가 경기 끝마다 내용을 받아 볼 수 있게
 const DEV = { onFinish: null };
-const CAL = { phys: 1, sp: 1, gs: 1, brk: 0.1, kb: 30, a0: 2, ka: 14, cu: 6.0, kcu: 5.8, kcun: 80, ct: 2.95, kct: 22, kctn: 13, ft: 0.2, meShot: 1.08, meBias: 0.62, meBiasMF: 1.0, luck: 0.5, mq: 0.8, fin: 0.105, dfk: 1.45, mfk: 0.6, rk: { FW: 0.82, MF: 1.08, DF: 1.1 }, dfCS: 0.45 };   // mq: 선발 경기에서 내 순간이 하나 더 생길 확률, fin: 내 순간 슈팅 성공률 보정, dfk: 수비수가 경기 흐름 중 해낸 수비 기여 배수, mfk: 미드필더 선택 하나가 평점에 주는 몫 (선택이 많은 만큼), rk: 포지션별 평점 배율, dfCS: 수비수 무실점 가산
+const CAL = { gkStyle: 1, shotVar: 1, phys: 1, sp: 1, gs: 1, brk: 0.1, kb: 30, a0: 2, ka: 14, cu: 6.0, kcu: 5.8, kcun: 80, ct: 2.95, kct: 22, kctn: 13, ft: 0.2, meShot: 1.08, meBias: 0.62, meBiasMF: 1.0, luck: 0.5, mq: 0.8, fin: 0.105, dfk: 1.45, mfk: 0.6, rk: { FW: 0.82, MF: 1.08, DF: 1.1 }, dfCS: 0.45 };   // mq: 선발 경기에서 내 순간이 하나 더 생길 확률, fin: 내 순간 슈팅 성공률 보정, dfk: 수비수가 경기 흐름 중 해낸 수비 기여 배수, mfk: 미드필더 선택 하나가 평점에 주는 몫 (선택이 많은 만큼), rk: 포지션별 평점 배율, dfCS: 수비수 무실점 가산
 const sig = x => 1 / (1 + Math.exp(-x));
 
 // 상대 성향 → 경기장 움직임
@@ -8584,7 +8694,8 @@ function prepareMatch(state, info, fx) {
   m.players = pitchPlayers(state, m);
   const oppStyle = styleSim(fx.opponent.name);
   m.oppForm = fx.practice || fx.elementary ? "442" : formOfTeam(fx.opponent.name);   // 상대 포메이션 (청백전·초등부는 4-4-2)
-  const S = createSim({ spVar: !!CAL.sp, gsOn: !!CAL.gs, players: m.players, str: { us: ours, them: theirs }, style: { us: {}, them: oppStyle }, form: { them: m.oppForm }, blocks: { us: "mid", them: oppStyle.block || "mid" }, weather });
+  m.gkStyle = CAL.gkStyle ? { us: keeperStyle(m.gk.us), them: m.fx.practice ? keeperStyle(m.gk.them) : oppKeeperStyle(fx.opponent, m.gk.them) } : { us: null, them: null };
+  const S = createSim({ gkStyle: m.gkStyle, shotVar: !!CAL.shotVar, spVar: !!CAL.sp, gsOn: !!CAL.gs, players: m.players, str: { us: ours, them: theirs }, style: { us: {}, them: oppStyle }, form: { them: m.oppForm }, blocks: { us: "mid", them: oppStyle.block || "mid" }, weather });
   const D = ours - theirs;
   S.brk = { us: CAL.brk * Math.exp(-D / CAL.kb), them: CAL.brk * Math.exp(D / CAL.kb) };
   S.attackP = { us: sig(CAL.a0 + D / CAL.ka), them: sig(CAL.a0 - D / CAL.ka) };
@@ -8673,6 +8784,7 @@ const CATCH_RE = /잡아 낸|잡아낸|잡는다|품|안았|안긴|정면/, PARR
 // 코너킥 문장 갈래: 문장이 말하는 원인 (골키퍼 선방 / 수비 몸에 맞음 / 걷어 냄 / 아무 때나)
 const cornerTag = t => (/골키퍼|손끝/.test(t) ? "save" : /몸에 맞고|발에 맞고/.test(t) ? "block" : /걷어 낸|걷어 냈/.test(t) ? "clear" : "any");
 // 원투 문장: 주고 다시 받음
+const INCOMING_RE = /머리|공중볼|컷백|크로스|스루|찔러|롱볼|떨군|떨궈|넘어온|날아온|연결|패스|내준|건네|받아/;   // 받은 패스를 말하는 낱말 (§132)
 const ONE_TWO = /원터치로 돌려준다|다시 받았다|돌려받았다|다시 돌아온 공/;
 function narrate(state, m, e) {
   const pick = arr => fresh(m, arr);
@@ -8698,7 +8810,8 @@ function narrate(state, m, e) {
         break;
       }
       const near = e.x == null || Math.abs(e.x - st.at[0]) <= 13;                 // 문장이 말하는 자리와 실제 공 자리가 맞을 때만
-      const tx = st.t.filter(t => (!/\{b[|}]/.test(t) || (e.b && e.b !== e.a)) && !(/길게/.test(t) && e.d != null && e.d < 24) && !(/짧게|원터치/.test(t) && e.d != null && e.d > 26) && !(/머리|공중볼/.test(t) && e.air === false) && !(/찔러|수비 뒤로|뒷공간/.test(t) && e.deep === false));   // 짧은 패스에 '길게', 긴 패스에 '짧게', 땅볼에 '머리로'라고 하지 않음
+      const tx = st.t.filter(t => (!/\{b[|}]/.test(t) || (e.b && e.b !== e.a)) && !(/길게/.test(t) && e.d != null && e.d < 24) && !(/짧게|원터치/.test(t) && e.d != null && e.d > 26) && !(/머리|공중볼/.test(t) && e.air === false) && !(/찔러|수비 뒤로|뒷공간/.test(t) && e.deep === false)
+        && !((e.first && e.i > 0 || e.carried && !st.same) && INCOMING_RE.test(t)));   // §132: 공격이 중간 단계부터 시작됐거나(공을 주웠거나 따냄), 패스 없이 그 자리까지 몰고 왔으면 '방금 받은 패스'를 말하는 문장은 쓰지 않음   // 짧은 패스에 '길게', 긴 패스에 '짧게', 땅볼에 '머리로'라고 하지 않음
       if (e.me && e.team === "us") {
         my.involved = (my.involved || 0) + 1; my.delta += m.myPos === "MF" ? 0.008 : 0.02;
         if (S.bias?.me) break;                                                   // 곧 내 장면이 이어지면 따로 적지 않음
@@ -8890,8 +9003,15 @@ function narrate(state, m, e) {
         out.push(goalNote(m, team, minute, e.t));
       } else {
         let pool = R[e.result] || R.save;
-        if (e.result === "save" && e.save) { const f = pool.filter(t => e.save === "catch" ? !PARRY_RE.test(t) : !CATCH_RE.test(t)); if (f.length) pool = f; }
-        add(fill(pick(pool), vars), kt(team));
+        const sty = e.result === "save" && e.style ? GK_STYLE_LINE[e.style] : null;          // §132 골키퍼 성향이 드러나는 선방
+        const styT = sty && ((e.style === "sweeper" && e.one) || (e.style === "reflex" && e.miss === "feet") || (e.style === "aerial" && e.kind === "head") || (e.style === "steady" && e.kind === "long" && e.miss === "catch")) ? sty[e.miss === "catch" ? "catch" : "parry"] : null;
+        if (e.miss && R[`${e.result}_${e.miss}`]) pool = R[`${e.result}_${e.miss}`];          // §132 어떻게 안 들어갔는지 (경기장 궤적과 같은 값)
+        else if (e.result === "save" && e.save) { const f = pool.filter(t => e.save === "catch" ? !PARRY_RE.test(t) : !CATCH_RE.test(t)); if (f.length) pool = f; }
+        add(fill(pick(styT && chance(0.6) ? styT : pool), vars), kt(team));
+        if (e.result === "save" && e.style) {                                                // 선방이 세 번 쌓이면 '오늘 그 골키퍼의 날'
+          const sv = (m.gkSaves ||= { us: 0, them: 0 }); sv[team]++;
+          if (sv[team] === 3 && !quiet()) add(fill(pick(GK_DAY[team]), vars), kt(team));
+        }
       }
       break;
     }
@@ -9788,6 +9908,7 @@ function kickoffLines(state, m) {
   const out = [], L = (t, k = "info", extra = {}) => out.push({ t, k, minute: 0, ts: m.sim.t, ...extra });
   const intro = STYLE_INTRO[styleOf(m.fx.opponent.name).key];
   if (intro && !m.fx.elementary) L(`오늘 상대 · ${m.fx.opponent.name} — ${intro[0]}. ${intro[1]}`, "info");
+  if (m.gkStyle?.them && GK_INTRO[m.gkStyle.them] && !m.fx.elementary) L(`상대 골키퍼 · ${m.gk.them} — ${GK_INTRO[m.gkStyle.them]}`, "info");   // §132
   L(say(LINES.kickoff, { us: m.fx.usName || TEAM_NAME }), "whistle");
   if (m.baseTacticKey && TACTIC_LINE[m.baseTacticKey]) L(TACTIC_LINE[m.baseTacticKey], "info");   // 감독님이 정한 오늘 전술 (§106)
   if (m.bond && m.status === "start") L(m.bond.line, "me");   // 예전 선택이 돌아오는 순간
@@ -10142,6 +10263,16 @@ function passTarget(S, M, act, mate) {
   if (act === "passBack") return nearMate({ x: M.x - 12, y: M.y }, p => p.x < M.x - 2) || mate;
   return mate && mate !== M && !mate.me && Math.hypot(mate.x - M.x, mate.y - M.y) < 30 ? mate : nearMate(M);
 }
+// §132 결과 문장이 말하는 '어떻게' (경기장 궤적을 문장에 맞춤). 모르면 null (예전 궤적)
+function missKindOf(t) {
+  if (/크로스바를 (맞|때)/.test(t)) return "bar";
+  if (/골대를 맞|골포스트를 맞|골대 안쪽|골대를 때/.test(t)) return "post";
+  if (/크로스바 위|크로스바를 넘|골대 위로|골대를 (살짝 )?넘|하늘|관중석으로|위로 (크게 )?뜬|높이 떴/.test(t)) return "over";
+  if (/옆 ?그물/.test(t)) return "side";
+  if (/빗나|벗어|비껴|옆으로|한 뼘/.test(t)) return "near";
+  if (/다리를 뻗|발을 뻗어 막|발로 막/.test(t)) return "feet";
+  return null;
+}
 function shotResOf(t, fallback) {
   if (/골대를 맞|골포스트를 맞|골대 안쪽|크로스바를 (맞|때)|골대를 때/.test(t)) return "post";
   if (/빗나|벗어|넘어|옆으로|비껴|위로|관중석/.test(t)) return "wide";
@@ -10209,7 +10340,7 @@ function resolve(state, m, ci, timing = null) {
   const finish = (stat, goalTxt, saveTxt, wideTxt, kind = "shot") => {
     m.stats.us.shots++;
     const q = clamp(0.035 + CAL.fin + (stat - (m.theirs + 4)) / 120 + (pl.stats.mental.confidence - 50) / 400 + conditionOf(pl).match * 0.6
-      + (hasTrait(pl, "finisher") ? 0.04 : 0), 0.04, 0.36 + CAL.fin);
+      + (hasTrait(pl, "finisher") ? 0.04 : 0), 0.04, 0.36 + CAL.fin) * gkMul(m.gkStyle?.them, { head: kind === "head", chip: out === "chip", long: kind === "long" });   // §132 상대 골키퍼 성향
     if (rand() < q) {
       m.stats.us.on++; m.score[0]++; m.my.goals++; m.my.delta += 0.75;
       m.goalsLog.push({ team: "us", name: pl.name, minute: min, me: true });
@@ -10220,13 +10351,14 @@ function resolve(state, m, ci, timing = null) {
       const saved = rand() < 0.6;
       const t = pick(saved ? saveTxt : wideTxt);
       L(fill(t, v), "me");
-      R = { who: "me", res: shotResOf(t, saved ? "save" : "wide"), kind, save: saveKindOf(t) };
+      R = { who: "me", res: shotResOf(t, saved ? "save" : "wide"), kind, save: saveKindOf(t), miss: missKindOf(t) };
       if (R.res === "save") m.stats.us.on++;                       // 유효 슈팅은 골키퍼가 막은 것만
     }
   };
   const teammateFinish = (q, goalTxt = LINES.assistGoal, missTxt = LINES.assistMiss, credit = true, kind = "shot") => {
     m.stats.us.shots++;
     if (credit && hasTrait(pl, "playmaker")) q += 0.06;
+    q *= gkMul(m.gkStyle?.them, { head: kind === "head", long: kind === "long" });   // §132
     if (rand() < q) {
       m.stats.us.on++; m.score[0]++;
       if (credit) { m.my.assists++; m.my.delta += 0.6; }
@@ -10237,10 +10369,11 @@ function resolve(state, m, ci, timing = null) {
     } else {
       const t = pick(missTxt);
       L(fill(t, v), "us");
-      R = { who: "mate", res: shotResOf(t, "save"), kind, save: saveKindOf(t) };
+      R = { who: "mate", res: shotResOf(t, "save"), kind, save: saveKindOf(t), miss: missKindOf(t) };
     }
   };
   const concede = (q, txtGoal, txtSave) => {
+    if (out !== "pkAgainst") q *= gkMul(m.gkStyle?.us, {});   // §132 우리 골키퍼 성향 (기본 배율만)
     if (rand() < q) {
       m.stats.them.shots++; m.stats.them.on++; m.score[1]++; m.my.delta -= 0.25;
       m.goalsLog.push({ team: "them", name: v.opp, minute: min, myFault: true });
@@ -10252,7 +10385,7 @@ function resolve(state, m, ci, timing = null) {
       const saver = nearestP(m.sim, "us", m.sim.ball, p => !p.me && p.ri && p.pos !== "GK");   // 실제로 공 가까이 있던 동료가 걷어 냄
       const t = pick(txtSave);
       L(fill(t, { ...v, mate: saver?.name || mateName(m, ["DF"]) }), "them");
-      R = { who: "opp", res: shotResOf(t, "save"), save: saveKindOf(t) };
+      R = { who: "opp", res: shotResOf(t, "save"), save: saveKindOf(t), miss: missKindOf(t) };
     }
   };
 
@@ -10448,7 +10581,7 @@ function scriptSteps(state, m, pd, c, out, R, tail, outTpl) {
     // 세트피스 갈래 선택지 (코너킥 뒤로 깔아 줌, 프리킥 벽 옆, 상대 짧은 코너킥): 처음부터 끝까지 여기서 짬
     const cy0 = spot[1] < 34 ? -1 : 1;
     const early = st => { const r = steps.findLast(x => x.do === "restart"); (r.runs ||= []).push([st.p, st.x, st.y]); };   // 공을 내려놓는 동안 미리 뛰기 시작 (재개 대본의 runs)
-    const shot0 = (p, res, kind) => steps.push({ do: "shot", by: p, result: res || "wide", kind, saveKind: (res || "wide") === "save" ? R?.save || null : null });   // shotBy는 아래에서 만들어지므로
+    const shot0 = (p, res, kind) => steps.push({ do: "shot", by: p, result: res || "wide", kind, saveKind: (res || "wide") === "save" ? R?.save || null : null, miss: CAL.shotVar && res === R?.res ? R?.miss || null : null });   // shotBy는 아래에서 만들어지므로
     if (ctx.cat === "defset:corner" && /짧게 주는/.test(c.label)) {   // 상대 짧은 코너킥: 가까운 상대가 받으러 오고, 나는 따라 나감
       const tp = [clamp(spot[0] + 4, 3, 9), clamp(spot[1] - cy0 * 7, 4, 64)];
       const okR = p => p.ri && p !== taker && p.pos !== "GK" && (out === "win" || p !== opp);   // 실점 쪽이면 {opp}는 박스 안에서 마무리하므로 받는 선수가 아님
@@ -10504,7 +10637,7 @@ function scriptSteps(state, m, pd, c, out, R, tail, outTpl) {
   };
   const nearOpp = (pt, f = () => true) => nearestP(S, "them", pt, p => p.ri && f(p));
   const nearMate = (pt, f = () => true) => nearestP(S, "us", pt, p => !p.me && p.ri && p.pos !== "GK" && f(p));
-  const shotBy = (p, res, kind) => { steps.push({ do: "shot", by: p, result: res || "wide", kind, saveKind: (res || "wide") === "save" ? R?.save || null : null }); holder = null; };
+  const shotBy = (p, res, kind) => { steps.push({ do: "shot", by: p, result: res || "wide", kind, saveKind: (res || "wide") === "save" ? R?.save || null : null, miss: CAL.shotVar && res === R?.res ? R?.miss || null : null }); holder = null; };
   // 슈팅 자리까지 몰고 감 (예전 엔진처럼 골문 앞 25m 안에서 때리게). 대본 단계 전에 공 가진 선수가 바뀌므로 그 선수 자리로 셈
   const approach = (p, far = 20, main = false, o = {}) => steps.push({ do: "carry", by: p, toGoal: far, v: 8.2, main, ...o });
   const P_ = pd.play || { kind: "lay", carry: false };
@@ -11236,7 +11369,7 @@ function finishMatch(state, m) {
 // 점검 도구용 (tools/dev): 장면 조건 함수
 const _dev = { holderOk: (ctx, s, S, m) => holderOk(ctx, s, S, m), newSceneOk: (ctx, sc, S, m) => newSceneOk(ctx, sc, S, m), sitCat: s => sitCat(s), canSit: (state, m, s) => canSit(state, m, s) };
 
-return { staffOf, LENGTH, MY_SLOT, detailOf, mySlotOf, HALF, STATUS_LABEL, fill, eligibility, tagFit, TAG_LABEL, choiceTag, timingKind, timingOf, DEV, CAL, styleSim, TRAIT_GROUP, prepareMatch, choiceMood, PRE_TACTICS, HT_TACTICS, TACTIC_NAME, tacticsVoice, setBaseTactic, FLOW_RULE, next, statLine, prob, playKind, resolve, applyHalftime, autoChoice, autoPlay, finishMatch, _dev };
+return { staffOf, LENGTH, MY_SLOT, detailOf, mySlotOf, HALF, STATUS_LABEL, fill, eligibility, GK_STYLES, tagFit, TAG_LABEL, choiceTag, timingKind, timingOf, DEV, CAL, styleSim, TRAIT_GROUP, prepareMatch, choiceMood, PRE_TACTICS, HT_TACTICS, TACTIC_NAME, tacticsVoice, setBaseTactic, FLOW_RULE, next, statLine, prob, playKind, resolve, applyHalftime, autoChoice, autoPlay, finishMatch, _dev };
 })();
 (__fix["js/engine/match.js"] || []).forEach(f => f());
 

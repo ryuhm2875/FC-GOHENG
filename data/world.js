@@ -5,16 +5,17 @@
 // color: 유니폼 색, color2: 테두리 색 (경기장 위 상대 선수 점의 색)
 // style: 팀 전술 색깔 (경기장 움직임·해설·경기 전 분석). press 압박, counter 역습, keep 점유, cross 측면·크로스, long 롱볼,
 //        rough 몸싸움, low 내려앉기, ace 에이스 의존. 저장 파일에는 없고 늘 여기서 읽음 (바꾸면 진행 중인 게임에도 반영)
+// gk: 그 팀 골키퍼 성향 (§132) sweeper 앞으로 잘 나옴 / reflex 반사 신경 / aerial 공중볼 / steady 침착함. 없으면 팀 이름으로 정함
 export const LEAGUE_OPPONENTS = [
-  { name: "목포 갈매기FC U-15", style: "press", strength: 1,  color: "#1E88E5", color2: "#FFFFFF" },
-  { name: "목포 유달중",        style: "press", strength: 0,  color: "#FFFFFF", color2: "#1B5E20" },
-  { name: "광양 쇠울중",        style: "long", strength: 3,  color: "#455A64", color2: "#FFD54F" },
-  { name: "광주 빛고을중",      style: "ace", strength: 4,  color: "#FDD835", color2: "#1A237E" },
-  { name: "순천 새벽별중",      style: "counter", strength: 3,  color: "#6A1B9A", color2: "#FFFFFF" },
-  { name: "장흥 정남진중",      style: "press", strength: -2, color: "#2E7D32", color2: "#FFFFFF" },
-  { name: "해남 땅끝중",        style: "cross", strength: -1, color: "#C62828", color2: "#FFFFFF" },
-  { name: "영광 칠산중",        style: "long", strength: -3, color: "#00897B", color2: "#E0F2F1" },
-  { name: "여수 바다솔중",      style: "long", strength: 2,  color: "#0D47A1", color2: "#81D4FA" },
+  { name: "목포 갈매기FC U-15", style: "press", strength: 1,  color: "#1E88E5", color2: "#FFFFFF", gk: "sweeper" },
+  { name: "목포 유달중",        style: "press", strength: 0,  color: "#FFFFFF", color2: "#1B5E20", gk: "reflex" },
+  { name: "광양 쇠울중",        style: "long", strength: 3,  color: "#455A64", color2: "#FFD54F", gk: "aerial" },
+  { name: "광주 빛고을중",      style: "ace", strength: 4,  color: "#FDD835", color2: "#1A237E", gk: "steady" },
+  { name: "순천 새벽별중",      style: "counter", strength: 3,  color: "#6A1B9A", color2: "#FFFFFF", gk: "sweeper" },
+  { name: "장흥 정남진중",      style: "press", strength: -2, color: "#2E7D32", color2: "#FFFFFF", gk: "reflex" },
+  { name: "해남 땅끝중",        style: "cross", strength: -1, color: "#C62828", color2: "#FFFFFF", gk: "aerial" },
+  { name: "영광 칠산중",        style: "long", strength: -3, color: "#00897B", color2: "#E0F2F1", gk: "steady" },
+  { name: "여수 바다솔중",      style: "long", strength: 2,  color: "#0D47A1", color2: "#81D4FA", gk: "aerial" },
 ];
 
 // 진학 연습경기 상대 고등학교 (모두 가상)
