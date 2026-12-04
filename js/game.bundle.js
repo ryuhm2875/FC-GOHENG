@@ -15342,12 +15342,89 @@ return { RANK_TABS, RANK_CATS, catOf, rankStats, rankList, fmtVal };
 })();
 (__fix["js/engine/rank.js"] || []).forEach(f => f());
 
+// ── js/net/notice.js
+__m["js/net/notice.js"] = (function () {
+
+// 선생님 공지(fcg_config/main 의 notice)와 개인 멘트(fcg_students/{학번} 의 notice)를 읽는 작은 도구.
+// 읽음 표시는 서버에 쓰지 않고 학생 기기에만 남깁니다 — 학생은 fcg_students/{학번} 의 play·now·lastSeen 만
+// 쓸 수 있어서(firestore.rules) '읽었다'를 서버에 저장할 방법이 없고, 저장할 필요도 없습니다.
+// 기기를 여러 학생이 쓰므로 학번마다 따로 기록합니다 (예: gfc_notice_seen_20301).
+const KEY = sid => `gfc_notice_seen_${String(sid || "").replace(/[^\w-]/g, "")}`;
+const KEEP = 40;                 // 한 학생마다 기억할 공지 수 (그보다 많은 공지는 오래된 것부터 잊음)
+
+// 서버에서 읽은 문서 → 화면에 띄울 공지. 모양이 맞지 않으면 null
+function noticeOf(doc) {
+  const n = doc?.notice;
+  if (!n || typeof n !== "object") return null;
+  const id = String(n.id || "").trim().slice(0, 40);
+  const body = String(n.body || "").trim();
+  if (!id || !body) return null;
+  const boost = Math.round(Number(n.boost) || 0);
+  return {
+    id,
+    title: String(n.title || "").trim().slice(0, 60),
+    body: body.slice(0, 600),
+    boost: boost > 0 ? Math.min(20, boost) : 0,
+    at: Number(n.at) || 0,
+  };
+}
+
+const readIds = sid => {
+  try {
+    const v = JSON.parse(localStorage.getItem(KEY(sid)) || "[]");
+    return Array.isArray(v) ? v.filter(x => typeof x === "string") : [];
+  } catch { return []; }
+};
+
+function noticeSeen(sid, id) {
+  if (!sid || !id) return false;
+  return readIds(sid).includes(id);
+}
+
+function markNoticeSeen(sid, id) {
+  if (!sid || !id) return;
+  try {
+    const ids = readIds(sid).filter(x => x !== id);
+    ids.push(id);
+    localStorage.setItem(KEY(sid), JSON.stringify(ids.slice(-KEEP)));
+  } catch { /* 저장 못 하면 이번만 */ }
+}
+
+// 선생님이 보낸 사기 보너스를 아직 게임에 넣지 못했을 때 (학생이 타이틀 화면에서 확인한 경우).
+// 다음에 게임을 시작하거나 이어할 때 한 번 넣어 줍니다. 이것도 서버가 아니라 이 기기에만 남습니다.
+const BOOST_KEY = sid => `gfc_notice_boost_${String(sid || "").replace(/[^\w-]/g, "")}`;
+
+function addPendingBoost(sid, boost) {
+  const n = Math.round(Number(boost) || 0);
+  if (!sid || n <= 0) return 0;
+  try {
+    const now = Number(localStorage.getItem(BOOST_KEY(sid)) || 0) || 0;
+    const v = Math.min(40, now + n);          // 여러 번 쌓여도 한 번에 너무 크지 않게
+    localStorage.setItem(BOOST_KEY(sid), String(v));
+    return v;
+  } catch { return 0; }
+}
+
+function takePendingBoost(sid) {
+  if (!sid) return 0;
+  try {
+    const v = Number(localStorage.getItem(BOOST_KEY(sid)) || 0) || 0;
+    if (v > 0) localStorage.removeItem(BOOST_KEY(sid));
+    return v;
+  } catch { return 0; }
+}
+
+return { noticeOf, noticeSeen, markNoticeSeen, addPendingBoost, takePendingBoost };
+})();
+(__fix["js/net/notice.js"] || []).forEach(f => f());
+
 // ── js/net/online.js
 __m["js/net/online.js"] = (function () {
 const {isAdmin, studentEmail, studentPassword, signIn, signUp, refresh, getDoc, setDoc, listDocs, authMessage, pack, unpack, inQuiet, newKey} = __m["js/net/fb.js"];
 const {rankStats} = __m["js/engine/rank.js"];
 const {rawAuto, putRawAuto} = __m["js/state.js"];
 const {setUserNS} = __m["js/userkey.js"];
+const {noticeOf, noticeSeen, markNoticeSeen} = __m["js/net/notice.js"];
 const {turnInfo, label} = __m["js/engine/calendar.js"];
 const {ovr} = __m["js/engine/team.js"];
 const {nemesisSummary} = __m["js/engine/nemesis.js"];
@@ -15356,13 +15433,15 @@ const {DETAIL_POS} = __m["data/player.js"];
 const {ENDINGS} = __m["data/endings.js"];
 // 학번 로그인, 입장 확인(게임 열림·차단), 클라우드 저장, 플레이 기록
 // 서버 데이터 모양
-//   fcg_config/main      { open, message, quiet: { on, from, to, message } }   누구나 읽음, 관리자만 씀
+//   fcg_config/main      { open, message, quiet: { on, from, to, message }, notice }   누구나 읽음, 관리자만 씀
+//   notice: { id, title, body, boost, at } — 선생님이 전체에게 보내는 공지 (관리자 페이지 '공지')
 //   fcg_login/{학번}      { key, blocked, offline }                              누구나 읽음, 관리자만 씀
 //   offline: 선생님이 켜 준 학생만 인터넷이 없어도 게임을 열 수 있음 (관리자 페이지 학생 목록)
 //   fcg_students/{학번}   { name, created, ...관리자 칸 / play, now, lastSeen (학생이 씀) }
 //   fcg_saves/{학번}      { enc, data, at, summary }                             자기 것만
 //   fcg_rank/{기록}       { uid, run, name, pos, grade, ending, at, s: {부문: 값}, hidden }   로그인한 사람 누구나 읽음 (학번 없음)
 //   fcg_rank_who/{기록}   { sid }                                                  누구 기록인지: 본인과 관리자만
+
 
 
 
@@ -15391,6 +15470,23 @@ const writeSess = s => { try { s ? localStorage.setItem(SESS_KEY, JSON.stringify
 
 const session = () => sess;
 const isStudent = () => !!sess?.sid;
+
+// ── 선생님 공지 · 개인 멘트 ─────────────────
+// 화면에 띄우는 일은 게임 쪽(js/main.js)이 합니다. 여기서는 '아직 안 본 공지가 있다'만 알려 줍니다.
+let noticeHandler = null;
+function onNotice(fn) { noticeHandler = fn || null; }
+function offerNotice(doc, sid, kind) {
+  if (!sid || !noticeHandler) return;
+  const n = noticeOf(doc);
+  if (!n || noticeSeen(sid, n.id)) return;
+  noticeHandler(n, kind);
+}
+// 확인을 눌렀을 때: 이 기기에서 다시 띄우지 않도록 기록 (서버에 쓰지 않음)
+function ackNotice(n) { if (sess?.sid && n?.id) markNoticeSeen(sess.sid, n.id); }
+// 내 기록 문서(개인 멘트가 들어 있음). 못 읽어도 입장 확인은 그대로 진행
+async function myDoc() {
+  try { return await getDoc(`fcg_students/${sess.sid}`, await token()); } catch (e) { return null; }
+}
 
 async function token() {
   if (!sess) throw new Error("로그인 필요");
@@ -15480,9 +15576,10 @@ async function checkAccess() {
   if (!sess) return { ok: false, kind: "login" };
   const mayOffline = !!(sess.admin || sess.offline);
   if (mayOffline && !navigator.onLine) return { ok: true };          // 인터넷이 끊긴 게 확실하면 서버 응답(12초)을 기다리지 않고 바로
-  let cfg, lg = null;
+  let cfg, lg = null, me = null;
   try {
-    [cfg, lg] = await Promise.all([getDoc("fcg_config/main"), sess.sid ? getDoc(`fcg_login/${encodeURIComponent(sess.sid)}`) : null]);
+    // 개인 멘트도 함께 확인합니다 (읽기 1번 더: 3분마다 한 번)
+    [cfg, lg, me] = await Promise.all([getDoc("fcg_config/main"), sess.sid ? getDoc(`fcg_login/${encodeURIComponent(sess.sid)}`) : null, sess.sid && !sess.admin ? myDoc() : null]);
   } catch (e) {
     if (mayOffline) return { ok: true };                             // 서버에 못 물어봐도 허용된 사람은 연다
     return { ok: false, kind: "offline", message: e.code === "NETWORK" ? "인터넷에 연결되어 있지 않습니다.\n연결한 뒤 다시 시도해 주세요." : `서버에 연결하지 못했습니다. (${e.code || e.message})` };
@@ -15494,6 +15591,8 @@ async function checkAccess() {
   if (lg.blocked) return { ok: false, kind: "blocked", message: "지금은 이 학번으로 게임을 할 수 없습니다.\n선생님께 문의해 주세요." };
   if (cfg && cfg.open === false) return { ok: false, kind: "closed", message: cfg.message || "지금은 게임이 닫혀 있습니다." };
   if (cfg?.quiet?.on && inQuiet(cfg.quiet)) return { ok: false, kind: "closed", message: cfg.quiet.message || `${cfg.quiet.from}부터 ${cfg.quiet.to}까지는 게임을 할 수 없습니다.` };
+  offerNotice(cfg, sess.sid, "all");                // 전체 공지
+  offerNotice(me, sess.sid, "me");                  // 개인 특별 멘트
   return { ok: true };
 }
 
@@ -15734,7 +15833,7 @@ async function loadRank() {
   return { rows: rows.filter(r => !r.hidden), mine: new Set(rows.filter(r => r.uid === uid).map(r => r.id)), waiting: readQ().filter(x => x.sid === sess.sid).length };
 }
 
-return { session, isStudent, login, SID_RE, signupOpen, signup, logout, checkAccess, resume, watch, pushSave, bandOf, track, flush, queueRank, sendRank, loadRank };
+return { session, isStudent, onNotice, ackNotice, login, SID_RE, signupOpen, signup, logout, checkAccess, resume, watch, pushSave, bandOf, track, flush, queueRank, sendRank, loadRank };
 })();
 (__fix["js/net/online.js"] || []).forEach(f => f());
 
@@ -16146,7 +16245,7 @@ const {ovr} = __m["js/engine/team.js"];
 const {readSlot, saveTo, deleteSlot, exportCode, importCode} = __m["js/state.js"];
 const {esc, fl, signed, img, faceOf, fillText} = __m["js/ui/util.js"];
 const {eventView, eventVars, chooseEvent, reqOk, reqText} = __m["js/engine/events.js"];
-const {track} = __m["js/net/online.js"];
+const {track, session} = __m["js/net/online.js"];
 const {meetingScript, applyMeeting} = __m["js/engine/advice.js"];
 const {STAFF} = __m["data/roster.js"];
 const {JN_STAFF} = __m["js/engine/jn.js"];
@@ -16518,6 +16617,28 @@ function eventModal(app, done) {
   }, { dismissable: false, onClose: done, scene: seasonBg(state, typeof v.ev.bg === "function" ? v.ev.bg(state) : v.ev.bg) || null, cls: "event" });   // 상황에 따라 그림이 바뀌는 이벤트도 있음
 }
 
+// ── 선생님 공지 · 개인 멘트 ──────────
+// 관리자 페이지에서 보낸 글을 게임 안에서 한 번 보여 줍니다. kind: "all"(전체 공지) / "me"(개인 멘트)
+function noticeModal(app, n, kind = "all", done) {
+  const p = app.state?.player;
+  const who = p?.name || session()?.name || "";      // 게임 전(타이틀)이면 로그인한 이름
+  const mine = kind === "me";
+  const boostNow = n.boost > 0 && !!app.state && !app.state.finished;
+  openModal(`<div class="ntm ${mine ? "me" : "all"}">
+      <div class="ntm-top"><span class="chip ${mine ? "gold" : "kit"}">${mine ? "개인 멘트" : "전체 공지"}</span><span class="ntm-who">류봉두 선생님</span></div>
+      ${mine && who ? `<p class="ntm-hey">${esc(who)}에게 남긴 한마디</p>` : `<p class="ntm-hey">고흥FC 친구들 모두에게</p>`}
+      <h2 class="ntm-title">${esc(n.title || "선생님 공지")}</h2>
+      <div class="ntm-body">${esc(n.body)}</div>
+      ${boostNow ? `<div class="alert gold ntm-boost">확인하면 사기 <b>+${n.boost}</b>이 오릅니다.</div>`
+        : n.boost > 0 ? `<div class="alert gold ntm-boost">사기 <b>+${n.boost}</b>은 다음에 게임을 시작할 때 올라갑니다.</div>` : ""}
+      <button class="btn btn-kit btn-wide" data-ok>확인</button>
+    </div>`, (el, close) => {
+    el.querySelector("[data-ok]").addEventListener("click", close);
+    el.querySelector("[data-ok]").focus({ preventScroll: true });
+    sfx.play("up");
+  }, { dismissable: false, onClose: done, cls: "notice" });
+}
+
 // ── 경기 전 미팅: 정 코치 분석 → 감독님 한마디 → 내 대답 ──
 function meetingModal(app, fx, done) {
   const state = app.state;
@@ -16578,7 +16699,7 @@ function meetingModal(app, fx, done) {
   }, { dismissable: false, onClose: done, scene: fx.jn ? "ev_jn_prematch" : "ev_prematch", cls: "event meeting" });
 }
 
-return { seasonBg, openModal, ask, actionPicker, weekReport, mailModal, saveModal, numberModal, yearModal, eventModal, meetingModal };
+return { seasonBg, openModal, ask, actionPicker, weekReport, mailModal, saveModal, numberModal, yearModal, eventModal, noticeModal, meetingModal };
 })();
 (__fix["js/ui/modals.js"] || []).forEach(f => f());
 
@@ -21627,7 +21748,7 @@ const {ACTION_MAP} = __m["data/actions.js"];
 const {renderCreate} = __m["js/ui/create.js"];
 const {renderIntro} = __m["js/ui/intro.js"];
 const {homeView, playerView, teamView, scheduleView, inboxView, unreadMail, avatarOf, ago, mailList} = __m["js/ui/views.js"];
-const {ask, eventModal, actionPicker, weekReport, mailModal, saveModal, numberModal, yearModal, meetingModal} = __m["js/ui/modals.js"];
+const {ask, eventModal, actionPicker, weekReport, mailModal, saveModal, numberModal, yearModal, meetingModal, noticeModal} = __m["js/ui/modals.js"];
 const {esc} = __m["js/ui/util.js"];
 const {admissionModal, nationalModal, detailModal, showEnding, galleryModal} = __m["js/ui/career.js"];
 const {hallModal, checkAchievements} = __m["js/ui/hall.js"];
@@ -21635,9 +21756,11 @@ const {rankModal} = __m["js/ui/rank.js"];
 const {setScene, enter, preload, SCENES} = __m["js/ui/fx.js"];
 const {sfx} = __m["js/ui/sfx.js"];
 const {bgm} = __m["js/ui/bgm.js"];
-const {login, logout, checkAccess, resume, watch, track, flush, pushSave, session, signup, signupOpen} = __m["js/net/online.js"];
+const {login, logout, checkAccess, resume, watch, track, flush, pushSave, session, signup, signupOpen, onNotice, ackNotice} = __m["js/net/online.js"];
+const {addPendingBoost, takePendingBoost} = __m["js/net/notice.js"];
 const {renderLogin, renderSignup, renderLock, renderLoading} = __m["js/ui/login.js"];
 // 진입점: 화면 전환, 저장, 한 주 진행
+
 
 
 
@@ -21692,6 +21815,7 @@ const app = {
     welcomeMails(this.state);
     birthdayWeek(this.state, turnInfo(this.state));      // 입단 첫 주가 생일 주간인 경우
     track("newGame", { state: this.state });
+    applyPendingBoost();                                     // 타이틀에서 받은 선생님 사기 보너스
     this.saveTo("auto");
     flush(true); pushSave(true);
     this.go("home");
@@ -21713,6 +21837,7 @@ const app = {
     if (!state.relations.people) initRelations(state);     // 이전 저장 파일 보정
     this.state = state;
     this.sub = { ptab: "stats", sgrade: null, ttab: "rel" };
+    if (applyPendingBoost()) this.saveTo("auto");           // 타이틀에서 받은 선생님 사기 보너스
     this.go("home");
     this.toast("불러왔습니다");
     if (state.finished) { showEnding(this); return; }
@@ -21752,11 +21877,12 @@ const app = {
   render() {
     if (["title", "intro", "create"].includes(this.view)) setScene(null);
     if (this.view !== "match" && this.view !== "ending") bgm.play("home");
-    if (this.view === "title") return renderTitle(this);
+    if (this.view === "title") { renderTitle(this); pumpNotice(); return; }
     if (this.view === "intro") return renderIntro(this, () => this.go("create"));
     if (this.view === "create") return renderCreate(this);
     if (this.view === "match" || this.view === "ending") return;   // 경기·엔딩 화면이 직접 그립니다
     renderShell(this);
+    pumpNotice();
   },
 
   advance() {
@@ -21844,6 +21970,69 @@ const app = {
     this.render();
   },
 };
+
+// ── 선생님 공지 · 개인 멘트 (관리자 페이지에서 보냄) ──
+// 로그인할 때와 게임 중 3분마다 js/net/online.js 가 알려 줍니다. 경기 화면이나 다른 창이 떠 있으면
+// 그게 끝난 뒤에 띄우고, 한 번 본 공지는 그 기기에서 다시 띄우지 않습니다.
+const noticeQueue = [];
+const noticeShown = new Set();
+let noticeOpen = false, noticeTimer = 0;
+function queueNotice(n, kind) {
+  const k = kind === "me" ? "me" : "all";
+  if (!n?.id || noticeShown.has(n.id) || noticeQueue.some(q => q.n.id === n.id)) return;
+  const item = { n, kind: k };
+  const at = k === "all" ? noticeQueue.findIndex(q => q.kind === "me") : -1;   // 전체 공지를 먼저
+  if (at >= 0) noticeQueue.splice(at, 0, item); else noticeQueue.push(item);
+  pumpNotice();
+}
+function noticeBusy() {
+  if (noticeOpen || !noticeQueue.length) return true;
+  if (app.view === "match" || app.view === "ending") return true;                 // 경기 화면은 끝난 뒤에
+  return !!document.querySelector("#modal-root .backdrop:not(.backdrop-gone)");   // 다른 창 뒤에 (그 창이 닫히면 다시 시도)
+}
+function pumpNotice() {
+  clearTimeout(noticeTimer);
+  if (noticeBusy()) { if (noticeQueue.length) noticeTimer = setTimeout(pumpNotice, 4000); return; }
+  const item = noticeQueue.shift();
+  noticeOpen = true; noticeShown.add(item.n.id);
+  noticeModal(app, item.n, item.kind, () => {
+    noticeOpen = false;
+    const got = applyNoticeBoost(item.n);
+    ackNotice(item.n);
+    if (item.n.boost > 0) {
+      if (got > 0) app.toast(`사기 +${got}`);
+      else if (app.state && !app.state.finished) app.toast("사기는 이미 가득 차 있습니다");   // 게임이 없으면 다음에 시작할 때로 미룸 (공지 창에서 미리 알림)
+    }
+    setTimeout(pumpNotice, 260);            // 닫히는 동안 다음 창이 겹치지 않게
+  });
+}
+// 사기 보너스: 진행 중인 게임이 있으면 그 자리에서 반영하고 바로 저장. 아직 게임이 없으면 기기에 모아 두었다가 시작·재개할 때
+function applyNoticeBoost(n) {
+  const s = app.state;
+  if (!n.boost) return 0;
+  if (!s || s.finished || !s.player?.condition) { addPendingBoost(session()?.sid, n.boost); return 0; }
+  const c = s.player.condition, before = c.morale || 0;
+  c.morale = Math.min(100, Math.max(0, before + n.boost));
+  const d = Math.round(c.morale - before);
+  if (d > 0) {
+    app.saveTo("auto"); pushSave(true);
+    if (!["title", "intro", "create", "match", "ending"].includes(app.view)) app.render();
+  }
+  return d;
+}
+// 게임을 시작하거나 이어할 때, 아직 못 받은 사기 보너스를 한 번에 반영
+function applyPendingBoost() {
+  const sid = session()?.sid, s = app.state;
+  if (!sid || !s || s.finished || !s.player?.condition) return 0;
+  const b = takePendingBoost(sid);
+  if (!b) return 0;
+  const c = s.player.condition, before = c.morale || 0;
+  c.morale = Math.min(100, Math.max(0, before + b));
+  const d = Math.round(c.morale - before);
+  if (d > 0) setTimeout(() => app.toast(`선생님 공지의 사기 +${d}`), 1600);
+  return d;
+}
+onNotice(queueNotice);
 
 function renderTitle(app) {
   const auto = readSlot("auto");

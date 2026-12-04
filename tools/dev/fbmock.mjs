@@ -4,13 +4,14 @@ import http from "node:http";
 
 const PORT = +(process.argv[2] || 8790);
 const ADMIN = "admin@test.local";          // 시험용 가짜 관리자 (실제 판단은 UID: 브라우저에서 ADMIN_UID 를 "u_admin" 으로 두고 시험)
+const ADMIN_UID = process.env.MOCK_ADMIN_UID || "u_admin";   // 실제 fb.js 의 ADMIN_UID 로 시험하려면 환경변수로 지정
 const users = new Map();          // email → { pw, uid }
 const tokens = new Map();         // token → email
 const docs = new Map();           // "coll/id" → { fields, updateTime }
 let seq = 0;
 const stats = { reads: 0, writes: 0, denied: 0 };
 
-users.set(ADMIN, { pw: "admin123", uid: "u_admin" });
+users.set(ADMIN, { pw: "admin123", uid: ADMIN_UID });
 
 const send = (res, code, body) => {
   res.writeHead(code, { "Content-Type": "application/json", "Access-Control-Allow-Origin": "*", "Access-Control-Allow-Headers": "*", "Access-Control-Allow-Methods": "GET,POST,PATCH,DELETE,OPTIONS" });
@@ -23,6 +24,12 @@ const authResp = email => ({ idToken: issue(email), refreshToken: `r_${issue(ema
 // Firestore 값 → JS (규칙 검사용)
 const val = v => v == null ? null : "stringValue" in v ? v.stringValue : "booleanValue" in v ? v.booleanValue : "integerValue" in v ? +v.integerValue : "doubleValue" in v ? v.doubleValue
   : "mapValue" in v ? Object.fromEntries(Object.entries(v.mapValue.fields || {}).map(([k, x]) => [k, val(x)])) : "arrayValue" in v ? (v.arrayValue.values || []).map(val) : null;
+// JS → Firestore 값 (시험 자료 넣기)
+const toFs = v => v === null || v === undefined ? { nullValue: null } : typeof v === "boolean" ? { booleanValue: v }
+  : typeof v === "number" ? (Number.isInteger(v) ? { integerValue: String(v) } : { doubleValue: v })
+  : typeof v === "string" ? { stringValue: v } : v instanceof Date ? { timestampValue: v.toISOString() }
+  : Array.isArray(v) ? { arrayValue: { values: v.map(toFs) } } : { mapValue: { fields: fieldsOf(v) } };
+const fieldsOf = o => Object.fromEntries(Object.entries(o || {}).filter(([, x]) => x !== undefined).map(([k, x]) => [k, toFs(x)]));
 
 // firestore.rules 를 그대로 옮김
 function allowed(op, coll, id, email, before, after) {
@@ -80,6 +87,12 @@ const server = http.createServer(async (req, res) => {
   try {
     if (p === "/__stats") return send(res, 200, { ...stats, users: [...users.keys()], docs: Object.fromEntries([...docs].map(([k, v]) => [k, Object.fromEntries(Object.entries(v.fields).map(([a, b]) => [a, val(b)]))])) });
     if (p === "/__reset") { docs.clear(); [...users.keys()].filter(e => e !== ADMIN).forEach(e => users.delete(e)); return send(res, 200, {}); }
+    if (p === "/__seed") {                                    // { docs: { "콜렉션/문서": {...} }, users: { 이메일: {pw, uid} } }
+      const b = JSON.parse(raw || "{}");
+      for (const [k, v] of Object.entries(b.docs || {})) docs.set(k, { fields: v === null ? {} : fieldsOf(v) });
+      for (const [e, u] of Object.entries(b.users || {})) users.set(e, u);
+      return send(res, 200, { ok: true });
+    }
     if (p.startsWith("/auth/accounts:")) {
       const b = JSON.parse(raw || "{}");
       if (p.endsWith(":signUp")) {
@@ -125,6 +138,7 @@ const server = http.createServer(async (req, res) => {
         const body = JSON.parse(raw || "{}");
         const mask = url.searchParams.getAll("updateMask.fieldPaths");
         if (url.searchParams.get("currentDocument.exists") === "false" && cur) return err(res, 400, "FAILED_PRECONDITION");
+        if (mask.length && !cur) return err(res, 404, "NOT_FOUND");   // 진짜 Firestore 와 같음: 칸만 바꿀기는 문서가 있어야 함
         const fields = mask.length ? { ...(cur?.fields || {}) } : {};
         if (mask.length) for (const f of mask) {
           const [a, b] = f.split(".");

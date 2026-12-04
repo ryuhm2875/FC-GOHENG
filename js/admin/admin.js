@@ -8,6 +8,9 @@ const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": 
 const app = $("#app"), dlg = $("#dlg");
 const SK = "gfc_admin_sess";
 let sess = null, students = [], cfg = null, tab = "students", sortBy = { k: "sid", dir: 1 };
+// 학생 목록에서 체크한 학번 (여러 명에게 같은 멘트를 보낼 때). 새로고침해도 선택은 남겨 둡니다.
+const picked = new Set();
+let bulkOpen = false, bulkResult = null;
 
 // 관리자 로그인: 이 창에서 로그인한 것, 없으면 게임에서 선생님 계정으로 로그인해 둔 것을 그대로 씀 (게임 제목 화면의 [관리자] 버튼)
 const readSess = () => {
@@ -98,7 +101,7 @@ const FAM_LABEL = { pass: "패스", dribble: "드리블·볼 키핑", shoot: "�
 function render() {
   app.innerHTML = `<header class="top">
       <div class="brand"><img src="assets/img/logo.png" alt=""><div><span class="eb">GOHEUNG FC · ADMIN</span><b class="dp">DREAM PROJECT</b></div></div>
-      <nav class="tabs">${[["students", "학생"], ["stats", "반 통계"], ["rank", "랭킹"], ["switch", "게임 스위치"]].map(([k, l]) => `<button data-tab="${k}" ${tab === k ? "aria-current=page" : ""}>${l}</button>`).join("")}</nav>
+      <nav class="tabs">${[["students", "학생"], ["stats", "반 통계"], ["rank", "랭킹"], ["notice", "공지"], ["switch", "게임 스위치"]].map(([k, l]) => `<button data-tab="${k}" ${tab === k ? "aria-current=page" : ""}>${l}</button>`).join("")}</nav>
       <div class="hd-right">
         <span class="state ${gameOpen() ? "on" : "off"}"><i></i>${gameOpen() ? "게임 열림" : "게임 닫힘"}</span>
         <button class="btn ghost sm" data-reload>새로고침</button>
@@ -117,6 +120,7 @@ function render() {
   const main = $("#main", app);
   if (tab === "students") studentsTab(main);
   if (tab === "stats") statsTab(main);
+  if (tab === "notice") noticeTab(main);
   if (tab === "switch") switchTab(main);
   if (tab === "rank") rankTab(main);
 }
@@ -146,11 +150,19 @@ function studentsTab(main) {
     </div>
     <div class="card">
       <div class="row" style="justify-content:space-between;margin-bottom:8px"><h2 style="margin:0">학생 ${students.length}명</h2>
-        <button class="btn sm" id="csv">엑셀(CSV) 내려받기</button></div>
+        <div class="row">
+          <span class="small mute" id="pick-n">선택 0명</span>
+          <button class="btn sm" id="pick-msg-open" disabled>선택한 학생에게 멘트</button>
+          <button class="btn sm" id="pick-del" disabled>선택 멘트 내리기</button>
+          <button class="btn sm" id="csv">엑셀(CSV) 내려받기</button></div></div>
+      <div id="pick-panel" ${bulkOpen ? "" : "hidden"}>${noticeForm("b-notice", "선택한 학생에게 보내기")}
+        <p class="note">체크한 학생 모두에게 같은 멘트를 보냅니다. 한 명에게만 보내려면 그 학생의 '상세'에서 보내세요.</p>
+      </div>
       ${students.length ? `<div class="scroll"><table>
-        <thead><tr>${th("sid", "학번")}${th("name", "이름")}${th("status", "상태")}${th("when", "진행")}${th("ovr", "종합", "num")}${th("tend", "경기 성향")}${th("minutes", "플레이", "num")}${th("seen", "마지막 접속")}<th></th></tr></thead>
+        <thead><tr><th style="cursor:default"><input type="checkbox" id="pick-head" aria-label="전체 선택"></th>${th("sid", "학번")}${th("name", "이름")}${th("status", "상태")}${th("when", "진행")}${th("ovr", "종합", "num")}${th("tend", "경기 성향")}${th("minutes", "플레이", "num")}${th("seen", "마지막 접속")}<th></th></tr></thead>
         <tbody>${rows.map(s => `<tr class="${s.blocked ? "blocked" : ""}">
-          <td>${esc(s.sid)}</td><td>${esc(s.name || "")}${s.self ? ` <span class="tag" title="학생이 직접 가입">가입</span>` : ""}</td>
+          <td><input type="checkbox" data-pick="${esc(s.sid)}" aria-label="${esc(s.name || s.sid)} 선택" ${picked.has(s.sid) ? "checked" : ""}></td>
+          <td>${esc(s.sid)}</td><td>${esc(s.name || "")}${s.self ? ` <span class="tag" title="학생이 직접 가입">가입</span>` : ""}${s.notice?.id ? ` <span class="tag safe" title="개인 멘트: ${esc(s.notice.title || "")}">멘트</span>` : ""}</td>
           <td>${s.blocked ? `<span class="tag off">차단</span>` : `<span class="tag on">사용</span>`}${s.offline ? ` <span class="tag safe" title="인터넷이 없어도 게임을 열 수 있음">오프라인</span>` : ""}</td>
           <td>${s.now ? `${esc(s.now.when)}${s.now.ending ? ` · <b>${esc(s.now.ending)}</b>` : ""}<br><small class="mute">${esc(s.now.pos)}${s.now.detail ? ` ${esc(s.now.detail)}` : ""} · ${s.play?.run || 1}번째 판</small>` : `<span class="mute">아직 시작 전</span>`}</td>
           <td class="num">${s.now?.ovr ?? "–"}</td>
@@ -176,6 +188,68 @@ function studentsTab(main) {
     catch (err) { say(friendly(err), false); e.target.disabled = false; }
   });
   $("#a-bulk-open", main).addEventListener("click", () => { $("#a-bulk", main).hidden = !$("#a-bulk", main).hidden; });
+
+  // ── 체크한 학생에게 한꺼번에 멘트 보내기 ──
+  const pickN = $("#pick-n", main), pickOpen = $("#pick-msg-open", main), pickDel = $("#pick-del", main), pickHead = $("#pick-head", main);
+  const chosen = () => [...picked].filter(sid => students.some(s => s.sid === sid));
+  const syncPick = () => {
+    for (const sid of [...picked]) if (!students.some(s => s.sid === sid)) picked.delete(sid);
+    const n = picked.size;
+    pickN.textContent = n ? `선택 ${n}명` : "선택 0명";
+    pickOpen.disabled = !n; pickDel.disabled = !n;
+    if (pickHead) { pickHead.checked = n > 0 && n === rows.length; pickHead.indeterminate = n > 0 && n < rows.length; }
+    main.querySelectorAll("[data-pick]").forEach(c => { c.checked = picked.has(c.dataset.pick); });
+  };
+  main.querySelectorAll("[data-pick]").forEach(c => c.addEventListener("change", () => {
+    if (c.checked) picked.add(c.dataset.pick); else picked.delete(c.dataset.pick);
+    syncPick();
+  }));
+  pickHead?.addEventListener("change", () => {
+    if (pickHead.checked) rows.forEach(r => picked.add(r.sid)); else rows.forEach(r => picked.delete(r.sid));
+    syncPick();
+  });
+  pickOpen?.addEventListener("click", () => {
+    const p = $("#pick-panel", main);
+    p.hidden = !p.hidden; bulkOpen = !p.hidden;
+    if (!p.hidden) $("#b-notice-title", main).focus({ preventScroll: true });
+  });
+  const bulkSay = (text, ok = true) => { bulkResult = { text, cls: ok ? "ok" : "err" }; const m = $("#b-notice-msg", main); if (m) { m.textContent = text; m.className = `msg ${ok ? "ok" : "err"}`; } };
+  $("#b-notice-send", main)?.addEventListener("click", async e => {
+    const f = readNotice("b-notice", main);
+    if (!f.ok) return bulkSay(f.msg, false);
+    const list = chosen();
+    if (!list.length) return bulkSay("보낼 학생을 먼저 체크해 주세요.", false);
+    if (!confirm(`${list.length}명에게 같은 멘트를 보낼까요?\n\n${f.notice.title}\n${f.notice.body.length > 60 ? `${f.notice.body.slice(0, 60)}…` : f.notice.body}`)) return;
+    e.target.disabled = true;
+    const fails = [];
+    let done = 0;
+    for (const sid of list) {
+      bulkSay(`보내는 중… ${done + fails.length + 1}/${list.length}`);
+      try { await saveStudentNotice(sid, f.notice); done++; } catch (err) { fails.push(`${sid}: ${friendly(err)}`); }
+    }
+    e.target.disabled = false;
+    clearNoticeForm("b-notice", main);
+    bulkOpen = true;
+    bulkResult = { text: `${done}명에게 보냈습니다.${fails.length ? `\n보내지 못한 학생 ${fails.length}명\n${fails.join("\n")}` : ""}`, cls: fails.length ? "err" : "ok" };
+    render();
+  });
+  pickDel?.addEventListener("click", async e => {
+    const list = chosen();
+    if (!list.length) return bulkSay("멘트를 내릴 학생을 먼저 체크해 주세요.", false);
+    if (!confirm(`${list.length}명의 개인 멘트를 내릴까요?`)) return;
+    e.target.disabled = true;
+    const fails = [];
+    let done = 0;
+    for (const sid of list) {
+      try { await saveStudentNotice(sid, null); done++; } catch (err) { fails.push(`${sid}: ${friendly(err)}`); }
+    }
+    e.target.disabled = false;
+    bulkOpen = true;
+    bulkResult = { text: `${done}명의 멘트를 내렸습니다.${fails.length ? `\n내리지 못한 학생 ${fails.length}명\n${fails.join("\n")}` : ""}`, cls: fails.length ? "err" : "ok" };
+    render();
+  });
+  if (bulkResult) { const m = $("#b-notice-msg", main); if (m) { m.textContent = bulkResult.text; m.className = `msg ${bulkResult.cls}`; } bulkResult = null; }
+  syncPick();
   $("#a-bulk-go", main).addEventListener("click", async e => {
     const lines = $("#a-lines", main).value.split(/\r?\n/).map(l => l.trim()).filter(Boolean);
     if (!lines.length) return say("붙여 넣은 내용이 없습니다.", false);
@@ -293,6 +367,14 @@ function detail(sid) {
     <p class="small mute" style="margin:10px 0 0">${[n.captain ? "주장" : "", n.school ? `진학: ${esc(n.school)}` : "", n.ending ? `엔딩: ${esc(n.ending)}` : "", n.nemesis ? `맞수: ${esc(n.nemesis)}` : "", `사기 ${n.morale} · 감독 신뢰 ${n.coach}`].filter(Boolean).join(" · ")}</p>
     ${(P.endings || []).length ? `<p class="small" style="margin:6px 0 0">본 엔딩: ${P.endings.map(e => `${e.r}판 ${esc(e.title)}`).join(", ")}</p>` : ""}` : `<p class="empty">아직 게임을 시작하지 않았습니다.</p>`}
 
+    <div class="card" style="margin-top:14px"><h2>개인 특별 멘트</h2>
+      <p class="note" style="margin:0">이 학생에게만 보이는 글입니다. 다른 학생에게는 뜨지 않습니다.</p>
+      <h3>지금 걸려 있는 멘트</h3>
+      <div id="pn-cur">${noticePreview(s.notice, "me")}</div>
+      <h3>새 개인 멘트</h3>
+      ${noticeForm("p-notice", "이 학생에게 보내기")}
+    </div>
+
     <div class="grid" style="margin-top:14px">
       <div class="card"><h2>경기 중 선택</h2>
         ${t.n ? `${stack(b)}${LEGEND}
@@ -318,6 +400,27 @@ function detail(sid) {
     </div>
   </div>`;
   $("[data-close]", dlg).addEventListener("click", () => dlg.close());
+  // 개인 특별 멘트 (한 명에게만)
+  const pnBind = () => $("#pn-cur [data-nt-del]", dlg)?.addEventListener("click", async e => {
+    if (!confirm(`${s.sid} ${s.name || ""} 학생의 개인 멘트를 내릴까요?`)) return;
+    e.target.disabled = true;
+    try { await saveStudentNotice(s.sid, null); $("#pn-cur", dlg).innerHTML = noticePreview(null, "me"); pnBind(); }
+    catch (err) { alert(friendly(err)); e.target.disabled = false; }
+  });
+  pnBind();
+  $("#p-notice-send", dlg).addEventListener("click", async e => {
+    const f = readNotice("p-notice", dlg);
+    const msg = $("#p-notice-msg", dlg);
+    if (!f.ok) { msg.textContent = f.msg; msg.className = "msg err"; return; }
+    e.target.disabled = true;
+    try {
+      await saveStudentNotice(s.sid, f.notice);
+      $("#pn-cur", dlg).innerHTML = noticePreview(f.notice, "me"); pnBind();
+      clearNoticeForm("p-notice", dlg);
+      msg.textContent = "보냈습니다. 이 학생이 다음에 접속하거나 게임을 하는 중에 뜨게 됩니다."; msg.className = "msg ok";
+    } catch (err) { msg.textContent = friendly(err); msg.className = "msg err"; }
+    e.target.disabled = false;
+  });
   dlg.showModal();
   dlg.scrollTop = 0;
 }
@@ -396,6 +499,96 @@ function statsTab(main) {
   });
 }
 
+// ── 공지 도구 ─────────────────────────
+// 전체 공지: fcg_config/main.notice, 개인·여러 명 멘트: fcg_students/{학번}.notice
+// 모양: { id, title, body, boost, at } — 게임 쪽(js/net/notice.js)이 읽어 한 번 띄웁니다.
+const BOOST_OPTS = [[0, "없음"], [5, "사기 +5"], [10, "사기 +10"]];
+const atText = at => { const t = Number(at) || 0; return t ? new Date(t).toLocaleString("ko-KR", { month: "numeric", day: "numeric", hour: "2-digit", minute: "2-digit" }) : ""; };
+const newNoticeId = () => `n${Date.now().toString(36)}${Math.random().toString(36).slice(2, 5)}`;
+
+function noticePreview(n, kind) {
+  if (!n?.id) return `<p class="empty" style="padding:14px">${kind === "all" ? "지금은 학생 화면에 걸려 있는 공지가 없습니다." : "이 학생에게 보낸 개인 멘트가 없습니다."}</p>`;
+  return `<div class="ntprev">
+      <div class="ntprev-h"><span class="tag ${kind === "all" ? "bold" : "safe"}">${kind === "all" ? "전체 공지" : "개인 멘트"}</span>
+        <b>${esc(n.title || "(제목 없음)")}</b><span class="mute small">${n.boost > 0 ? `사기 +${n.boost} · ` : ""}${esc(atText(n.at))}</span></div>
+      <p class="ntprev-b">${esc(n.body || "")}</p>
+      <div class="row"><button class="btn sm danger" data-nt-del>내리기</button></div>
+    </div>`;
+}
+
+function noticeForm(prefix, label = "발송") {
+  return `<div class="formgrid" style="max-width:none;margin-top:10px">
+      <span>제목</span><input type="text" id="${prefix}-title" maxlength="40" placeholder="예: 내일 경기 4시 출발!">
+      <span>멘트</span><textarea id="${prefix}-body" maxlength="300" placeholder="학생 화면에 그대로 보입니다. 300자까지." style="min-height:90px"></textarea>
+      <span>사기 보너스</span><select id="${prefix}-boost" style="width:140px">${BOOST_OPTS.map(([v, l]) => `<option value="${v}">${l}</option>`).join("")}</select>
+    </div>
+    <div class="row" style="margin-top:10px"><button class="btn kit" id="${prefix}-send">${esc(label)}</button><span class="msg" id="${prefix}-msg"></span></div>`;
+}
+
+// 입력한 제목·멘트·보너스 읽기 (비어 있으면 알려 줌)
+function readNotice(prefix, el) {
+  const title = ($(`#${prefix}-title`, el)?.value || "").trim();
+  const body = ($(`#${prefix}-body`, el)?.value || "").trim();
+  const boost = Number($(`#${prefix}-boost`, el)?.value || 0) || 0;
+  if (!title) return { ok: false, msg: "제목을 적어 주세요." };
+  if (!body) return { ok: false, msg: "멘트 내용을 적어 주세요." };
+  return { ok: true, notice: { id: newNoticeId(), title: title.slice(0, 40), body: body.slice(0, 300), boost, at: Date.now() } };
+}
+const clearNoticeForm = (prefix, el) => { [`#${prefix}-title`, `#${prefix}-body`].forEach(s => { const x = $(s, el); if (x) x.value = ""; }); };
+
+// fcg_config/main 은 게임 스위치·가입·시간 제한과 같이 쓰는 문서라 바꿀 칸만 씁니다 (공지를 덮어쓰지 않게)
+async function saveCfg(patch, fields) {
+  const t = await tok();
+  try { await setDoc("fcg_config/main", patch, t, fields); }
+  catch (e) {
+    if (e.status !== 404 && e.code !== "NOT_FOUND") throw e;
+    await setDoc("fcg_config/main", { ...cfg, ...patch }, await tok());   // 아직 문서가 없을 때
+  }
+}
+
+async function saveStudentNotice(sid, notice) {
+  await setDoc(`fcg_students/${encodeURIComponent(sid)}`, { notice }, await tok(), ["notice"]);
+  const s = students.find(x => x.sid === sid);
+  if (s) s.notice = notice;
+}
+
+// ── 공지 탭 ───────────────────────────
+function noticeTab(main) {
+  main.innerHTML = `<div class="card">
+      <h2>전체 공지 · 특별 멘트</h2>
+      <p class="note" style="margin:0">학생 화면에 크게 한 번 뜨는 글입니다. 학생이 로그인할 때와 게임 중 3분마다 확인하고, 한 번 본 학생에게는 이 기기에서 다시 뜨지 않습니다. 새 글로 바꾸면 새 글이라 본 학생에게도 다시 한 번 뜨고, 같은 글은 다시 뜨지 않습니다.</p>
+      <h3>지금 걸려 있는 공지</h3>
+      <div id="nt-cur">${noticePreview(cfg?.notice, "all")}</div>
+      <h3>새 전체 공지</h3>
+      ${noticeForm("g-notice")}
+      <p class="note">제목 40자, 멘트 300자까지. 사기 보너스를 고르면 학생이 확인을 누를 때 그 학생의 사기(0~100)가 그만큼 오릅니다. 게임을 하는 중에 확인하면 바로, 타이틀로 들어와 확인하면 다음에 게임을 시작할 때 오릅니다.</p>
+    </div>
+    <div class="card"><h2>특정 학생 · 여러 명에게만</h2>
+      <p class="note" style="margin:0">'학생' 탭에서 <b>맨 앞 체크박스</b>로 여러 명을 골라 한 번에 같은 멘트를 보낼 수 있고, 한 명에게만 보내려면 그 학생의 <b>상세</b>를 열면 됩니다. 전체 공지와 개인 멘트가 둘 다 있으면 전체 공지를 먼저 보여 줍니다.</p>
+    </div>`;
+  const repaint = () => { $("#nt-cur", main).innerHTML = noticePreview(cfg?.notice, "all"); bindDel(); };
+  const bindDel = () => $("#nt-cur [data-nt-del]", main)?.addEventListener("click", async e => {
+    if (!confirm("전체 공지를 내릴까요? 학생 화면에서 사라집니다.")) return;
+    e.target.disabled = true;
+    try { await saveCfg({ notice: null }, ["notice"]); cfg.notice = null; repaint(); }
+    catch (err) { alert(friendly(err)); e.target.disabled = false; }
+  });
+  bindDel();
+  $("#g-notice-send", main).addEventListener("click", async e => {
+    const f = readNotice("g-notice", main);
+    const msg = $("#g-notice-msg", main);
+    if (!f.ok) { msg.textContent = f.msg; msg.className = "msg err"; return; }
+    if (cfg?.notice?.id && !confirm("지금 걸려 있는 공지를 새 글로 바꿀까요?")) return;
+    e.target.disabled = true;
+    try {
+      await saveCfg({ notice: f.notice }, ["notice"]);
+      cfg.notice = f.notice; repaint(); clearNoticeForm("g-notice", main);
+      msg.textContent = "전체 공지를 보냈습니다."; msg.className = "msg ok";
+    } catch (err) { msg.textContent = friendly(err); msg.className = "msg err"; }
+    e.target.disabled = false;
+  });
+}
+
 // ── 게임 스위치 ────────────────────────
 function switchTab(main) {
   const q = cfg.quiet || {};
@@ -430,7 +623,11 @@ function switchTab(main) {
       message: $("#s-msg", main).value.trim(),
       quiet: { on: $("#q-on", main).checked, from: $("#q-from", main).value || "22:00", to: $("#q-to", main).value || "07:00", message: $("#q-msg", main).value.trim() },
     };
-    try { await setDoc("fcg_config/main", next, await tok()); cfg = next; render(); const r = $("#s-res"); r.textContent = "저장했습니다."; r.className = "msg ok"; }
+    try {
+      // 공지(notice)는 이 화면에서 다루지 않으므로 건드리지 않습니다 (바꿀 칸만 지정해서 씀)
+      await saveCfg(next, ["open", "signup", "message", "quiet"]);
+      cfg = { ...cfg, ...next }; render(); const r = $("#s-res"); r.textContent = "저장했습니다."; r.className = "msg ok";
+    }
     catch (err) { const r = $("#s-res", main); r.textContent = friendly(err); r.className = "msg err"; e.target.disabled = false; }
   });
 }
