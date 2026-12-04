@@ -7,7 +7,7 @@ import { ovr } from "../engine/team.js";
 import { readSlot, saveTo, deleteSlot, exportCode, importCode } from "../state.js";
 import { esc, fl, signed, img, faceOf, fillText } from "./util.js";
 import { eventView, eventVars, chooseEvent, reqOk, reqText } from "../engine/events.js";
-import { track } from "../net/online.js";
+import { track, session } from "../net/online.js";
 import { meetingScript, applyMeeting } from "../engine/advice.js";
 import { STAFF } from "../../data/roster.js";
 import { JN_STAFF } from "../engine/jn.js";
@@ -361,6 +361,28 @@ export function eventModal(app, done) {
       sfx.play(score >= 0 ? "good" : "bad");
     }));
   }, { dismissable: false, onClose: done, scene: seasonBg(state, typeof v.ev.bg === "function" ? v.ev.bg(state) : v.ev.bg) || null, cls: "event" });   // 상황에 따라 그림이 바뀌는 이벤트도 있음
+}
+
+// ── 선생님 공지 · 개인 멘트 ──────────
+// 관리자 페이지에서 보낸 글을 게임 안에서 한 번 보여 줍니다. kind: "all"(전체 공지) / "me"(개인 멘트)
+export function noticeModal(app, n, kind = "all", done) {
+  const p = app.state?.player;
+  const who = p?.name || session()?.name || "";      // 게임 전(타이틀)이면 로그인한 이름
+  const mine = kind === "me";
+  const boostNow = n.boost > 0 && !!app.state && !app.state.finished;
+  openModal(`<div class="ntm ${mine ? "me" : "all"}">
+      <div class="ntm-top"><span class="chip ${mine ? "gold" : "kit"}">${mine ? "개인 멘트" : "전체 공지"}</span><span class="ntm-who">류봉두 선생님</span></div>
+      ${mine && who ? `<p class="ntm-hey">${esc(who)}에게 남긴 한마디</p>` : `<p class="ntm-hey">고흥FC 친구들 모두에게</p>`}
+      <h2 class="ntm-title">${esc(n.title || "선생님 공지")}</h2>
+      <div class="ntm-body">${esc(n.body)}</div>
+      ${boostNow ? `<div class="alert gold ntm-boost">확인하면 사기 <b>+${n.boost}</b>이 오릅니다.</div>`
+        : n.boost > 0 ? `<div class="alert gold ntm-boost">사기 <b>+${n.boost}</b>은 다음에 게임을 시작할 때 올라갑니다.</div>` : ""}
+      <button class="btn btn-kit btn-wide" data-ok>확인</button>
+    </div>`, (el, close) => {
+    el.querySelector("[data-ok]").addEventListener("click", close);
+    el.querySelector("[data-ok]").focus({ preventScroll: true });
+    sfx.play("up");
+  }, { dismissable: false, onClose: done, cls: "notice" });
 }
 
 // ── 경기 전 미팅: 정 코치 분석 → 감독님 한마디 → 내 대답 ──

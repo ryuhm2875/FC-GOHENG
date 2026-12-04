@@ -14,7 +14,7 @@ import { ACTION_MAP } from "../data/actions.js";
 import { renderCreate } from "./ui/create.js";
 import { renderIntro } from "./ui/intro.js";
 import { homeView, playerView, teamView, scheduleView, inboxView, unreadMail, avatarOf, ago, mailList } from "./ui/views.js";
-import { ask, eventModal, actionPicker, weekReport, mailModal, saveModal, numberModal, yearModal, meetingModal } from "./ui/modals.js";
+import { ask, eventModal, actionPicker, weekReport, mailModal, saveModal, numberModal, yearModal, meetingModal, noticeModal } from "./ui/modals.js";
 import { esc } from "./ui/util.js";
 import { admissionModal, nationalModal, detailModal, showEnding, galleryModal } from "./ui/career.js";
 import { hallModal, checkAchievements } from "./ui/hall.js";
@@ -22,7 +22,8 @@ import { rankModal } from "./ui/rank.js";
 import { setScene, enter, preload, SCENES } from "./ui/fx.js";
 import { sfx } from "./ui/sfx.js";
 import { bgm } from "./ui/bgm.js";
-import { login, logout, checkAccess, resume, watch, track, flush, pushSave, session, signup, signupOpen } from "./net/online.js";
+import { login, logout, checkAccess, resume, watch, track, flush, pushSave, session, signup, signupOpen, onNotice, ackNotice } from "./net/online.js";
+import { addPendingBoost, takePendingBoost } from "./net/notice.js";
 import { renderLogin, renderSignup, renderLock, renderLoading } from "./ui/login.js";
 
 // 메뉴 아이콘 (선으로 그린 SVG)
@@ -54,6 +55,7 @@ const app = {
     welcomeMails(this.state);
     birthdayWeek(this.state, turnInfo(this.state));      // 입단 첫 주가 생일 주간인 경우
     track("newGame", { state: this.state });
+    applyPendingBoost();                                     // 타이틀에서 받은 선생님 사기 보너스
     this.saveTo("auto");
     flush(true); pushSave(true);
     this.go("home");
@@ -75,6 +77,7 @@ const app = {
     if (!state.relations.people) initRelations(state);     // 이전 저장 파일 보정
     this.state = state;
     this.sub = { ptab: "stats", sgrade: null, ttab: "rel" };
+    if (applyPendingBoost()) this.saveTo("auto");           // 타이틀에서 받은 선생님 사기 보너스
     this.go("home");
     this.toast("불러왔습니다");
     if (state.finished) { showEnding(this); return; }
@@ -114,11 +117,12 @@ const app = {
   render() {
     if (["title", "intro", "create"].includes(this.view)) setScene(null);
     if (this.view !== "match" && this.view !== "ending") bgm.play("home");
-    if (this.view === "title") return renderTitle(this);
+    if (this.view === "title") { renderTitle(this); pumpNotice(); return; }
     if (this.view === "intro") return renderIntro(this, () => this.go("create"));
     if (this.view === "create") return renderCreate(this);
     if (this.view === "match" || this.view === "ending") return;   // 경기·엔딩 화면이 직접 그립니다
     renderShell(this);
+    pumpNotice();
   },
 
   advance() {
@@ -206,6 +210,69 @@ const app = {
     this.render();
   },
 };
+
+// ── 선생님 공지 · 개인 멘트 (관리자 페이지에서 보냄) ──
+// 로그인할 때와 게임 중 3분마다 js/net/online.js 가 알려 줍니다. 경기 화면이나 다른 창이 떠 있으면
+// 그게 끝난 뒤에 띄우고, 한 번 본 공지는 그 기기에서 다시 띄우지 않습니다.
+const noticeQueue = [];
+const noticeShown = new Set();
+let noticeOpen = false, noticeTimer = 0;
+function queueNotice(n, kind) {
+  const k = kind === "me" ? "me" : "all";
+  if (!n?.id || noticeShown.has(n.id) || noticeQueue.some(q => q.n.id === n.id)) return;
+  const item = { n, kind: k };
+  const at = k === "all" ? noticeQueue.findIndex(q => q.kind === "me") : -1;   // 전체 공지를 먼저
+  if (at >= 0) noticeQueue.splice(at, 0, item); else noticeQueue.push(item);
+  pumpNotice();
+}
+function noticeBusy() {
+  if (noticeOpen || !noticeQueue.length) return true;
+  if (app.view === "match" || app.view === "ending") return true;                 // 경기 화면은 끝난 뒤에
+  return !!document.querySelector("#modal-root .backdrop:not(.backdrop-gone)");   // 다른 창 뒤에 (그 창이 닫히면 다시 시도)
+}
+function pumpNotice() {
+  clearTimeout(noticeTimer);
+  if (noticeBusy()) { if (noticeQueue.length) noticeTimer = setTimeout(pumpNotice, 4000); return; }
+  const item = noticeQueue.shift();
+  noticeOpen = true; noticeShown.add(item.n.id);
+  noticeModal(app, item.n, item.kind, () => {
+    noticeOpen = false;
+    const got = applyNoticeBoost(item.n);
+    ackNotice(item.n);
+    if (item.n.boost > 0) {
+      if (got > 0) app.toast(`사기 +${got}`);
+      else if (app.state && !app.state.finished) app.toast("사기는 이미 가득 차 있습니다");   // 게임이 없으면 다음에 시작할 때로 미룸 (공지 창에서 미리 알림)
+    }
+    setTimeout(pumpNotice, 260);            // 닫히는 동안 다음 창이 겹치지 않게
+  });
+}
+// 사기 보너스: 진행 중인 게임이 있으면 그 자리에서 반영하고 바로 저장. 아직 게임이 없으면 기기에 모아 두었다가 시작·재개할 때
+function applyNoticeBoost(n) {
+  const s = app.state;
+  if (!n.boost) return 0;
+  if (!s || s.finished || !s.player?.condition) { addPendingBoost(session()?.sid, n.boost); return 0; }
+  const c = s.player.condition, before = c.morale || 0;
+  c.morale = Math.min(100, Math.max(0, before + n.boost));
+  const d = Math.round(c.morale - before);
+  if (d > 0) {
+    app.saveTo("auto"); pushSave(true);
+    if (!["title", "intro", "create", "match", "ending"].includes(app.view)) app.render();
+  }
+  return d;
+}
+// 게임을 시작하거나 이어할 때, 아직 못 받은 사기 보너스를 한 번에 반영
+function applyPendingBoost() {
+  const sid = session()?.sid, s = app.state;
+  if (!sid || !s || s.finished || !s.player?.condition) return 0;
+  const b = takePendingBoost(sid);
+  if (!b) return 0;
+  const c = s.player.condition, before = c.morale || 0;
+  c.morale = Math.min(100, Math.max(0, before + b));
+  const d = Math.round(c.morale - before);
+  if (d > 0) setTimeout(() => app.toast(`선생님 공지의 사기 +${d}`), 1600);
+  return d;
+}
+onNotice(queueNotice);
 
 function renderTitle(app) {
   const auto = readSlot("auto");

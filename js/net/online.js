@@ -1,6 +1,7 @@
 // 학번 로그인, 입장 확인(게임 열림·차단), 클라우드 저장, 플레이 기록
 // 서버 데이터 모양
-//   fcg_config/main      { open, message, quiet: { on, from, to, message } }   누구나 읽음, 관리자만 씀
+//   fcg_config/main      { open, message, quiet: { on, from, to, message }, notice }   누구나 읽음, 관리자만 씀
+//   notice: { id, title, body, boost, at } — 선생님이 전체에게 보내는 공지 (관리자 페이지 '공지')
 //   fcg_login/{학번}      { key, blocked, offline }                              누구나 읽음, 관리자만 씀
 //   offline: 선생님이 켜 준 학생만 인터넷이 없어도 게임을 열 수 있음 (관리자 페이지 학생 목록)
 //   fcg_students/{학번}   { name, created, ...관리자 칸 / play, now, lastSeen (학생이 씀) }
@@ -11,6 +12,7 @@ import { isAdmin, studentEmail, studentPassword, signIn, signUp, refresh, getDoc
 import { rankStats } from "../engine/rank.js";
 import { rawAuto, putRawAuto } from "../state.js";
 import { setUserNS } from "../userkey.js";
+import { noticeOf, noticeSeen, markNoticeSeen } from "./notice.js";
 import { turnInfo, label } from "../engine/calendar.js";
 import { ovr } from "../engine/team.js";
 import { nemesisSummary } from "../engine/nemesis.js";
@@ -36,6 +38,23 @@ const writeSess = s => { try { s ? localStorage.setItem(SESS_KEY, JSON.stringify
 
 export const session = () => sess;
 export const isStudent = () => !!sess?.sid;
+
+// ── 선생님 공지 · 개인 멘트 ─────────────────
+// 화면에 띄우는 일은 게임 쪽(js/main.js)이 합니다. 여기서는 '아직 안 본 공지가 있다'만 알려 줍니다.
+let noticeHandler = null;
+export function onNotice(fn) { noticeHandler = fn || null; }
+function offerNotice(doc, sid, kind) {
+  if (!sid || !noticeHandler) return;
+  const n = noticeOf(doc);
+  if (!n || noticeSeen(sid, n.id)) return;
+  noticeHandler(n, kind);
+}
+// 확인을 눌렀을 때: 이 기기에서 다시 띄우지 않도록 기록 (서버에 쓰지 않음)
+export function ackNotice(n) { if (sess?.sid && n?.id) markNoticeSeen(sess.sid, n.id); }
+// 내 기록 문서(개인 멘트가 들어 있음). 못 읽어도 입장 확인은 그대로 진행
+async function myDoc() {
+  try { return await getDoc(`fcg_students/${sess.sid}`, await token()); } catch (e) { return null; }
+}
 
 async function token() {
   if (!sess) throw new Error("로그인 필요");
@@ -125,9 +144,10 @@ export async function checkAccess() {
   if (!sess) return { ok: false, kind: "login" };
   const mayOffline = !!(sess.admin || sess.offline);
   if (mayOffline && !navigator.onLine) return { ok: true };          // 인터넷이 끊긴 게 확실하면 서버 응답(12초)을 기다리지 않고 바로
-  let cfg, lg = null;
+  let cfg, lg = null, me = null;
   try {
-    [cfg, lg] = await Promise.all([getDoc("fcg_config/main"), sess.sid ? getDoc(`fcg_login/${encodeURIComponent(sess.sid)}`) : null]);
+    // 개인 멘트도 함께 확인합니다 (읽기 1번 더: 3분마다 한 번)
+    [cfg, lg, me] = await Promise.all([getDoc("fcg_config/main"), sess.sid ? getDoc(`fcg_login/${encodeURIComponent(sess.sid)}`) : null, sess.sid && !sess.admin ? myDoc() : null]);
   } catch (e) {
     if (mayOffline) return { ok: true };                             // 서버에 못 물어봐도 허용된 사람은 연다
     return { ok: false, kind: "offline", message: e.code === "NETWORK" ? "인터넷에 연결되어 있지 않습니다.\n연결한 뒤 다시 시도해 주세요." : `서버에 연결하지 못했습니다. (${e.code || e.message})` };
@@ -139,6 +159,8 @@ export async function checkAccess() {
   if (lg.blocked) return { ok: false, kind: "blocked", message: "지금은 이 학번으로 게임을 할 수 없습니다.\n선생님께 문의해 주세요." };
   if (cfg && cfg.open === false) return { ok: false, kind: "closed", message: cfg.message || "지금은 게임이 닫혀 있습니다." };
   if (cfg?.quiet?.on && inQuiet(cfg.quiet)) return { ok: false, kind: "closed", message: cfg.quiet.message || `${cfg.quiet.from}부터 ${cfg.quiet.to}까지는 게임을 할 수 없습니다.` };
+  offerNotice(cfg, sess.sid, "all");                // 전체 공지
+  offerNotice(me, sess.sid, "me");                  // 개인 특별 멘트
   return { ok: true };
 }
 
