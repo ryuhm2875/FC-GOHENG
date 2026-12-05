@@ -1104,7 +1104,7 @@ function mailFrom(state, from, kind, title, body) {
 }
 // 게임에 실제로 영향이 있는 메일은 '중요' (메일함 맨 위, 새 메시지 수는 단톡방을 빼고 셈, §74)
 const IMP_KIND = new Set(["medical", "scout"]);
-const IMP_TITLE = /^(끝나고 잠깐 보자|또 같은 얘기를 하게 되는구나|다음 명단 이야기|학업 경고|대회 출전 제한|공식 경기 출전 정지|진학|감독실로 와라|주장 완장|이번 학기 역할|오늘부터 |포지션 바꾼 첫 주|\d학년 등번호|3학년 등번호를 골라라|새 특성|.*정기시험|.*시험 안내|.*시험 결과|.*수행평가)/;
+const IMP_TITLE = /^(끝나고 잠깐 보자|고교 스카우트 리포트|또 같은 얘기를 하게 되는구나|다음 명단 이야기|학업 경고|대회 출전 제한|공식 경기 출전 정지|진학|감독실로 와라|주장 완장|이번 학기 역할|오늘부터 |포지션 바꾼 첫 주|\d학년 등번호|3학년 등번호를 골라라|새 특성|.*정기시험|.*시험 안내|.*시험 결과|.*수행평가)/;
 const isImportant = m => !!m.imp || IMP_KIND.has(m.kind) || IMP_TITLE.test(m.title || "");
 function pushMail(state, s, title, body) {
   state.meta.mailSeq = (state.meta.mailSeq || 0) + 1;
@@ -1657,6 +1657,240 @@ return { JN_WEEK, JN_ROUNDS, JN_NAME, PROVINCES, JN_STAFF, JN_TEAMS, shortSchool
 })();
 (__fix["js/engine/jn.js"] || []).forEach(f => f());
 
+// ── js/engine/awards.js
+__m["js/engine/awards.js"] = (function () {
+const {HIGH_SCHOOLS, HS_TIERS, LEAGUE_OPPONENTS, NATIONAL_OPPONENTS, OPPONENT_STARS} = __m["data/world.js"];
+const {mail} = __m["js/state.js"];
+const {ovr} = __m["js/engine/team.js"];
+const {turnInfo} = __m["js/engine/calendar.js"];
+const {person} = __m["js/engine/relations.js"];
+const {STAFF} = __m["data/roster.js"];
+// 개인상: 주말리그·전국대회가 끝나면 시상 (§135)
+// - closeLeague / finishTour 는 '시상 예정'만 남김 (그 경기가 record.matches 에 들어가기 전이라서)
+// - 그 주가 끝날 때(endWeek) settleAwards 가 실제 시상
+// - 다른 학교 선수 기록은 저장되지 않으므로, 경쟁자 기록은 저장 파일마다 고정된 가상 기록 (게임 난수를 쓰지 않음 → 시뮬레이션 흐름 그대로)
+
+
+
+
+
+
+const AWARD_LABEL = { scorer: "득점왕", assist: "도움왕", best11: "베스트 11", mvp: "MVP" };
+const AWARD_ICON = { scorer: "⚽", assist: "🅰️", best11: "⭐", mvp: "🏆" };
+const POS_KO = { FW: "공격수", MF: "미드필더", DF: "수비수" };
+
+// 경쟁자 기록 (리그 9경기 / 전국대회): 1위 기록 = base + spread × (0~1). 2위는 1위보다 1~2 적음
+// (tools/simulate.mjs 150판으로 맞춤: 중3 에이스 공격수의 리그 득점왕이 열에 네 번쯤, 중1은 거의 없음)
+const RIVAL = {
+  league: { scorer: [16, 8], assist: [11, 8] },
+  tour:   { scorer: [9, 6], assist: [6, 5] },
+};
+// 베스트 11 문턱 (포지션별 점수, 출전 비중 60% 이상): 포지션마다 수상 비율이 비슷하게 맞춤
+const BEST11 = { FW: 9.4, MF: 8.45, DF: 8.15 };
+// MVP: 팀 성적(리그 1위 / 대회 우승) + 포지션별 점수가 베스트 11 문턱보다 높고, 경기 최우수 선수 횟수
+// (리그 2위·대회 4강~준우승도 아주 잘했으면). 최우수 선수는 공격수가 많이 받으므로 포지션마다 필요 횟수를 줄임
+const MVP_UP = { champ: 0.1, deep: 0.45 };
+const MVP_MOM = { league: 4, tour: 3 }, MOM_POS = { FW: 1, MF: 0.75, DF: 0.8 };
+const SHARE_MIN = 0.6;
+
+// 저장 파일마다 고정된 0~1 값 (게임 난수를 쓰지 않음)
+function h01(state, key) {
+  let h = 2166136261;
+  for (const ch of `${state.meta?.createdAt || 0}|${key}`) { h ^= ch.charCodeAt(0); h = Math.imul(h, 16777619) >>> 0; }
+  return h / 4294967296;
+}
+
+// ── 시상 예정 (season.js 에서 호출) ─
+function markAwardsDue(state, d) {
+  (state.awardsDue ||= []).push({ ...d, turn: state.calendar.turn });
+}
+
+// 대회에 속한 경기 (구버전 저장도 같은 방식: 학년 + 대회 + 리그는 전·후반기)
+function compMatches(state, d) {
+  const ph = d.kind === "league" ? (d.half === "전반기" ? "league1" : "league2") : null;
+  return state.record.matches.filter(m => m.grade === d.grade && (d.kind === "league"
+    ? m.compId === "league" && turnInfo({ calendar: { turn: m.turn } })?.phase === ph
+    : m.compId === d.comp));
+}
+
+function compStats(state, d) {
+  const ms = compMatches(state, d);
+  const pl = ms.filter(m => m.minutes > 0), rt = pl.filter(m => m.rating != null);
+  const sum = k => pl.reduce((a, m) => a + (m[k] || 0), 0);
+  const games = Math.max(ms.length, d.games || 0);
+  return { games, apps: pl.length, share: games ? pl.length / games : 0,
+    goals: sum("goals"), assists: sum("assists"), stops: sum("stops"), involved: sum("involved"),
+    clean: pl.filter(m => m.ga === 0).length, mom: pl.filter(m => m.mom).length,
+    avg: rt.length ? rt.reduce((a, m) => a + m.rating, 0) / rt.length : 0 };
+}
+
+// 포지션별 점수: 평균 평점 + 포지션에 맞는 기록 (공격수만 유리하지 않게)
+function best11Score(pos, s) {
+  const n = Math.max(1, s.apps);
+  if (pos === "FW") return s.avg + 0.45 * s.goals / n + 0.2 * s.assists / n;
+  if (pos === "MF") return s.avg + 0.4 * s.assists / n + 0.25 * s.goals / n + 0.04 * s.stops / n;
+  return s.avg + 0.07 * s.stops / n + 0.3 * s.clean / n + 0.15 * (s.goals + s.assists) / n;
+}
+
+// 경쟁자 (이름은 그 대회에 나온 학교의 이름 있는 선수, 맞수가 있으면 맞수)
+function rivalOf(state, d, kind) {
+  const teams = d.kind === "league" ? LEAGUE_OPPONENTS.map(o => o.name) : (d.teams?.length ? d.teams : NATIONAL_OPPONENTS.map(o => o.name));
+  const want = kind === "scorer" ? ["FW"] : ["MF", "FW"];
+  const R = RIVAL[d.kind === "league" ? "league" : "tour"][kind];
+  const key = `${d.key}|${kind}`;
+  let top = Math.round(R[0] + R[1] * h01(state, key));
+  const nem = state.nemesis;
+  const cand = [];
+  if (nem && teams.includes(nem.team) && want.includes(nem.pos)) cand.push({ name: nem.name, team: nem.team, nem: true });
+  for (const t of teams) for (const r of OPPONENT_STARS[t] || []) if (want.includes(r[1]) && r[2] !== nem?.name) cand.push({ name: r[2], team: t });
+  if (!cand.length) cand.push({ name: "다른 학교 선수", team: "" });
+  const i = cand[0].nem ? 0 : Math.floor(h01(state, key + "|n") * cand.length);
+  const first = cand[i];
+  const rest = cand.filter(c => c !== first);
+  const second = rest.length ? rest[Math.floor(h01(state, key + "|n2") * rest.length)] : null;
+  return { first: { ...first, n: top }, second: second ? { ...second, n: Math.max(0, top - 1 - Math.floor(h01(state, key + "|g2") * 2)) } : null };
+}
+
+// ── 리그 진행 중 득점·도움 순위 (팀 화면) ─
+function leagueRace(state) {
+  const lg = state.league;
+  if (!lg || !lg.rounds?.length) return null;
+  const d = { kind: "league", key: lg.key, grade: lg.grade, half: lg.half, games: lg.rounds.length };
+  const s = compStats(state, d);
+  const frac = lg.finished ? 1 : lg.played / lg.rounds.length;
+  const now = (r, k) => (r ? { ...r, n: Math.min(r.n, Math.round(r.n * frac + (frac > 0 && frac < 1 ? h01(state, `${d.key}|${k}|${lg.played}`) * 0.8 - 0.4 : 0))) } : null);
+  const board = kind => {
+    const rv = rivalOf(state, d, kind), mine = kind === "scorer" ? s.goals : s.assists;
+    return [now(rv.first, kind + 1), now(rv.second, kind + 2), { name: state.player.name, team: "고흥FC", n: mine, me: true }]
+      .filter(Boolean).sort((a, b) => b.n - a.n || (b.me ? 1 : 0) - (a.me ? 1 : 0));
+  };
+  return { played: lg.played, rounds: lg.rounds.length, scorer: board("scorer"), assist: board("assist") };
+}
+
+// ── 시상 (endWeek 에서 호출) ─
+// 반환: 이번 주 받은 상 목록 (주간 보고에 보여 줌)
+function settleAwards(state) {
+  const due = state.awardsDue;
+  if (!due?.length) return [];
+  state.awardsDue = [];
+  const got = [];
+  for (const d of due) got.push(...judge(state, d));
+  return got;
+}
+
+function judge(state, d) {
+  const p = state.player, s = compStats(state, d);
+  const rec = state.record.awards ||= [];
+  if (rec.some(a => a.key === d.key)) return [];                        // 같은 대회를 두 번 시상하지 않음
+  const won = [];
+  const label = d.label;
+  for (const kind of ["scorer", "assist"]) {
+    const mine = kind === "scorer" ? s.goals : s.assists;
+    const rv = rivalOf(state, d, kind).first;
+    if (mine >= 2 && mine >= rv.n) won.push({ kind, n: mine, shared: mine === rv.n, rival: rv });
+  }
+  if (s.share >= SHARE_MIN && s.apps >= 3 && best11Score(p.position, s) >= BEST11[p.position] + (h01(state, `${d.key}|b11`) - 0.5) * 0.16) won.push({ kind: "best11", pos: p.position });
+  const champ = d.kind === "league" ? d.rank === 1 : d.best === "우승";
+  const deep = d.kind === "league" ? d.rank <= 2 : ["준우승", "결승", "4강"].includes(d.best);
+  const sc = best11Score(p.position, s), momNeed = Math.ceil(MVP_MOM[d.kind === "league" ? "league" : "tour"] * MOM_POS[p.position]);
+  if (s.share >= SHARE_MIN && s.mom >= momNeed && ((champ && sc >= BEST11[p.position] + MVP_UP.champ) || (deep && !champ && sc >= BEST11[p.position] + MVP_UP.deep)))
+    won.push({ kind: "mvp", champ });
+  if (!won.length) return [];
+
+  const list = won.map(w => ({ key: d.key, comp: d.kind, grade: d.grade, label, kind: w.kind, name: `${label} ${AWARD_LABEL[w.kind]}${w.shared ? " (공동)" : ""}`,
+    pos: p.position, turn: state.calendar.turn, stat: w.kind === "scorer" ? `${s.goals}골` : w.kind === "assist" ? `${s.assists}도움` : `평균 평점 ${s.avg.toFixed(2)}`,
+    ...(w.rival?.nem && w.kind !== "best11" ? { nemesis: w.rival.name } : {}) }));
+  rec.push(...list);
+  reward(state, d, list);
+  notify(state, d, list, s);
+  return list;
+}
+
+// 보상: 사기·감독 신뢰·고교 관심도 (대회 하나당 상한)
+function reward(state, d, list) {
+  const p = state.player, nat = d.kind !== "league";
+  const w = list.reduce((a, x) => a + (x.kind === "mvp" ? 2 : 1), 0);
+  p.condition.morale = Math.min(100, p.condition.morale + Math.min(10, 4 * w));
+  state.relations.coach = Math.min(100, state.relations.coach + Math.min(5, 2 * w));
+  // 관심도: 대회 하나당 리그 최대 +6, 전국대회 최대 +8. 같은 학교가 상 소식을 여러 번 들을수록 덜 오름 (진학 문턱이 서류만으로 내려가지 않게)
+  const gain = Math.min(nat ? 8 : 6, (nat ? 4 : 3) * w);
+  for (const sc of interestedSchools(state)) {
+    const e = state.scouting[sc.id] ||= { interest: 0, seen: 0, offered: false };
+    e.interest = Math.min(100, e.interest + Math.round(gain / (1 + (e.byAward || 0) * 0.5)));
+    e.byAward = (e.byAward || 0) + 1;
+  }
+}
+
+// 소식을 듣는 학교: 이미 본 학교 중 관심이 높은 곳, 모자라면 지금 실력에 맞는 학교 (최대 2곳)
+const TIER_ORDER = ["footballHS", "regional", "national", "proYouth"];
+function interestedSchools(state) {
+  const seen = HIGH_SCHOOLS.filter(h => state.scouting[h.id]).sort((a, b) => state.scouting[b.id].interest - state.scouting[a.id].interest);
+  const out = seen.slice(0, 2);
+  if (out.length < 2) {
+    const o = ovr(state.player), target = o >= 70 ? 3 : o >= 62 ? 2 : o >= 52 ? 1 : 0;
+    const rest = HIGH_SCHOOLS.filter(h => !out.includes(h) && HS_TIERS[h.tier])
+      .sort((a, b) => Math.abs(TIER_ORDER.indexOf(a.tier) - target) - Math.abs(TIER_ORDER.indexOf(b.tier) - target) || h01(state, a.id) - h01(state, b.id));
+    out.push(...rest.slice(0, 2 - out.length));
+  }
+  return out;
+}
+
+// 단톡방 (게임 난수를 쓰지 않으려고 life.js chatText 대신 이름을 직접 채움)
+const GROUP_CHEER = {
+  scorer: ["{friend}: 득점왕 실화냐 ㅋㅋㅋ 오늘 저녁은 {name} 한턱 각\n\n{junior}: 형 축하드려요!! 골 냄새 맡는 코 저도 주세요\n\n{assistant}: 축하한다. 내일 훈련은 평소대로다"],
+  assist: ["{friend}: {name} 도움왕!! 내 골 절반은 네 거다 ㅋㅋ\n\n{junior}: 패스 받아먹은 사람 손 ✋✋✋\n\n{assistant}: 축하한다. 눈 좋은 거 인정"],
+  best11: ["{friend}: 베스트 11 명단에 {name} 이름 있다! 캡처해 둠 📸\n\n{junior}: 형 이제 사인 연습하셔야 돼요\n\n{assistant}: 축하한다. 명단에 오른 날만 기뻐해라"],
+  mvp:    ["{friend}: MVP {name}!!! 오늘부터 단톡방 이름 MVP로 바꿔라\n\n{junior}: 형 진짜 멋있었어요 🔥\n\n{coach}: 축하한다. 팀이 같이 받은 상이다"],
+};
+function chat(state, t) {
+  const v = { name: state.player.name, coach: STAFF.coach, assistant: STAFF.assistant,
+    friend: person(state, "friend")?.name || "동기", junior: person(state, "junior")?.name || "후배" };
+  return t.replace(/\{(\w+)\}/g, (m, k) => v[k] ?? m);
+}
+function notify(state, d, list, s) {
+  const p = state.player, names = list.map(a => AWARD_LABEL[a.kind]).join(", ");
+  const top = list.find(a => a.kind === "mvp") || list[0];
+  const nem = list.find(a => a.nemesis);
+  mail(state, "coach", `${d.label} 개인상: ${names}`,
+    `대회 본부에서 연락이 왔다. ${d.label} ${names}${list.length > 1 ? " 동시 수상" : ""}이다.\n\n`
+    + `${d.label} 기록: ${s.apps}경기 ${s.goals}골 ${s.assists}도움, 평균 평점 ${s.avg.toFixed(2)}.`
+    + `${nem ? `\n\n${nem.nemesis}보다 앞섰다. 그 녀석도 이 소식 들었을 거다.` : ""}`
+    + `\n\n상은 지난 경기에 주는 거다. 다음 경기는 다시 처음부터다. 고등학교 감독님들도 이런 소식은 다 듣는다.`);
+  const msgs = GROUP_CHEER[top.kind];
+  mail(state, "group", `${d.label} ${AWARD_LABEL[top.kind]}`, chat(state, msgs[Math.floor(h01(state, `${d.key}|cheer`) * msgs.length)]));
+}
+
+// 리그 막판 (남은 경기 2): 득점·도움 경쟁이 붙어 있으면 단톡방이 들썩임 (리그마다 한 번)
+function raceChat(state) {
+  const lg = state.league;
+  if (!lg || lg.finished || lg.raceNoted || lg.rounds.length - lg.played !== 2) return;
+  const r = leagueRace(state);
+  if (!r) return;
+  for (const kind of ["scorer", "assist"]) {
+    const b = r[kind], me = b.find(x => x.me), lead = b.find(x => !x.me);
+    if (!me || !lead || me.n < 2) continue;
+    const gap = lead.n - me.n;
+    if (gap < 0 || gap > 2) continue;
+    lg.raceNoted = true;
+    const w = kind === "scorer" ? "골" : "도움";
+    const who = state.nemesis?.name === lead.name ? `맞수 ${lead.name}` : `${lead.team.replace(/ U-15$/, "")} ${lead.name}`;
+    mail(state, "group", `${AWARD_LABEL[kind]} 경쟁`, chat(state, gap === 0
+      ? `{friend}: ${kind === "scorer" ? "득점" : "도움"} 순위 봤냐? {name} ${me.n}${w}, ${who} ${lead.n}${w}. 공동 1위다 ㄷㄷ\n\n{junior}: 남은 두 경기가 진짜네요\n\n{assistant}: 순위표 보지 말고 공 봐라`
+      : `{friend}: ${AWARD_LABEL[kind]}까지 ${gap}${w} 남았다며? ${who} ${lead.n}${w}, {name} ${me.n}${w}\n\n{junior}: 남은 두 경기 형한테 몰아드릴게요 ㅋㅋ\n\n{assistant}: 몰아주긴 뭘 몰아줘. 하던 대로 해라`));
+    return;
+  }
+}
+
+// 카드 테두리: 올해(같은 학년) 베스트 11 또는 MVP
+function cardHonor(state) {
+  const a = (state.record.awards || []).filter(x => x.grade === state.calendar.grade && (x.kind === "best11" || x.kind === "mvp"));
+  return a.length ? a.at(-1) : null;
+}
+
+return { AWARD_LABEL, AWARD_ICON, markAwardsDue, compMatches, compStats, best11Score, leagueRace, settleAwards, raceChat, cardHonor, POS_KO };
+})();
+(__fix["js/engine/awards.js"] || []).forEach(f => f());
+
 // ── js/engine/season.js
 __m["js/engine/season.js"] = (function () {
 const {LEAGUE_OPPONENTS, NATIONAL_OPPONENTS, HIGH_SCHOOLS, HS_TIERS, ELEMENTARY_OPPONENTS} = __m["data/world.js"];
@@ -1664,7 +1898,9 @@ const {COMPS} = __m["data/calendar.js"];
 const {rand, normal, shuffle, chance, weighted, pick, int} = __m["js/rng.js"];
 const {ovr} = __m["js/engine/team.js"];
 const {jnFixture, jnAfter} = __m["js/engine/jn.js"];
+const {markAwardsDue} = __m["js/engine/awards.js"];
 // 시즌 운영: 주말리그 순위표, 전국대회 조별리그·토너먼트, 진학 연습경기 상대 정하기
+
 
 
 
@@ -1889,6 +2125,7 @@ function closeLeague(state, lg) {
   const rank = sortTable(lg.table).findIndex(r => r.id === US) + 1;
   lg.finalRank = rank;
   state.record.leagues.push({ grade: lg.grade, half: lg.half, rank });
+  markAwardsDue(state, { kind: "league", key: `L${lg.key}`, grade: lg.grade, half: lg.half, label: `중${lg.grade} ${lg.half} 주말리그`, rank, games: lg.rounds.length });   // 개인상은 이 경기가 기록된 뒤 주 끝에 (awards.js)
   if (rank === 1) {
     state.record.titles.push({ grade: lg.grade, name: `${lg.half} 주말리그 우승` });
     state.flags.celebrate = { kind: "league", label: `${lg.half} 주말리그`, turn: state.calendar.turn };
@@ -1900,6 +2137,8 @@ function closeLeague(state, lg) {
 function finishTour(state) {
   const t = state.tour;
   state.record.tournaments.push({ grade: t.grade, comp: t.comp, name: t.label, best: t.best });
+  markAwardsDue(state, { kind: "tour", key: `T${t.key}`, grade: t.grade, comp: t.comp, label: `중${t.grade} ${t.label}`, best: t.best,
+    teams: [...t.group, ...(t.pool || [])].filter(x => x.id !== US).map(x => x.name) });
 }
 
 // ── 진학 연습경기 후 스카우트 관심도와 상대 감독 평가 ─
@@ -14287,32 +14526,45 @@ function bestTournament(state) {
   return state.record.tournaments.reduce((b, t) => Math.max(b, BEST_RANK[t.best] ?? 0), 0);
 }
 
+// 학교별 진학 문턱 (진학 상담·스카우트 리포트가 같은 계산을 씀)
+// 반환 items: 가산 항목마다 { label, d(문턱 변화), ok(지금 충족) } (리포트에서 아직 못 채운 항목도 보여 줌)
+function schoolNeed(state, s, ctx = needCtx(state)) {
+  const p = state.player, sc = state.scouting[s.id];
+  const { recommend, best } = ctx;
+  let need = TIER_NEED[s.tier];
+  const notes = [], items = [];
+  const item = (label, d, ok) => { items.push({ label, d, ok }); if (ok) { need += d; notes.push(`${label} ${d > 0 ? "+" : "−"}${Math.abs(d)}`); } };
+  item("감독님 추천서", -3, recommend);
+  item("학업 우수 추천 가산", -2, p.stats.student.academic >= 80);
+  item("전남 대표 경력", -2, !!state.flags.jnSelected);
+  item("담임 선생님 추천서", -1, !!(state.marks?.book_read && (state.relations.teacher ?? 50) >= 60));
+  item("우수선수상", -1, !!state.goals?.done?.award);
+  if (p.stats.student.attitude < 40) { need += 3; notes.push("생활태도 부족 +3"); }
+  if (p.stats.student.academic < 30) { need += 2; notes.push("학업 부족 +2"); }
+  if (sc?.interest) { const d = Math.min(5, Math.floor(sc.interest / 15)); if (d) { need -= d; notes.push(`관심도 −${d}`); } }
+  if (s.tier === "national" || s.tier === "proYouth") item("전국대회 8강 이상", -2, best >= 3);
+  const base = TIER_NEED[s.tier], cap = { proYouth: 6, national: 8 }[s.tier];       // 상위 학교는 가산을 다 모아도 이만큼까지만 낮아짐 (실력이 모자란데 서류로만 가지 않게)
+  if (cap != null && base - need > cap) { need = base - cap; notes.push(`가산 최대 −${cap}`); }
+  return { need, notes, items, base };
+}
+function needCtx(state) {
+  const p = state.player;
+  return { recommend: state.relations.coach >= 70 && p.stats.student.attitude >= 60, best: bestTournament(state) };
+}
+
 // 학교별 진학 가능 여부
 function schoolOptions(state) {
   const p = state.player, o = ovr(p);
-  const recommend = state.relations.coach >= 70 && p.stats.student.attitude >= 60;
-  const best = bestTournament(state);
+  const ctx = needCtx(state);
   const list = HIGH_SCHOOLS.map(s => {
     const sc = state.scouting[s.id];
-    let need = TIER_NEED[s.tier];
-    const notes = [];
-    if (recommend) { need -= 3; notes.push("감독님 추천서 −3"); }
-    if (p.stats.student.academic >= 80) { need -= 2; notes.push("학업 우수 추천 가산 −2"); }
-    if (state.flags.jnSelected) { need -= 2; notes.push("전남 대표 경력 −2"); }
-    if (state.marks?.book_read && (state.relations.teacher ?? 50) >= 60) { need -= 1; notes.push("담임 선생님 추천서 −1"); }
-    if (state.goals?.done?.award) { need -= 1; notes.push("우수선수상 −1"); }
-    if (p.stats.student.attitude < 40) { need += 3; notes.push("생활태도 부족 +3"); }
-    if (p.stats.student.academic < 30) { need += 2; notes.push("학업 부족 +2"); }
-    if (sc?.interest) { const d = Math.min(5, Math.floor(sc.interest / 15)); if (d) { need -= d; notes.push(`관심도 −${d}`); } }
-    if ((s.tier === "national" || s.tier === "proYouth") && best >= 3) { need -= 2; notes.push("전국대회 8강 이상 −2"); }
-    const base = TIER_NEED[s.tier], cap = { proYouth: 6, national: 8 }[s.tier];       // 상위 학교는 가산을 다 모아도 이만큼까지만 낮아짐 (실력이 모자란데 서류로만 가지 않게)
-    if (cap != null && base - need > cap) { need = base - cap; notes.push(`가산 최대 −${cap}`); }
+    const { need, notes } = schoolNeed(state, s, ctx);
     const offered = !!sc?.offered;
     return { ...s, tierLabel: HS_TIERS[s.tier].label, need, ok: offered || o >= need, offered, notes, interest: sc?.interest || 0 };
   });
   list.push({ id: "general", name: "순천 일반고 (일반 진학)", tier: "general", tierLabel: "일반고",
     need: null, ok: true, notes: [p.stats.student.academic >= 70 ? "성적이 좋아 원하는 학교를 고를 수 있음" : "축구부 없이 공부로 진학"] });
-  return { ovr: o, recommend, list };
+  return { ovr: o, recommend: ctx.recommend, list };
 }
 
 function chooseSchool(state, id) {
@@ -14366,7 +14618,7 @@ function summarize(state) {
     academic: p.stats.student.academic, attitude: p.stats.student.attitude,
     injuryWeeks: r.injuryWeeks || 0, suspended: r.matches.filter(m => m.reason?.includes("학업")).length,
     teacherName: STAFF.teacher, friendName: person(state, "friend")?.name, juniorName: person(state, "junior")?.name, rivalName: person(state, "rival")?.name,
-    height: p.body.height, titles: r.titles, teacher: state.relations.teacher ?? 50,
+    height: p.body.height, titles: r.titles, awards: r.awards || [], teacher: state.relations.teacher ?? 50,
     earned: (r.earned || []).length,
   };
 }
@@ -14394,9 +14646,148 @@ function markEnding(id) {
   try { const s = new Set(seenEndings()); s.add(id); localStorage.setItem(ukey(KEY), JSON.stringify([...s])); } catch {}
 }
 
-return { MILESTONES, careerMilestones, detailMeeting, DETAIL_GROUPS, detailOptions, chooseDetail, detailLabel, bestTournament, schoolOptions, chooseSchool, nationalSelection, summarize, decideEnding, teacherLetter, seenEndings, markEnding };
+return { MILESTONES, careerMilestones, detailMeeting, DETAIL_GROUPS, detailOptions, chooseDetail, detailLabel, bestTournament, schoolNeed, schoolOptions, chooseSchool, nationalSelection, summarize, decideEnding, teacherLetter, seenEndings, markEnding };
 })();
 (__fix["js/engine/career.js"] || []).forEach(f => f());
+
+// ── js/engine/scoutReport.js
+__m["js/engine/scoutReport.js"] = (function () {
+const {HIGH_SCHOOLS, HS_TIERS} = __m["data/world.js"];
+const {POSITIONS, STAT_LABEL} = __m["data/player.js"];
+const {mail} = __m["js/state.js"];
+const {ovr} = __m["js/engine/team.js"];
+const {getPath} = __m["js/rng.js"];
+const {schoolOptions, schoolNeed} = __m["js/engine/career.js"];
+// 고교 스카우트 리포트 (§135): 중2 12월 1차, 중3 9월 최종 (진학 상담 한 달 전)
+// 리포트는 그 시점 그대로 state.career.scoutReports 에 남김 (언제든 다시 열람)
+
+
+
+
+
+
+const REPORT_AT = {
+  mid:   { grade: 2, month: 12, week: 1 },
+  final: { grade: 3, month: 9,  week: 1 },
+};
+const TIER_UP = ["footballHS", "regional", "national", "proYouth"];
+const TIER_KO = { ...Object.fromEntries(Object.entries(HS_TIERS).map(([k, v]) => [k, v.label])), general: "일반고 (일반 진학)" };   // 진학 상담과 같은 이름
+
+const reportsOf = state => state.career?.scoutReports || [];
+
+// 이번 주에 리포트를 보낼지 (그 주를 지나 불러온 예전 저장도 다음 주에 받음)
+function reportDue(state, info) {
+  if (!info) return null;
+  const have = new Set(reportsOf(state).map(r => r.kind));
+  const after = (m) => info.grade > m.grade || (info.grade === m.grade && monthIdx(info.month) * 10 + info.week >= monthIdx(m.month) * 10 + m.week);
+  if (!have.has("final") && after(REPORT_AT.final) && info.grade === 3 && monthIdx(info.month) <= monthIdx(10)) return "final";
+  if (!have.has("mid") && !have.has("final") && after(REPORT_AT.mid) && !after(REPORT_AT.final)) return "mid";
+  return null;
+}
+const monthIdx = m => (m >= 3 ? m - 3 : m + 9);        // 3월 = 0 … 2월 = 11 (학년 안 순서)
+
+// 최근 12경기 기록
+function recent(state) {
+  const ms = state.record.matches.filter(x => x.minutes > 0).slice(-12);
+  const sum = k => ms.reduce((a, x) => a + (x[k] || 0), 0);
+  const rt = ms.filter(x => x.rating != null);
+  return { games: ms.length, goals: sum("goals"), assists: sum("assists"), stops: sum("stops"),
+    avg: rt.length ? Math.round(rt.reduce((a, x) => a + x.rating, 0) / rt.length * 100) / 100 : null };
+}
+
+// 강점 2 · 보완점 2: 포지션 핵심 능력치(종합 능력치 가중치) + 경기 기록 + 생활태도·학업
+function traitsOf(state, rec) {
+  const p = state.player, pos = p.position, w = POSITIONS[pos].weights;
+  const keys = Object.keys(w), vals = keys.map(k => getPath(p.stats, k)), mean = vals.reduce((a, b) => a + b, 0) / vals.length;
+  const c = keys.map((k, i) => ({ id: k, label: STAT_LABEL[k] || k, score: (vals[i] - mean) / 4, val: Math.round(vals[i]),
+    good: `${STAT_LABEL[k] || k} ${Math.round(vals[i])}: 포지션 핵심 능력치 중 가장 믿을 만함`, bad: `${STAT_LABEL[k] || k} ${Math.round(vals[i])}: 포지션 핵심 능력치 중 가장 아쉬움`, stat: k }));
+  const n = Math.max(1, rec.games);
+  if (rec.games >= 4) {
+    const per = { FW: [rec.goals / n, 0.45, 0.15, "골"], MF: [(rec.assists + rec.goals * 0.6) / n, 0.35, 0.1, "공격 포인트"], DF: [rec.stops / n, 2.6, 1.2, "차단"] }[pos];
+    const [v, hi, lo, word] = per;
+    c.push({ id: "rec", label: `경기당 ${word}`, score: v >= hi ? 1.4 : v <= lo ? -1.2 : 0,
+      good: `최근 ${rec.games}경기 ${word} ${pos === "DF" ? rec.stops : pos === "FW" ? rec.goals : rec.goals + rec.assists}개: 결과로 보여 주는 선수`,
+      bad: `최근 ${rec.games}경기 ${word}가 적음: 경기에서 보여 주는 장면이 더 필요함` });
+    if (rec.avg != null) c.push({ id: "avg", label: "평균 평점", score: (rec.avg - 6.8) * 2,
+      good: `최근 평균 평점 ${rec.avg.toFixed(2)}: 기복이 적음`, bad: `최근 평균 평점 ${rec.avg.toFixed(2)}: 경기마다 기복이 있음` });
+  }
+  const att = p.stats.student.attitude, ac = p.stats.student.academic;
+  c.push({ id: "attitude", label: "생활태도", score: (att - 62) / 9, val: Math.round(att), stat: "student.attitude",
+    good: `생활태도 ${Math.round(att)}: 고교 감독님들이 제일 먼저 묻는 부분`, bad: `생활태도 ${Math.round(att)}: 고교 감독님들이 그냥 넘기지 않음` });
+  c.push({ id: "academic", label: "학업", score: (ac - 60) / 10, val: Math.round(ac), stat: "student.academic",
+    good: `학업 ${Math.round(ac)}: 추천 가산을 받을 수 있는 성적`, bad: `학업 ${Math.round(ac)}: 성적이 진학 서류에서 발목을 잡을 수 있음` });
+  const sorted = c.slice().sort((a, b) => b.score - a.score);
+  const strengths = sorted.slice(0, 2).map(x => ({ id: x.id, text: x.good }));
+  const weaknesses = sorted.slice(-2).reverse().map(x => ({ id: x.id, text: x.bad, stat: x.stat || null, label: x.label, val: x.val ?? null }));
+  return { strengths, weaknesses };
+}
+
+// 리포트 만들기 (화면에서 미리 보기에도 씀: save=false)
+function buildReport(state, kind, info) {
+  const p = state.player, o = ovr(p), opts = schoolOptions(state);
+  const okTier = opts.list.filter(s => s.ok && s.tier !== "general").map(s => TIER_UP.indexOf(s.tier));
+  const tierIdx = okTier.length ? Math.max(...okTier) : -1;
+  const expected = tierIdx >= 0 ? TIER_UP[tierIdx] : "general";
+  const schools = HIGH_SCHOOLS.filter(h => state.scouting[h.id]?.interest > 0)
+    .map(h => ({ name: h.name, tier: h.tier, tierLabel: HS_TIERS[h.tier].label, interest: Math.round(state.scouting[h.id].interest), offered: !!state.scouting[h.id].offered }))
+    .sort((a, b) => b.interest - a.interest).slice(0, 4);
+  const rec = recent(state);
+  const { strengths, weaknesses } = traitsOf(state, rec);
+  // 다음 티어 문턱: 그 티어 학교 중 문턱이 가장 낮은 곳 기준
+  let next = null;
+  if (tierIdx < TIER_UP.length - 1) {
+    const nt = TIER_UP[tierIdx + 1];
+    const cand = HIGH_SCHOOLS.filter(h => h.tier === nt).map(h => ({ h, ...schoolNeed(state, h) })).sort((a, b) => a.need - b.need)[0];
+    if (cand) next = { tier: nt, tierLabel: TIER_KO[nt], school: cand.h.name, need: cand.need, base: cand.base, gap: Math.max(0, cand.need - Math.floor(o)),
+      items: cand.items.map(i => ({ label: i.label, d: i.d, ok: i.ok })), capped: cand.notes.find(n => n.startsWith("가산 최대")) || null };
+  }
+  const goal = state.career?.reportGoal;
+  return { kind, turn: state.calendar.turn, grade: info?.grade ?? state.calendar.grade, month: info?.month ?? null,
+    name: p.name, pos: p.position, number: p.number, ovr: Math.floor(o),        // 선수 카드와 같은 정수
+    expected, expectedLabel: TIER_KO[expected], schools, rec, strengths, weaknesses, next,
+    ...(kind === "final" && goal ? { goalResult: goalStatus(state, goal) } : {}) };
+}
+
+// 주가 넘어갈 때 (week.js careerMilestones 다음): 리포트 도착
+function scoutReportWeekly(state, info) {
+  const kind = reportDue(state, info);
+  if (!kind) return null;
+  const r = buildReport(state, kind, info);
+  (state.career.scoutReports ||= []).push(r);
+  if (kind === "final" && r.goalResult) settleGoal(state, r.goalResult);
+  const head = kind === "mid" ? "고교 스카우트 리포트 (1차)" : "고교 스카우트 리포트 (최종)";
+  mail(state, "assist", head,
+    `${kind === "mid" ? "고등학교 감독님들한테 들은 이야기랑 네 기록을 정리해 봤다. 진학 상담까지는 아직 시간이 있다. 이걸 보고 남은 경기를 어떻게 뛸지 정해라." : "진학 상담 한 달 전이다. 마지막으로 정리해 둔다. 남은 경기가 전부다."}\n\n`
+    + `지금 예상 진학: ${r.expectedLabel}${r.schools.length ? `\n관심 있는 학교: ${r.schools.map(s => `${s.name} ${s.interest}`).join(", ")}` : ""}\n`
+    + `강점: ${r.strengths.map(x => x.text.split(":")[0]).join(", ")}\n보완점: ${r.weaknesses.map(x => x.text.split(":")[0]).join(", ")}\n`
+    + `${r.next ? `${r.next.tierLabel}까지: 종합 능력치 ${r.ovr} → ${r.next.need} 필요${r.next.gap > 0 ? ` (${r.next.gap} 부족)` : " (지금 기준 충족)"}` : "이미 갈 수 있는 가장 높은 단계다."}\n\n`
+    + `팀 화면 '진학' 탭이나 선수 화면 '기록' 탭의 '스카우트 리포트' 버튼으로 자세히 볼 수 있다.`);
+  return r;
+}
+
+// ── 보완점 하나를 다음 리포트까지 목표로 (1차 리포트에서만) ─
+const GOAL_UP = 6;
+function setReportGoal(state, w) {
+  if (!w?.stat || state.career?.reportGoal) return false;
+  const from = Math.round(getPath(state.player.stats, w.stat) * 10) / 10;
+  state.career.reportGoal = { stat: w.stat, label: w.label, from, target: Math.round((from + GOAL_UP) * 10) / 10, turn: state.calendar.turn };
+  return true;
+}
+function goalStatus(state, g = state.career?.reportGoal) {
+  if (!g) return null;
+  const now = Math.round(getPath(state.player.stats, g.stat) * 10) / 10;
+  return { ...g, now, done: now >= g.target };
+}
+function settleGoal(state, gs) {
+  state.career.reportGoal = { ...state.career.reportGoal, closed: true, done: gs.done };
+  if (!gs.done) return;
+  state.relations.coach = Math.min(100, state.relations.coach + 2);
+  for (const h of HIGH_SCHOOLS) { const e = state.scouting[h.id]; if (e) e.interest = Math.min(100, e.interest + 3); }
+}
+
+return { REPORT_AT, reportsOf, reportDue, buildReport, scoutReportWeekly, setReportGoal, goalStatus };
+})();
+(__fix["js/engine/scoutReport.js"] || []).forEach(f => f());
 
 // ── js/engine/traits.js
 __m["js/engine/traits.js"] = (function () {
@@ -14504,6 +14895,8 @@ const {ensureOrder, judgeOrder} = __m["js/engine/orders.js"];
 const {goalsWeekly} = __m["js/engine/goals.js"];
 const {birthdayWeek} = __m["js/engine/birthday.js"];
 const {careerMilestones, detailMeeting} = __m["js/engine/career.js"];
+const {settleAwards, raceChat} = __m["js/engine/awards.js"];
+const {scoutReportWeekly} = __m["js/engine/scoutReport.js"];
 const {nemesisWeekly, nemesisSummary} = __m["js/engine/nemesis.js"];
 const {STAT_LABEL, POSITIONS} = __m["data/player.js"];
 const {getPath} = __m["js/rng.js"];
@@ -14515,6 +14908,8 @@ const {checkTraits} = __m["js/engine/traits.js"];
 const {kickerWeekly} = __m["js/engine/kicker.js"];
 const {normal, chance, clamp, int, weighted, range} = __m["js/rng.js"];
 // 한 주 진행: 행동 → 경기 → 시험 → 부상 → 학업 체크 → 다음 주
+
+
 
 
 
@@ -14717,6 +15112,11 @@ function endWeek(state, ctx, matchResult) {
     if (chance(r)) report.injury = injure(state, weighted([["ankle", 0.55], ["hamstring", sprint ? 0.6 : 0.3], ["knee", 0.15]]));
   }
 
+  // 5-1. 개인상 (리그·전국대회가 이번 주에 끝났으면) (§135)
+  const awards = settleAwards(state);
+  if (awards.length) report.awards = awards;
+  raceChat(state);
+
   // 6. 학업 단계
   checkAcademics(state);
   const newTraits = checkTraits(state);
@@ -14755,6 +15155,8 @@ function endWeek(state, ctx, matchResult) {
   if (!state.finished) {
     state.career ||= {};
     careerMilestones(state, next);
+    const sr = scoutReportWeekly(state, next);     // 고교 스카우트 리포트 (중2 12월·중3 9월) (§135)
+    if (sr) report.scoutReport = sr;
     birthdayWeek(state, next);
     goalsWeekly(state, next);
     rollEvent(state);
@@ -16388,6 +16790,9 @@ function weekReport(app, rep, done) {
     ${(rep.traits || []).some(t => t.id === "lateBloom") ? `<div class="rep-scene" aria-hidden="true"><img src="assets/img/ev_measure.webp" alt="" onerror="this.parentNode.remove()"></div>` : ""}
     ${(rep.traits || []).map(t => `<div class="alert gold trait-new">✨ 새 특성 <b>${esc(t.label)}</b>: ${esc(t.desc)}</div>`).join("")}
     ${rep.body ? `<div class="alert gold">📏 신체 측정: 키가 ${rep.body.cm}cm 자랐습니다.</div>` : ""}
+    ${[...new Set((rep.awards || []).map(a => a.label))].map(lb => `<div class="alert gold award-new">🏅 ${esc(lb)} 개인상<br>${rep.awards.filter(a => a.label === lb).map(a =>
+      `<b>${{ scorer: "⚽", assist: "🅰️", best11: "⭐", mvp: "🏆" }[a.kind] || ""} ${esc(a.name.slice(lb.length + 1))}</b>${a.kind === "scorer" || a.kind === "assist" ? ` <small>${esc(a.stat)}</small>` : ""}`).join(" · ")}</div>`).join("")}
+    ${rep.scoutReport ? `<div class="alert gold">📋 고교 스카우트 리포트${rep.scoutReport.kind === "mid" ? " (1차)" : " (최종)"}가 도착했습니다. ${app.showReport ? `<button class="linkbtn" data-rep-open>지금 보기</button>` : ""}</div>` : ""}
     <div class="result-list">
       ${ups.slice(0, 8).map((d, i) => `<div class="r" style="--i:${i}"><span>${d.label}</span><span class="num mute">${fl(d.from)} → <b style="color:var(--chalk)" data-from="${fl(d.from)}" data-to="${fl(d.to)}">${fl(d.to)}</b></span>
         <span class="num up pop" style="min-width:44px;text-align:right">${crossed(d) ? "▲ " : ""}${signed(d.d)}</span></div>`).join("")}
@@ -16400,7 +16805,8 @@ function weekReport(app, rep, done) {
   openModal(html, el => {
     el.querySelectorAll("[data-to]").forEach((b, i) => countUp(b, +b.dataset.from, +b.dataset.to, { delay: 180 + i * 70 }));
     if (m) sfx.play(m.result === "승" ? "good" : m.result === "패" ? "bad" : "tap");
-    if ((rep.traits || []).length) setTimeout(() => sfx.play("up"), 300);
+    if ((rep.traits || []).length || (rep.awards || []).length) setTimeout(() => sfx.play("up"), 300);
+    el.querySelector("[data-rep-open]")?.addEventListener("click", e => { e.currentTarget.remove(); app.showReport?.(rep.scoutReport); });   // 한 번만 (창이 겹쳐 쌓이지 않게)
   }, { onClose: done, cls: "report" });
 }
 
@@ -20539,7 +20945,11 @@ const {isBirthdayWeek} = __m["js/engine/birthday.js"];
 const {blessedThisTerm} = __m["js/engine/events.js"];
 const {goalProgress} = __m["js/engine/goals.js"];
 const {jnFixture, JN_WEEK} = __m["js/engine/jn.js"];
+const {leagueRace, cardHonor, AWARD_ICON} = __m["js/engine/awards.js"];
+const {reportsOf, goalStatus} = __m["js/engine/scoutReport.js"];
 // 게임 안 화면들: 홈, 선수, 팀, 일정, 메시지
+
+
 
 
 
@@ -20593,7 +21003,8 @@ function fcCard(state, { big = false } = {}) {
   const det = p.detailPos && DETAIL_POS[p.detailPos]?.pos === p.position ? DETAIL_POS[p.detailPos] : null;
   const code = det ? POS_CODE[p.detailPos] : BASE_CODE[p.position];
   const sub = det ? det.label : POSITIONS[p.position].label;
-  return `<button type="button" class="pcard t-${cardTier(o)} ${big ? "big" : ""}" data-flip aria-pressed="false" aria-label="${esc(p.name)} 선수 카드. 누르면 능력치를 봅니다">
+  const honor = cardHonor(state);                 // 올해 베스트 11·MVP: 카드 테두리 (§135)
+  return `<button type="button" class="pcard t-${cardTier(o)} ${big ? "big" : ""} ${honor ? "honor" : ""}" data-flip aria-pressed="false" aria-label="${esc(p.name)} 선수 카드. 누르면 능력치를 봅니다">
     <span class="pc-in">
       <span class="pc-side pc-front">
         <span class="pc-frame"></span>
@@ -20601,6 +21012,7 @@ function fcCard(state, { big = false } = {}) {
         <svg class="pc-line" viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true"><polygon points="50,2.4 97,7.2 97,84.8 50,97.4 3,84.8 3,7.2"></polygon></svg>
         <span class="pc-top"><b class="num">${o}</b><span>${code}</span><i></i><img class="pc-club" src="assets/img/logo.png" alt=""></span>
         ${state.flags.captain ? `<span class="pc-cap" title="주장">C</span>` : ""}
+        ${honor ? `<span class="pc-honor" title="${esc(honor.name)}">${honor.kind === "mvp" ? "MVP" : "BEST 11"}</span>` : ""}
         <span class="pc-name"><b>${esc(p.name)}</b><i></i><small>${esc(sub)}</small></span>
       </span>
       <span class="pc-side pc-back">
@@ -20836,7 +21248,44 @@ function goalsPanel(state) {
     <ul class="goal-list">${list.map(g => `<li class="${g.state} ${g.main ? "is-main" : ""}">
       <span class="gi" aria-hidden="true">${g.icon}</span>
       <div class="gb"><div class="gt">${esc(g.label)}${g.main ? ` <span class="chip kit">목표</span>` : ""}${g.state === "done" ? ` <span class="chip ok">달성</span>` : g.state === "fail" ? ` <span class="chip">아쉽게 실패</span>` : ""}</div>
-      <div class="gs mute">${g.state === "done" ? esc(g.desc) : esc(g.text)}</div></div></li>`).join("")}</ul></section>`;
+      <div class="gs mute">${g.state === "done" ? esc(g.desc) : esc(g.text)}</div></div></li>`).join("")}${reportGoalItem(state)}</ul></section>`;
+}
+// 스카우트 리포트에서 고른 보완 목표 (§135)
+function reportGoalItem(state) {
+  const g = goalStatus(state);
+  if (!g) return "";
+  const st = g.closed ? (g.done ? "done" : "fail") : g.done ? "done" : "open";
+  return `<li class="${st}"><span class="gi" aria-hidden="true">📋</span>
+    <div class="gb"><div class="gt">리포트 보완 목표: ${esc(g.label)}${st === "done" ? ` <span class="chip ok">달성</span>` : st === "fail" ? ` <span class="chip">아쉽게 실패</span>` : ""}</div>
+    <div class="gs mute">${esc(g.label)} ${fl(g.from)} → <b>${fl(g.now)}</b> / ${fl(g.target)} (중3 9월 최종 리포트 때 확인)</div></div></li>`;
+}
+
+// 리그 득점·도움 순위 (§135)
+function raceBlock(state) {
+  const r = leagueRace(state);
+  if (!r || !r.played) return "";
+  const nem = state.nemesis?.name;
+  const col = (title, rows, unit) => `<div class="race-col"><h3>${title}</h3>${rows.map((x, i) => `<div class="race-row ${x.me ? "me" : ""} ${x.name === nem ? "nem" : ""}">
+      <span class="num rk">${i + 1}</span><span class="nm">${esc(x.name)}${x.name === nem ? ` <span class="chip">맞수</span>` : ""}<small class="mute">${esc(String(x.team || "").replace(/ U-15$/, ""))}</small></span><b class="num">${x.n}${unit}</b></div>`).join("")}</div>`;
+  return `<h2 style="margin-top:20px">개인 순위 <small>${r.played}/${r.rounds}라운드</small></h2>
+    <div class="race">${col("득점", r.scorer, "골")}${col("도움", r.assist, "개")}</div>
+    <p class="mute" style="font-size:12px;margin:6px 0 0">리그가 끝나면 득점왕·도움왕·베스트 11·MVP를 뽑습니다.</p>`;
+}
+
+// 수상 기록 (§135)
+function awardsBlock(state) {
+  const a = state.record.awards || [];
+  if (!a.length) return "";
+  const by = [];                                   // 대회별로 한 줄 (같은 대회의 상은 묶음)
+  for (const x of a) { let g = by.find(b => b.key === x.key); if (!g) by.push(g = { key: x.key, label: x.label, list: [] }); g.list.push(x); }
+  return `<h2 style="margin:4px 0 8px">수상 기록 <small>${a.length}개</small></h2>
+    <div class="awards">${by.map(g => `<div class="fixture award"><span class="d">${esc(g.label)}</span><span>${g.list.map(x =>
+      `<b>${AWARD_ICON[x.kind] || "🏅"} ${esc(x.name.slice(g.label.length + 1))}</b>${x.kind === "scorer" || x.kind === "assist" ? ` <small class="mute">${esc(x.stat)}</small>` : ""}`).join("<br>")}</span></div>`).join("")}</div>`;
+}
+function reportButtons(state) {
+  const rs = reportsOf(state);
+  if (!rs.length) return "";
+  return `<div class="report-btns">${rs.map((r, i) => `<button class="btn btn-ghost" data-report="${i}">📋 스카우트 리포트 ${r.kind === "mid" ? "1차" : "최종"}</button>`).join("")}</div>`;
 }
 
 // 행동 효과 한 줄: 많이 오르는 능력치 둘과 사기·피로 (기본값, 실제는 훈련 효율·미니게임에 따라 달라짐)
@@ -20919,6 +21368,7 @@ function playerView(state, tab = "stats") {
           const c = m.rating >= 7.5 ? "var(--turf)" : m.rating >= 6.5 ? "var(--gold)" : "var(--red)";
           return `<span style="background:${c};color:#0D1433">${m.rating.toFixed(1)}</span>`; }).join("") : `<span class="mute" style="width:auto">기록 없음</span>`}</div></dd>
       </dl>
+      ${awardsBlock(state)}${reportButtons(state)}
       <table class="tbl"><thead><tr><th>날짜</th><th>대회</th><th>상대</th><th class="r">결과</th><th class="r">평점</th></tr></thead><tbody>
       ${r.matches.slice().reverse().slice(0, 30).map(m => {
         const t = turnInfo({ calendar: { turn: m.turn } });
@@ -21012,6 +21462,7 @@ function teamView(state, tab = "league") {
     body = `<h2>주말리그 ${lg ? `<small>${lg.grade}학년 ${lg.half}${lg.finished ? " 최종 순위" : ` ${lg.played}/${lg.rounds.length}라운드`}</small>` : ""}</h2>
       <div style="overflow-x:auto">${leagueTable(state)}</div>
       <p class="mute" style="font-size:12px;margin:8px 0 0">${lg ? lg.teams.length : 10}팀이 한 번씩 맞붙습니다. 이기면 3점, 비기면 1점.</p>
+      ${raceBlock(state)}
       ${past.length ? `<h2 style="margin-top:20px">지난 리그</h2>${past.map(l => `<div class="fixture"><span class="d">중${l.grade} ${l.half}</span><span>${l.rank === 1 ? "🏆 우승" : `${l.rank}위`}</span></div>`).join("")}` : ""}`;
   }
   if (tab === "tour") {
@@ -21027,7 +21478,8 @@ function teamView(state, tab = "league") {
       ${seen.length ? seen.map(h => { const sc = state.scouting[h.id]; return `<div class="interest">
         <span>${esc(h.name)}<br><small class="mute">${tierLabel(h.tier)}${sc.offered ? ` <span class="chip kit">입학 제안</span>` : ""}</small></span>
         <div class="track"><div class="fill" style="width:${sc.interest}%"></div></div><span class="num r">${Math.round(sc.interest)}</span></div>`; }).join("")
-      : `<p class="mute">아직 고등학교 감독님이 경기를 보러 온 적이 없습니다.</p>`}`;
+      : `<p class="mute">아직 고등학교 감독님이 경기를 보러 온 적이 없습니다.</p>`}
+      ${reportButtons(state)}`;
   }
   if (tab === "squad") {
     const g = state.calendar.grade;
@@ -21102,6 +21554,71 @@ function groupChat(m, state) {
 return { sixStats, cardTier, fcCard, jerseyCard, unreadMail, mailList, avatarOf, ago, mailRow, leagueTable, homeView, playerView, teamView, scheduleView, inboxView, label };
 })();
 (__fix["js/ui/views.js"] || []).forEach(f => f());
+
+// ── js/ui/report.js
+__m["js/ui/report.js"] = (function () {
+const {openModal} = __m["js/ui/modals.js"];
+const {esc, fl} = __m["js/ui/util.js"];
+const {setReportGoal} = __m["js/engine/scoutReport.js"];
+// 고교 스카우트 리포트 창 (§135). 주간 보고·팀 화면 '진학' 탭·선수 화면 '기록' 탭에서 엶
+
+
+
+const POS_KO = { FW: "공격수", MF: "미드필더", DF: "수비수" };
+
+function scoutReportModal(app, r) {
+  const state = app.state;
+  const body = () => {
+    const goal = state.career?.reportGoal;
+    const canGoal = r.kind === "mid" && !goal && !state.finished;
+    const rec = r.rec;
+    return `<button class="close" data-close aria-label="닫기">×</button>
+    <div class="scout-report">
+      <p class="sub">${r.kind === "mid" ? "1차 리포트" : "최종 리포트"} · 중${r.grade}${r.month ? ` ${r.month}월` : ""}</p>
+      <h2>고교 스카우트 리포트</h2>
+      <div class="sr-head"><b>${esc(r.name)}</b> <span class="mute">${POS_KO[r.pos] || r.pos} · ${r.number}번</span><span class="sr-ovr num">${fl(r.ovr)}</span></div>
+      <h3>예상 진학</h3>
+      <p class="sr-tier"><b>${esc(r.expectedLabel)}</b> 수준</p>
+      ${r.schools.length ? `<div class="sr-schools">${r.schools.map(s => `<div class="interest"><span>${esc(s.name)}<br><small class="mute">${esc(s.tierLabel)}${s.offered ? ` <span class="chip kit">입학 제안</span>` : ""}</small></span>
+        <div class="track"><div class="fill" style="width:${s.interest}%"></div></div><span class="num r">${s.interest}</span></div>`).join("")}</div>`
+        : `<p class="mute" style="font-size:13px">아직 관심을 보인 학교가 없습니다. 고교 연습경기와 개인상이 기회입니다.</p>`}
+      <h3>최근 ${rec.games}경기</h3>
+      <p class="sr-rec num">${rec.goals}골 · ${rec.assists}도움 · 차단 ${rec.stops} · 평균 평점 ${rec.avg != null ? rec.avg.toFixed(2) : "–"}</p>
+      <div class="sr-two">
+        <div><h3>강점</h3><ul>${r.strengths.map(x => `<li>${esc(x.text)}</li>`).join("")}</ul></div>
+        <div><h3>보완점</h3><ul>${r.weaknesses.map((x, i) => `<li>${esc(x.text)}${canGoal && x.stat ? `<br><button class="linkbtn" data-goal="${i}">→ 다음 리포트까지 목표로 (+6)</button>` : ""}</li>`).join("")}</ul></div>
+      </div>
+      ${r.next ? `<h3>다음 단계: ${esc(r.next.tierLabel)}</h3>
+        <p class="sr-next">${esc(r.next.school)} 기준 종합 능력치 <b class="num">${fl(r.ovr)}</b> → <b class="num">${fl(r.next.need)}</b> 필요
+          ${r.next.gap > 0 ? `<span class="down">(${fl(r.next.gap)} 부족)</span>` : `<span class="up">(지금 기준 충족)</span>`}</p>
+        <ul class="sr-items">${r.next.items.map(i => `<li class="${i.ok ? "ok" : ""}">${i.ok ? "✓" : "✗"} ${esc(i.label)} <span class="mute num">${i.d}</span></li>`).join("")}</ul>
+        <p class="mute" style="font-size:12px">기본 문턱 ${r.next.base}에서 가산 항목만큼 낮아집니다. 고교 관심도도 문턱을 낮춥니다.${r.next.capped ? ` 이 단계는 ${esc(r.next.capped)}까지만 낮아집니다.` : ""}</p>`
+        : `<p class="sr-next up">이미 갈 수 있는 가장 높은 단계입니다.</p>`}
+      ${r.goalResult ? `<h3>1차 리포트 목표</h3><p>${esc(r.goalResult.label)} ${fl(r.goalResult.from)} → ${fl(r.goalResult.now)} / ${fl(r.goalResult.target)}
+        ${r.goalResult.done ? `<span class="chip ok">달성</span> 감독 신뢰 +2, 관심 학교 관심도 +3` : `<span class="chip">아쉽게 실패</span>`}</p>` : ""}
+      ${r.kind === "mid" && goal ? `<p class="mute" style="font-size:13px">📋 목표: ${esc(goal.label)} ${fl(goal.from)} → ${fl(goal.target)} (홈 화면 '나의 목표'에서 확인)</p>` : ""}
+    </div>
+    <button class="btn btn-wide" data-close>닫기</button>`;
+  };
+  openModal(body(), (el, close) => {
+    const bind = () => el.querySelectorAll("[data-goal]").forEach(b => b.addEventListener("click", () => {
+      const w = r.weaknesses[+b.dataset.goal];
+      if (setReportGoal(state, w)) {
+        app.toast?.(`목표: ${w.label} +6 (중3 9월 최종 리포트까지)`);
+        app.saveTo?.("auto");
+        el.querySelector(".sheet").innerHTML = body();
+        el.querySelectorAll("[data-close]").forEach(c => c.addEventListener("click", close));
+        bind();
+        app.render?.();
+      }
+    }));
+    bind();
+  }, { cls: "report-sheet" });
+}
+
+return { scoutReportModal };
+})();
+(__fix["js/ui/report.js"] || []).forEach(f => f());
 
 // ── js/engine/achievements.js
 __m["js/engine/achievements.js"] = (function () {
@@ -21477,6 +21994,7 @@ function showEnding(app) {
     ["진학", c.schoolName], ["최종 능력치", c.ovr], ["키", `${c.height.toFixed(1)}cm`],
     ["통산", `${c.apps}경기 ${c.goals}골 ${c.assists}도움`], ["등번호", p.numberHistory.map(h => h.number).join(" → ")],
     ["우승", c.titles.length ? c.titles.map(t => t.name).join(", ") : "없음"],
+    ...(c.awards.length ? [["개인상", `${c.awards.length}개 · ${c.awards.slice(-3).map(a => a.name).join(", ")}${c.awards.length > 3 ? " 외" : ""}`]] : []),
     ...(ns && ns.games ? [["맞수", `${ns.name} (${ns.team}) ${ns.games}전 ${ns.W}승 ${ns.D}무 ${ns.L}패`]] : []),
   ];
   app.view = "ending";
@@ -21499,7 +22017,8 @@ function showEnding(app) {
     </div>
   </div>`;
   const story = app.root.querySelector("#story");
-  const text = ending.story(c);
+  const top = c.awards.find(a => a.kind === "mvp") || c.awards.find(a => a.kind === "scorer" || a.kind === "assist") || c.awards[0];   // 개인상 한 줄 (§135)
+  const text = ending.story(c) + (top ? `\n\n${c.awards.length > 1 ? `3년 동안 개인상만 ${c.awards.length}개. ` : ""}${top.name}. 그 트로피는 지금도 고흥FC 사무실 진열장에 있다.` : "");
   const reduce = matchMedia("(prefers-reduced-motion: reduce)").matches;
   let n = 0;
   const finish = () => { story.textContent = text; const lt = app.root.querySelector("#later"); if (lt) lt.hidden = false; for (const k of ["#letter", "#recap", "#eb"]) { const el = app.root.querySelector(k); if (el) el.hidden = false; } };   // 엔딩 화면을 떠난 뒤 불려도 오류 없이
@@ -21749,6 +22268,7 @@ const {renderCreate} = __m["js/ui/create.js"];
 const {renderIntro} = __m["js/ui/intro.js"];
 const {homeView, playerView, teamView, scheduleView, inboxView, unreadMail, avatarOf, ago, mailList} = __m["js/ui/views.js"];
 const {ask, eventModal, actionPicker, weekReport, mailModal, saveModal, numberModal, yearModal, meetingModal, noticeModal} = __m["js/ui/modals.js"];
+const {scoutReportModal} = __m["js/ui/report.js"];
 const {esc} = __m["js/ui/util.js"];
 const {admissionModal, nationalModal, detailModal, showEnding, galleryModal} = __m["js/ui/career.js"];
 const {hallModal, checkAchievements} = __m["js/ui/hall.js"];
@@ -21760,6 +22280,7 @@ const {login, logout, checkAccess, resume, watch, track, flush, pushSave, sessio
 const {addPendingBoost, takePendingBoost} = __m["js/net/notice.js"];
 const {renderLogin, renderSignup, renderLock, renderLoading} = __m["js/ui/login.js"];
 // 진입점: 화면 전환, 저장, 한 주 진행
+
 
 
 
@@ -21867,6 +22388,8 @@ const app = {
     this.toast(this.settings.sound ? "효과음을 켰습니다" : "효과음을 껐습니다");
     document.querySelectorAll("[data-sound]").forEach(b => { b.innerHTML = soundIcon(this.settings.sound); b.setAttribute("aria-pressed", this.settings.sound); });
   },
+
+  showReport(r) { if (r) scoutReportModal(this, r); },          // 주간 보고의 '지금 보기' (§135)
 
   toast(msg) {
     const t = document.getElementById("toast");
@@ -22161,6 +22684,7 @@ function renderShell(app) {
     app.settings.minigame = !app.settings.minigame; saveSettings(app.settings);
     app.toast(app.settings.minigame ? "훈련할 때 미니게임을 합니다" : "미니게임 없이 B등급으로 진행합니다"); app.render();
   });
+  r.querySelectorAll("[data-report]").forEach(b => b.addEventListener("click", () => { const rp = (s.career?.scoutReports || [])[+b.dataset.report]; if (rp) scoutReportModal(app, rp); }));   // 스카우트 리포트 (§135)
   r.querySelectorAll("[data-ptab]").forEach(b => b.addEventListener("click", () => { app.sub.ptab = b.dataset.ptab; app.render(); }));
   r.querySelectorAll("[data-ttab]").forEach(b => b.addEventListener("click", () => { app.sub.ttab = b.dataset.ttab; app.render(); }));
   r.querySelectorAll("[data-sgrade]").forEach(b => b.addEventListener("click", () => { app.sub.sgrade = +b.dataset.sgrade; app.render(); }));

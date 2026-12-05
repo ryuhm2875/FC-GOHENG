@@ -2275,3 +2275,29 @@ Firebase 프로젝트 `fcgoheung` (무료 Spark). SDK 없이 REST로 직접 부�
   - `tools/dev/fbmock.mjs` 보강: `POST /__seed`, `MOCK_ADMIN_UID`, 칸 지정 PATCH 가 없는 문서면 404(진짜 Firestore 와 같게)
   - `node tools/simulate.mjs 5` 정상, `tools/dev/audit.mjs 8` 은 원래 있던 경계 사례 3건뿐(엔진은 안 건드림), `node --check`·번들 `new Function` 통과
 - 알아둘 점: 공지는 '그 기기에서 한 번'입니다. 같은 학번으로 다른 기기에 들어가면 그 기기에서 한 번 더 뜹니다(읽음을 서버에 못 쓰기 때문). 새 글로 바꾸면 id 가 달라져서 본 학생에게도 다시 뜹니다.
+
+## §135 개인상 · 고교 스카우트 리포트 (12/5, 사용자 요청 → PR)
+- 개인상 (`js/engine/awards.js`): 득점왕·도움왕·베스트 11·MVP
+  - 시점: `closeLeague`·`finishTour`(season.js)는 `markAwardsDue`로 '시상 예정'만 남기고, 그 주 `endWeek`(week.js 5-1)에서 `settleAwards`. applyResult 가 그 경기를 record.matches 에 넣기 전에 불려서 바로 시상하면 마지막 경기가 빠짐
+  - 대회 경기 고르기: 학년 + compId (리그는 turnInfo 의 phase league1/league2). 시작 턴을 저장하지 않아서 구버전 저장도 같은 방식
+  - 경쟁자 기록: 다른 학교 선수 기록이 없어서 저장 파일마다 고정된 가상 기록(`h01`: meta.createdAt + 대회 키 해시). 게임 난수를 안 써서 **보상(reward)을 끄면 simulate 결과가 main 과 글자 하나 안 다르게 같음** (40판 확인)
+  - 맞춘 값 (simulate 150판 'balanced'): 중3 대회당 수상률 FW 득점왕 42%·베스트11 44%·MVP 35% / MF 도움왕 32%·베스트11 37%·MVP 26% / DF 베스트11 43%·MVP 29%. 중2는 2~7%, 중1 0%
+    - 베스트 11 점수(`best11Score`): 평균 평점 + 포지션 기록(FW 골, MF 도움·골·차단, DF 차단·무실점). 문턱 FW 9.4 · MF 8.45 · DF 8.15, 출전 60% 이상
+    - MVP: 리그 1위/대회 우승이면 문턱+0.1, 리그 2위·대회 4강~준우승이면 문턱+0.45, 경기 최우수 선수 리그 4번·대회 3번 × 포지션 보정(MF 0.75, DF 0.8)
+  - 보상: 사기 +4/상(대회당 최대 10), 감독 신뢰 +2/상(최대 5), 고교 두 곳 관심도 리그 +3·전국 +4/상(대회당 최대 6·8, 같은 학교는 들을수록 덜 오름)
+  - 저장: `state.record.awards` (없으면 빈 배열), `state.awardsDue`. 우승 기록 `titles`는 그대로
+  - 알림: 감독님 메일, 단톡방(life.js chatText 는 shuffle 을 써서 대신 `chat()`으로 이름만 채움), 주간 보고(대회별로 한 칸)
+  - 리그 개인 순위 `leagueRace` (팀 화면 → 리그): 경쟁자 최종 기록 × 진행 비율. 맞수가 그 리그 팀이고 포지션이 맞으면 1위 경쟁자가 맞수
+  - 막판 단톡 `raceChat`: 남은 경기 2, 1위와 0~2 차이일 때 리그마다 한 번
+  - 카드 테두리 `cardHonor`: 같은 학년 베스트 11·MVP → `.pcard.honor` + 배지 (fc26.css)
+  - 엔딩: summarize 에 awards, 엔딩 요약 '개인상' 줄, 엔딩 이야기 끝에 한 줄
+- 스카우트 리포트 (`js/engine/scoutReport.js`, `js/ui/report.js`)
+  - 중2 12월 1주(1차), 중3 9월 1주(최종). 그 시기를 지나 불러온 저장은 다음 주에 (최종은 중3 10월까지만)
+  - career.js `schoolOptions` 의 문턱 계산을 `schoolNeed`로 뺌 (계산·노트 순서 그대로. 리포트는 items 로 ✓/✗ 를 보여 줌)
+  - 강점·보완: 포지션 종합 능력치 가중치 능력치 + 최근 12경기 기록 + 생활태도·학업 점수로 위 2·아래 2
+  - 1차 보완점 하나를 목표(+6)로: `state.career.reportGoal`, 홈 '나의 목표'에 한 줄(goals.js 와 별개라 안 겹침). 최종 리포트 때 판정, 이루면 감독 신뢰 +2·관심 학교 +3
+  - 다시 보기: 팀 화면 → 진학, 선수 화면 → 기록의 버튼(`data-report`), 주간 보고 '지금 보기'(`app.showReport`, 한 번만)
+  - modals.js ↔ report.js 서로 부르지 않게 main.js 의 `app.showReport` 로 연결 (번들에서 순환 import 피함)
+- 시험 도구: `tools/dev/award-test.html` (엔진으로 원하는 달까지 진행 후 화면만), `tools/dev/week-test.html?skip=2-11` (그 달까지 빠르게 → 화면 흐름)
+- 검증: node --check, 번들 `new Function`, index.html(http·file) 오류 0, 구버전 저장(main 코드로 중2 11월·중2 1월·중3 5월·중3 10월까지 → 새 코드로 졸업) 오류 0, 화면 흐름(week-test) 오류 0
+- simulate 150판 main 대비: 엔딩·진학 분포 거의 같음 (전국 강호 진학 89→88, 지역 62), 평균 평점 같음. 차이는 보상으로 사기·신뢰가 바뀌면서 그 뒤 난수가 갈라진 것

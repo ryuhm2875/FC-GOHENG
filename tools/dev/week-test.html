@@ -11,12 +11,31 @@ import { showMatch } from "../../js/ui/match.js";
 import { playMinigame, statFor } from "../../js/ui/minigames.js";
 import { meetingModal, weekReport } from "../../js/ui/modals.js";
 import { ACTION_MAP } from "../../data/actions.js";
+import { scoutReportModal } from "../../js/ui/report.js";
 const q = new URLSearchParams(location.search), pos = q.get("pos") || "FW";
 setSeed(+(q.get("seed") || 3));
 const s = newGame(rollPlayer({ name: "테스트", face: "face_01", position: pos, foot: "R", growthType: "steady" }));
+// ?skip=2-11 : 그 달까지는 엔진으로 빠르게 진행한 뒤 화면 흐름 시험 (개인상·스카우트 리포트 시기 확인용)
+if (q.get("skip")) {
+  const [sg, sm] = q.get("skip").split("-").map(Number);
+  const { runWeek } = await import("../../js/engine/week.js");
+  const { turnInfo } = await import("../../js/engine/calendar.js");
+  const { chooseEvent, findEvent, reqOk } = await import("../../js/engine/events.js");
+  const { schoolOptions, chooseSchool } = await import("../../js/engine/career.js");
+  const key = { FW: ["shoot", "dribble", "sprint"], MF: ["pass", "tactics", "dribble"], DF: ["defend", "weight", "sprint"] }[pos];
+  for (let i = turnInfo(s); i && !(i.grade === sg && i.month === sm); i = turnInfo(s)) {
+    if (s.pending?.type === "admission") chooseSchool(s, schoolOptions(s).list.find(x => x.ok).id);
+    if (s.pending) s.pending = null;
+    for (const sl of SLOTS) if (!slotLocked(s, sl.id)) s.plan[sl.id] = s.player.condition.fatigue > 60 ? "sleep" : key[Math.floor(Math.random() * 3)];
+    runWeek(s);
+    while (s.pendingEvent) { const ev = findEvent(s.pendingEvent.id); const open = ev.choices.map((c, k) => k).filter(k => reqOk(s, ev.choices[k])); chooseEvent(s, open[0]); }
+  }
+  s.pending = null;
+}
 const acts = { FW: ["shoot", "dribble", "sprint"], MF: ["pass", "defend", "sprint"], DF: ["defend", "sprint", "pass"] }[pos];
 const app = window.app = { state: s, root: document.getElementById("app"), settings: { timing: true, minigame: true }, view: "home", weeks: 0, matches: 0,
-  toast() {}, saveTo() {}, render() {},
+  toast() {}, saveTo() {}, render() {}, showReport(r) { window.repOpened = (window.repOpened || 0) + 1; scoutReportModal(this, r); },
+  awards: 0, reports: 0,
   async runMinigames() {
     const mult = {};
     for (const slot of SLOTS) {
@@ -51,6 +70,7 @@ const app = window.app = { state: s, root: document.getElementById("app"), setti
   finishWeek(ctx, result) {
     const rep = endWeek(s, ctx, result);
     this.view = "report";
+    if (rep.awards) this.awards += rep.awards.length; if (rep.scoutReport) this.reports++;
     weekReport(this, rep, () => { this.weeks++; s.pending = null; s.pendingEvent = null; this.view = "home"; });
   },
 };

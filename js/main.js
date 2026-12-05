@@ -15,6 +15,7 @@ import { renderCreate } from "./ui/create.js";
 import { renderIntro } from "./ui/intro.js";
 import { homeView, playerView, teamView, scheduleView, inboxView, unreadMail, avatarOf, ago, mailList } from "./ui/views.js";
 import { ask, eventModal, actionPicker, weekReport, mailModal, saveModal, numberModal, yearModal, meetingModal, noticeModal } from "./ui/modals.js";
+import { scoutReportModal } from "./ui/report.js";
 import { esc } from "./ui/util.js";
 import { admissionModal, nationalModal, detailModal, showEnding, galleryModal } from "./ui/career.js";
 import { hallModal, checkAchievements } from "./ui/hall.js";
@@ -107,6 +108,8 @@ const app = {
     this.toast(this.settings.sound ? "효과음을 켰습니다" : "효과음을 껐습니다");
     document.querySelectorAll("[data-sound]").forEach(b => { b.innerHTML = soundIcon(this.settings.sound); b.setAttribute("aria-pressed", this.settings.sound); });
   },
+
+  showReport(r) { if (r) scoutReportModal(this, r); },          // 주간 보고의 '지금 보기' (§135)
 
   toast(msg) {
     const t = document.getElementById("toast");
@@ -401,6 +404,7 @@ function renderShell(app) {
     app.settings.minigame = !app.settings.minigame; saveSettings(app.settings);
     app.toast(app.settings.minigame ? "훈련할 때 미니게임을 합니다" : "미니게임 없이 B등급으로 진행합니다"); app.render();
   });
+  r.querySelectorAll("[data-report]").forEach(b => b.addEventListener("click", () => { const rp = (s.career?.scoutReports || [])[+b.dataset.report]; if (rp) scoutReportModal(app, rp); }));   // 스카우트 리포트 (§135)
   r.querySelectorAll("[data-ptab]").forEach(b => b.addEventListener("click", () => { app.sub.ptab = b.dataset.ptab; app.render(); }));
   r.querySelectorAll("[data-ttab]").forEach(b => b.addEventListener("click", () => { app.sub.ttab = b.dataset.ttab; app.render(); }));
   r.querySelectorAll("[data-sgrade]").forEach(b => b.addEventListener("click", () => { app.sub.sgrade = +b.dataset.sgrade; app.render(); }));

@@ -482,7 +482,7 @@ body:has(.backdrop.mg-tall) #app { visibility: hidden; }
 .d3st .d3spd { transition: opacity .3s; }
 .mg-area:has(.d3st) .mg-result { z-index: 10; }
 
-/* §134 선생님 공지 · 개인 멘트 (관리자 페이지 '공지'에서 보냄) */
+/* §135 선생님 공지 · 개인 멘트 (관리자 페이지 '공지'에서 보냄) */
 .backdrop.notice .sheet { max-width: 460px; }
 .ntm-top { display: flex; align-items: center; gap: 8px; margin-bottom: 12px; }
 .ntm-top .chip { padding: 3px 9px; font-size: 12px; letter-spacing: .02em; }
@@ -495,3 +495,33 @@ body:has(.backdrop.mg-tall) #app { visibility: hidden; }
 .ntm.me .ntm-body { border-left-color: var(--gold); }
 .ntm-boost { margin: 14px 0 0; }
 .ntm .btn-wide { margin-top: 18px; }
+
+/* ── 개인상 (§135): 올해 베스트 11·MVP 카드 테두리, 리그 개인 순위, 수상 기록, 스카우트 리포트 ── */
+.pcard.honor { --frame: linear-gradient(150deg, #E9FBFF 0%, #7FD8FF 22%, #2F7BFF 48%, #1B2A8C 70%, #F5C04A 100%); --acc: #BFEFFF; --acc2: #8FD9FF; }
+.pcard.honor .pc-frame { background-size: 220% 220%; animation: honorShine 6s ease-in-out infinite; }
+@keyframes honorShine { 0%, 100% { background-position: 0% 0%; } 50% { background-position: 100% 100%; } }
+@media (prefers-reduced-motion: reduce) { .pcard.honor .pc-frame { animation: none; } }
+.pc-honor { position: absolute; right: 8%; top: 19%; padding: .6cqw 2cqw; border-radius: 1.6cqw; background: linear-gradient(135deg, #F5C04A, #FFE7A3);
+  color: #1A1E3D; font-family: var(--fc); font-weight: 800; font-size: 3.8cqw; letter-spacing: .04em; box-shadow: 0 1cqw 3cqw rgba(0, 0, 0, .4); }
+.race { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; }
+.race h3 { margin: 0 0 6px; font-size: 14px; color: var(--mute, #9AA3C7); }
+.race-row { display: grid; grid-template-columns: 22px 1fr auto; gap: 8px; align-items: center; padding: 7px 0; border-top: 1px solid var(--line); font-size: 14px; }
+.race-row:first-of-type { border-top: 0; }
+.race-row .nm small { display: block; font-size: 11px; }
+.race-row.me { color: var(--gold); font-weight: 700; }
+.race-row .rk { opacity: .7; }
+@media (max-width: 520px) { .race { grid-template-columns: 1fr; } }
+.awards { margin-bottom: 14px; }
+.fixture.award b { color: var(--gold); }
+.report-btns { display: flex; flex-wrap: wrap; gap: 8px; margin: 12px 0 14px; }
+.scout-report h3 { font-size: 14px; margin: 16px 0 6px; color: var(--gold); }
+.scout-report .sr-head { display: flex; align-items: baseline; gap: 8px; margin-top: 4px; }
+.scout-report .sr-ovr { margin-left: auto; font-size: 26px; font-weight: 800; color: var(--gold); }
+.scout-report .sr-tier { font-size: 18px; margin: 0 0 6px; }
+.scout-report ul { margin: 0; padding-left: 18px; line-height: 1.6; font-size: 14px; }
+.scout-report .sr-two { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; }
+@media (max-width: 520px) { .scout-report .sr-two { grid-template-columns: 1fr; } }
+.scout-report .sr-items { list-style: none; padding: 0; columns: 2; font-size: 13px; }
+.scout-report .sr-items li { opacity: .65; }
+.scout-report .sr-items li.ok { opacity: 1; color: var(--turf); }
+.scout-report .sr-next { margin: 0 0 6px; }

@@ -111,32 +111,45 @@ export function bestTournament(state) {
   return state.record.tournaments.reduce((b, t) => Math.max(b, BEST_RANK[t.best] ?? 0), 0);
 }
 
+// 학교별 진학 문턱 (진학 상담·스카우트 리포트가 같은 계산을 씀)
+// 반환 items: 가산 항목마다 { label, d(문턱 변화), ok(지금 충족) } (리포트에서 아직 못 채운 항목도 보여 줌)
+export function schoolNeed(state, s, ctx = needCtx(state)) {
+  const p = state.player, sc = state.scouting[s.id];
+  const { recommend, best } = ctx;
+  let need = TIER_NEED[s.tier];
+  const notes = [], items = [];
+  const item = (label, d, ok) => { items.push({ label, d, ok }); if (ok) { need += d; notes.push(`${label} ${d > 0 ? "+" : "−"}${Math.abs(d)}`); } };
+  item("감독님 추천서", -3, recommend);
+  item("학업 우수 추천 가산", -2, p.stats.student.academic >= 80);
+  item("전남 대표 경력", -2, !!state.flags.jnSelected);
+  item("담임 선생님 추천서", -1, !!(state.marks?.book_read && (state.relations.teacher ?? 50) >= 60));
+  item("우수선수상", -1, !!state.goals?.done?.award);
+  if (p.stats.student.attitude < 40) { need += 3; notes.push("생활태도 부족 +3"); }
+  if (p.stats.student.academic < 30) { need += 2; notes.push("학업 부족 +2"); }
+  if (sc?.interest) { const d = Math.min(5, Math.floor(sc.interest / 15)); if (d) { need -= d; notes.push(`관심도 −${d}`); } }
+  if (s.tier === "national" || s.tier === "proYouth") item("전국대회 8강 이상", -2, best >= 3);
+  const base = TIER_NEED[s.tier], cap = { proYouth: 6, national: 8 }[s.tier];       // 상위 학교는 가산을 다 모아도 이만큼까지만 낮아짐 (실력이 모자란데 서류로만 가지 않게)
+  if (cap != null && base - need > cap) { need = base - cap; notes.push(`가산 최대 −${cap}`); }
+  return { need, notes, items, base };
+}
+function needCtx(state) {
+  const p = state.player;
+  return { recommend: state.relations.coach >= 70 && p.stats.student.attitude >= 60, best: bestTournament(state) };
+}
+
 // 학교별 진학 가능 여부
 export function schoolOptions(state) {
   const p = state.player, o = ovr(p);
-  const recommend = state.relations.coach >= 70 && p.stats.student.attitude >= 60;
-  const best = bestTournament(state);
+  const ctx = needCtx(state);
   const list = HIGH_SCHOOLS.map(s => {
     const sc = state.scouting[s.id];
-    let need = TIER_NEED[s.tier];
-    const notes = [];
-    if (recommend) { need -= 3; notes.push("감독님 추천서 −3"); }
-    if (p.stats.student.academic >= 80) { need -= 2; notes.push("학업 우수 추천 가산 −2"); }
-    if (state.flags.jnSelected) { need -= 2; notes.push("전남 대표 경력 −2"); }
-    if (state.marks?.book_read && (state.relations.teacher ?? 50) >= 60) { need -= 1; notes.push("담임 선생님 추천서 −1"); }
-    if (state.goals?.done?.award) { need -= 1; notes.push("우수선수상 −1"); }
-    if (p.stats.student.attitude < 40) { need += 3; notes.push("생활태도 부족 +3"); }
-    if (p.stats.student.academic < 30) { need += 2; notes.push("학업 부족 +2"); }
-    if (sc?.interest) { const d = Math.min(5, Math.floor(sc.interest / 15)); if (d) { need -= d; notes.push(`관심도 −${d}`); } }
-    if ((s.tier === "national" || s.tier === "proYouth") && best >= 3) { need -= 2; notes.push("전국대회 8강 이상 −2"); }
-    const base = TIER_NEED[s.tier], cap = { proYouth: 6, national: 8 }[s.tier];       // 상위 학교는 가산을 다 모아도 이만큼까지만 낮아짐 (실력이 모자란데 서류로만 가지 않게)
-    if (cap != null && base - need > cap) { need = base - cap; notes.push(`가산 최대 −${cap}`); }
+    const { need, notes } = schoolNeed(state, s, ctx);
     const offered = !!sc?.offered;
     return { ...s, tierLabel: HS_TIERS[s.tier].label, need, ok: offered || o >= need, offered, notes, interest: sc?.interest || 0 };
   });
   list.push({ id: "general", name: "순천 일반고 (일반 진학)", tier: "general", tierLabel: "일반고",
     need: null, ok: true, notes: [p.stats.student.academic >= 70 ? "성적이 좋아 원하는 학교를 고를 수 있음" : "축구부 없이 공부로 진학"] });
-  return { ovr: o, recommend, list };
+  return { ovr: o, recommend: ctx.recommend, list };
 }
 
 export function chooseSchool(state, id) {
@@ -190,7 +203,7 @@ export function summarize(state) {
     academic: p.stats.student.academic, attitude: p.stats.student.attitude,
     injuryWeeks: r.injuryWeeks || 0, suspended: r.matches.filter(m => m.reason?.includes("학업")).length,
     teacherName: STAFF.teacher, friendName: person(state, "friend")?.name, juniorName: person(state, "junior")?.name, rivalName: person(state, "rival")?.name,
-    height: p.body.height, titles: r.titles, teacher: state.relations.teacher ?? 50,
+    height: p.body.height, titles: r.titles, awards: r.awards || [], teacher: state.relations.teacher ?? 50,
     earned: (r.earned || []).length,
   };
 }
