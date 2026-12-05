@@ -46,7 +46,7 @@ self.OFFLINE_FILES = [
   ["js/ui/login.js","c4031dd9ac"],
   ["js/ui/looks.js","a726f8b823"],
   ["js/ui/match.js","94918e0441"],
-  ["js/ui/minigames.js","3e6192ef14"],
+  ["js/ui/minigames.js","09c3817c6a"],
   ["js/ui/modals.js","11d3f74456"],
   ["js/ui/pitch.js","ef8aaa96d0"],
   ["js/ui/rank.js","174196172a"],
