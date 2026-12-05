@@ -7,12 +7,12 @@ import { sfx } from "./sfx.js";
 export const GRADES = { S: 1.5, A: 1.25, B: 1.0, C: 0.8 };
 const STAT_FOR = { shooting: "tech.shoot", passing: "tech.pass", dribble: "tech.dribble", weight: "phys.strength", defend: "tech.defense", sprint: "phys.speed" };
 const INFO = {
-  shooting: { title: "슈팅 훈련", tag: "SHOOTING DRILL", how: "움직이는 조준점을 보고 <b>골키퍼 반대쪽 구석</b>에서 누르세요. 다섯 번 찹니다.", btn: "슈팅" },
-  passing:  { title: "패스 훈련", tag: "PASSING DRILL", how: "동료 등번호를 <b>1부터 5까지 순서대로</b> 빠르게 누르세요. 흰 유니폼은 상대입니다.", btn: null },
-  dribble:  { title: "드리블 훈련", tag: "DRIBBLE DRILL", how: "◀ ▶ 버튼이나 화면을 밀어 <b>마네킹과 콘을 피하세요</b>. 12초 버티면 끝납니다.", btn: null },
-  weight:   { title: "웨이트 트레이닝", tag: "STRENGTH", how: "줄어드는 원이 <b>주황 테두리에 닿을 때</b> 누르세요. 다섯 번 듭니다.", btn: "들어 올리기" },
-  defend:   { title: "수비 훈련", tag: "1 ON 1 DEFENDING", how: "<b>어깨가 기우는 쪽(주황 화살표)</b>으로 옮겨 서고, 초록 띠 안에서 태클하세요. 다섯 번 막습니다.", btn: null },
-  sprint:   { title: "스프린트 훈련", tag: "40M SPRINT", how: "호루라기(삑!)가 울리면 누른 채 출발. 힘 게이지를 <b>초록 칸</b>에 맞추고, 빨간 칸은 피하세요.", btn: null },
+  shooting: { title: "슈팅 훈련", tag: "SHOOTING DRILL", how: "<b>골키퍼 반대 구석</b>을 노린다. 다섯 번.", btn: "슈팅" },
+  passing:  { title: "패스 훈련", tag: "PASSING DRILL", how: "<b>1번부터 5번까지</b> 순서대로 연결. 흰 옷은 피한다.", btn: null },
+  dribble:  { title: "드리블 훈련", tag: "DRIBBLE DRILL", how: "<b>콘과 마네킹</b>을 피해 12초 버틴다.", btn: null },
+  weight:   { title: "웨이트 트레이닝", tag: "STRENGTH", how: "<b>주황 테두리</b>에 닿을 때 든다. 다섯 번.", btn: "들어 올리기" },
+  defend:   { title: "수비 훈련", tag: "1 ON 1 DEFENDING", how: "<b>화살표 쪽</b>을 막고, 초록 띠에서 태클. 다섯 번.", btn: null },
+  sprint:   { title: "스프린트 훈련", tag: "40M SPRINT", how: "호루라기가 울리면 출발. <b>초록 칸</b>에 멈춘다.", btn: null },
 };
 const ease = v => Math.max(0, Math.min(1, (v - 20) / 60));
 export function statFor(kind) { return STAT_FOR[kind]; }
@@ -21,12 +21,12 @@ export function statFor(kind) { return STAT_FOR[kind]; }
 export const levelOf = v => v >= 75 ? 4 : v >= 60 ? 3 : v >= 45 ? 2 : 1;
 const LV_NAME = ["", "기본", "중급", "상급", "프로"];
 const LV_NOTE = {
-  shooting: ["", "", "조준점이 더 빨라졌습니다.", "골키퍼가 좌우로 움직입니다.", "골키퍼가 조준점을 따라붙습니다."],
-  passing:  ["", "", "상대가 한 명 늘고 시간이 줄었습니다.", "상대 선수들이 패스 길로 움직입니다.", "상대가 더 많고, 시간이 더 짧습니다."],
-  dribble:  ["", "", "더 빠르게 몰고 갑니다.", "마네킹 두 개가 나란히 막아섭니다.", "더 빠르고, 두 개가 더 자주 막습니다."],
-  weight:   ["", "", "원이 더 빨리 줄어듭니다.", "원이 줄어드는 속도가 매번 바뀝니다.", "판정 범위가 좁아졌습니다."],
-  defend:   ["", "", "동료가 더 빨리 들어옵니다.", "한 번 속이고 들어오는 동료가 있습니다.", "더 빠르고, 태클 범위가 좁습니다."],
-  sprint:   ["", "", "게이지가 조금 더 빨리 움직입니다.", "초록 칸이 좁아졌습니다.", "초록 칸이 더 좁고, 게이지가 빠릅니다."],
+  shooting: ["", "", "조준 속도 ↑", "키퍼 좌우 이동", "키퍼 조준 추적"],
+  passing:  ["", "", "수비 +1 · 시간 ↓", "수비 길목 이동", "수비 ↑ · 시간 ↓↓"],
+  dribble:  ["", "", "속도 ↑", "마네킹 2개 등장", "속도 ↑ · 2개 빈번"],
+  weight:   ["", "", "속도 ↑", "속도 랜덤", "판정 범위 ↓"],
+  defend:   ["", "", "돌파 속도 ↑", "속임수 동작", "속도 ↑ · 태클 범위 ↓"],
+  sprint:   ["", "", "게이지 속도 ↑", "초록 칸 ↓", "속도 ↑ · 초록 칸 ↓↓"],
 };
 
 // 공통 그래픽 조각
@@ -140,7 +140,7 @@ export function playMinigame(kind, statValue, slotLabel) {
     let finished = false, stop = () => {};
     const html = `<div class="mg k-${kind}">
       <div class="mg-head"><span class="eyebrow">${info.tag}</span><h2>${info.title}</h2><span class="mg-lv lv${lv}">LV.${lv} ${LV_NAME[lv]}</span><span class="mute">${slotLabel}</span></div>
-      <p class="sub">${info.how}${LV_NOTE[kind][lv] ? ` <b class="mg-lvnote">${LV_NOTE[kind][lv]}</b>` : ""}</p>
+      <p class="sub">${info.how}${LV_NOTE[kind][lv] ? ` <b class="mg-lvnote">· ${LV_NOTE[kind][lv]}</b>` : ""}</p>
       <div class="mg-area k-${kind}" id="mga"></div>
       <div class="mg-status" id="mgs" aria-live="polite"></div>
       <div class="ctl-row" id="mgc"><button class="btn btn-ghost" data-skip>건너뛰기 (B등급)</button><button class="btn btn-kit" data-go>시작</button></div>
