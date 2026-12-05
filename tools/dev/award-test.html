@@ -1,0 +1,41 @@
+<!doctype html><html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<!-- 개인상·스카우트 리포트 화면 시험 (§135, 로그인 없이): 엔진으로 중3 10월까지 자동 진행한 뒤 화면을 띄움. ?view=player|league|scout|home|report|week -->
+<link rel="stylesheet" href="../../css/style.css"><link rel="stylesheet" href="../../css/fc.css"><link rel="stylesheet" href="../../css/polish.css"><link rel="stylesheet" href="../../css/fc26.css">
+</head><body><div id="app" style="padding:12px"></div><div id="modal-root"></div><div id="toast"></div>
+<script type="module">
+import { setSeed, pick } from "../../js/rng.js";
+import { rollPlayer, newGame } from "../../js/state.js";
+import { runWeek, slotLocked } from "../../js/engine/week.js";
+import { schoolOptions, chooseSchool } from "../../js/engine/career.js";
+import { chooseEvent, findEvent, reqOk } from "../../js/engine/events.js";
+import { turnInfo } from "../../js/engine/calendar.js";
+import { playerView, teamView, homeView } from "../../js/ui/views.js";
+import { weekReport } from "../../js/ui/modals.js";
+import { scoutReportModal } from "../../js/ui/report.js";
+const q = new URLSearchParams(location.search), pos = q.get("pos") || "FW", view = q.get("view") || "player";
+setSeed(+(q.get("seed") || 11));
+const s = newGame(rollPlayer({ name: "테스트", face: "face_01", position: pos, foot: "R", growthType: "elite" }));
+s.meta.createdAt = +(q.get("seed") || 11);
+const key = { FW: ["shoot", "dribble", "sprint", "weight"], MF: ["pass", "dribble", "conditioning", "tactics"], DF: ["defend", "weight", "sprint", "tactics"] }[pos];
+let last = null, stopAt = q.get("until") || "3-10";
+const [sg, sm] = stopAt.split("-").map(Number);
+while (!s.finished) {
+  const i = turnInfo(s); if (i && i.grade === sg && i.month === sm) break;
+  if (s.pending?.type === "admission") chooseSchool(s, schoolOptions(s).list.find(x => x.ok).id);
+  if (s.pending) s.pending = null;
+  for (const k of ["wd1", "wd2", "we"]) if (!slotLocked(s, k)) s.plan[k] = s.player.condition.fatigue > 60 ? pick(["sleep", "family"]) : s.player.stats.student.academic < 55 ? "study" : pick(key);
+  const rep = runWeek(s);
+  if (rep.awards || rep.scoutReport) last = rep;
+  while (s.pendingEvent) { const ev = findEvent(s.pendingEvent.id); const open = ev.choices.map((c, i) => i).filter(i => reqOk(s, ev.choices[i])); chooseEvent(s, open[0]); }
+}
+const app = window.app = { state: s, root: document.getElementById("app"), settings: {}, sub: {}, toast(m) { console.log("toast", m); document.getElementById("toast").textContent = m; }, saveTo() {}, render() {}, showReport: r => scoutReportModal(app, r) };
+const root = document.getElementById("app");
+if (view === "player") root.innerHTML = playerView(s, "record");
+if (view === "league") root.innerHTML = teamView(s, "league");
+if (view === "scout") root.innerHTML = teamView(s, "scout");
+if (view === "home") root.innerHTML = homeView(s);
+if (view === "report") scoutReportModal(app, s.career.scoutReports.at(q.get("kind") === "final" ? -1 : 0));
+if (view === "week" && last) weekReport(app, last, () => {});
+window.info = { awards: (s.record.awards || []).map(a => a.name + " " + a.stat), reports: (s.career.scoutReports || []).length, turn: turnInfo(s) };
+window.ready = true;
+</script></body></html>

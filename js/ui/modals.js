@@ -134,6 +134,9 @@ export function weekReport(app, rep, done) {
     ${(rep.traits || []).some(t => t.id === "lateBloom") ? `<div class="rep-scene" aria-hidden="true"><img src="assets/img/ev_measure.webp" alt="" onerror="this.parentNode.remove()"></div>` : ""}
     ${(rep.traits || []).map(t => `<div class="alert gold trait-new">✨ 새 특성 <b>${esc(t.label)}</b>: ${esc(t.desc)}</div>`).join("")}
     ${rep.body ? `<div class="alert gold">📏 신체 측정: 키가 ${rep.body.cm}cm 자랐습니다.</div>` : ""}
+    ${[...new Set((rep.awards || []).map(a => a.label))].map(lb => `<div class="alert gold award-new">🏅 ${esc(lb)} 개인상<br>${rep.awards.filter(a => a.label === lb).map(a =>
+      `<b>${{ scorer: "⚽", assist: "🅰️", best11: "⭐", mvp: "🏆" }[a.kind] || ""} ${esc(a.name.slice(lb.length + 1))}</b>${a.kind === "scorer" || a.kind === "assist" ? ` <small>${esc(a.stat)}</small>` : ""}`).join(" · ")}</div>`).join("")}
+    ${rep.scoutReport ? `<div class="alert gold">📋 고교 스카우트 리포트${rep.scoutReport.kind === "mid" ? " (1차)" : " (최종)"}가 도착했습니다. ${app.showReport ? `<button class="linkbtn" data-rep-open>지금 보기</button>` : ""}</div>` : ""}
     <div class="result-list">
       ${ups.slice(0, 8).map((d, i) => `<div class="r" style="--i:${i}"><span>${d.label}</span><span class="num mute">${fl(d.from)} → <b style="color:var(--chalk)" data-from="${fl(d.from)}" data-to="${fl(d.to)}">${fl(d.to)}</b></span>
         <span class="num up pop" style="min-width:44px;text-align:right">${crossed(d) ? "▲ " : ""}${signed(d.d)}</span></div>`).join("")}
@@ -146,7 +149,8 @@ export function weekReport(app, rep, done) {
   openModal(html, el => {
     el.querySelectorAll("[data-to]").forEach((b, i) => countUp(b, +b.dataset.from, +b.dataset.to, { delay: 180 + i * 70 }));
     if (m) sfx.play(m.result === "승" ? "good" : m.result === "패" ? "bad" : "tap");
-    if ((rep.traits || []).length) setTimeout(() => sfx.play("up"), 300);
+    if ((rep.traits || []).length || (rep.awards || []).length) setTimeout(() => sfx.play("up"), 300);
+    el.querySelector("[data-rep-open]")?.addEventListener("click", e => { e.currentTarget.remove(); app.showReport?.(rep.scoutReport); });   // 한 번만 (창이 겹쳐 쌓이지 않게)
   }, { onClose: done, cls: "report" });
 }
 

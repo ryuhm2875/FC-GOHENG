@@ -190,6 +190,7 @@ export function showEnding(app) {
     ["진학", c.schoolName], ["최종 능력치", c.ovr], ["키", `${c.height.toFixed(1)}cm`],
     ["통산", `${c.apps}경기 ${c.goals}골 ${c.assists}도움`], ["등번호", p.numberHistory.map(h => h.number).join(" → ")],
     ["우승", c.titles.length ? c.titles.map(t => t.name).join(", ") : "없음"],
+    ...(c.awards.length ? [["개인상", `${c.awards.length}개 · ${c.awards.slice(-3).map(a => a.name).join(", ")}${c.awards.length > 3 ? " 외" : ""}`]] : []),
     ...(ns && ns.games ? [["맞수", `${ns.name} (${ns.team}) ${ns.games}전 ${ns.W}승 ${ns.D}무 ${ns.L}패`]] : []),
   ];
   app.view = "ending";
@@ -212,7 +213,8 @@ export function showEnding(app) {
     </div>
   </div>`;
   const story = app.root.querySelector("#story");
-  const text = ending.story(c);
+  const top = c.awards.find(a => a.kind === "mvp") || c.awards.find(a => a.kind === "scorer" || a.kind === "assist") || c.awards[0];   // 개인상 한 줄 (§135)
+  const text = ending.story(c) + (top ? `\n\n${c.awards.length > 1 ? `3년 동안 개인상만 ${c.awards.length}개. ` : ""}${top.name}. 그 트로피는 지금도 고흥FC 사무실 진열장에 있다.` : "");
   const reduce = matchMedia("(prefers-reduced-motion: reduce)").matches;
   let n = 0;
   const finish = () => { story.textContent = text; const lt = app.root.querySelector("#later"); if (lt) lt.hidden = false; for (const k of ["#letter", "#recap", "#eb"]) { const el = app.root.querySelector(k); if (el) el.hidden = false; } };   // 엔딩 화면을 떠난 뒤 불려도 오류 없이

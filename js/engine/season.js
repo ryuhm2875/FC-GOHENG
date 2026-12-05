@@ -4,6 +4,7 @@ import { COMPS } from "../../data/calendar.js";
 import { rand, normal, shuffle, chance, weighted, pick, int } from "../rng.js";
 import { ovr } from "./team.js";
 import { jnFixture, jnAfter } from "./jn.js";
+import { markAwardsDue } from "./awards.js";
 
 export const US = "us";
 export const TEAM_NAME = "고흥FC";
@@ -224,6 +225,7 @@ function closeLeague(state, lg) {
   const rank = sortTable(lg.table).findIndex(r => r.id === US) + 1;
   lg.finalRank = rank;
   state.record.leagues.push({ grade: lg.grade, half: lg.half, rank });
+  markAwardsDue(state, { kind: "league", key: `L${lg.key}`, grade: lg.grade, half: lg.half, label: `중${lg.grade} ${lg.half} 주말리그`, rank, games: lg.rounds.length });   // 개인상은 이 경기가 기록된 뒤 주 끝에 (awards.js)
   if (rank === 1) {
     state.record.titles.push({ grade: lg.grade, name: `${lg.half} 주말리그 우승` });
     state.flags.celebrate = { kind: "league", label: `${lg.half} 주말리그`, turn: state.calendar.turn };
@@ -235,6 +237,8 @@ function closeLeague(state, lg) {
 function finishTour(state) {
   const t = state.tour;
   state.record.tournaments.push({ grade: t.grade, comp: t.comp, name: t.label, best: t.best });
+  markAwardsDue(state, { kind: "tour", key: `T${t.key}`, grade: t.grade, comp: t.comp, label: `중${t.grade} ${t.label}`, best: t.best,
+    teams: [...t.group, ...(t.pool || [])].filter(x => x.id !== US).map(x => x.name) });
 }
 
 // ── 진학 연습경기 후 스카우트 관심도와 상대 감독 평가 ─

@@ -12,6 +12,8 @@ import { ensureOrder, judgeOrder } from "./orders.js";
 import { goalsWeekly } from "./goals.js";
 import { birthdayWeek } from "./birthday.js";
 import { careerMilestones, detailMeeting } from "./career.js";
+import { settleAwards, raceChat } from "./awards.js";
+import { scoutReportWeekly } from "./scoutReport.js";
 import { nemesisWeekly, nemesisSummary } from "./nemesis.js";
 import { STAT_LABEL, POSITIONS } from "../../data/player.js";
 import { getPath } from "../rng.js";
@@ -202,6 +204,11 @@ export function endWeek(state, ctx, matchResult) {
     if (chance(r)) report.injury = injure(state, weighted([["ankle", 0.55], ["hamstring", sprint ? 0.6 : 0.3], ["knee", 0.15]]));
   }
 
+  // 5-1. 개인상 (리그·전국대회가 이번 주에 끝났으면) (§135)
+  const awards = settleAwards(state);
+  if (awards.length) report.awards = awards;
+  raceChat(state);
+
   // 6. 학업 단계
   checkAcademics(state);
   const newTraits = checkTraits(state);
@@ -240,6 +247,8 @@ export function endWeek(state, ctx, matchResult) {
   if (!state.finished) {
     state.career ||= {};
     careerMilestones(state, next);
+    const sr = scoutReportWeekly(state, next);     // 고교 스카우트 리포트 (중2 12월·중3 9월) (§135)
+    if (sr) report.scoutReport = sr;
     birthdayWeek(state, next);
     goalsWeekly(state, next);
     rollEvent(state);
