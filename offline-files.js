@@ -6,7 +6,7 @@ self.OFFLINE_FILES = [
   ["css/fc26.css","b34477e7fc"],
   ["css/polish.css","8a7c0c457a"],
   ["css/style.css","2175cdeeb9"],
-  ["js/admin/admin.js","5f45d313ff"],
+  ["js/admin/admin.js","ae4ee2acef"],
   ["js/engine/achievements.js","d5ceb4e115"],
   ["js/engine/advice.js","482d458161"],
   ["js/engine/awards.js","583676f93b"],
