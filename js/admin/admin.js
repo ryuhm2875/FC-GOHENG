@@ -127,85 +127,134 @@ function render() {
 const gameOpen = () => cfg?.open !== false && !(cfg?.quiet?.on && inQuiet(cfg.quiet));
 
 // ── 학생 탭 ───────────────────────────
+// 검색어·필터·등록 칸 열림은 render()로 다시 그려도 남겨 둡니다
+let stuQuery = "", stuFilter = "all", regOpen = false, addBulkOpen = false;
+const DAY = 86400000;
+const isFresh = iso => !!iso && Date.now() - new Date(iso).getTime() < DAY;
+const FILTERS = [["all", "전체"], ["active", "오늘 접속"], ["prog", "진행 중"], ["blocked", "차단됨"]];
+const FKEY = { active: "act", prog: "prog", blocked: "block" };
+// 최근 24시간 안에 들어온 학생은 초록 점으로 눈에 띄게
+const seenCell = iso => isFresh(iso) ? `<span class="seen on"><i></i>${ago(iso)}</span>` : `<span class="seen">${ago(iso)}</span>`;
+
 function studentsTab(main) {
   const rows = [...students].map(s => ({ ...s, t: tendency(s.play) }));
   const val = (s, k) => ({ sid: s.sid, name: s.name || "", status: s.blocked ? 1 : 0, when: s.now?.turn ?? -1, ovr: s.now?.ovr ?? -1, tend: s.t.score, minutes: s.play?.minutes || 0, seen: s.lastSeen || "" }[k]);
   rows.sort((a, b) => { const x = val(a, sortBy.k), y = val(b, sortBy.k); return (x > y ? 1 : x < y ? -1 : 0) * sortBy.dir; });
   const th = (k, l, cls = "") => `<th class="${cls}" data-sort="${k}">${l}${sortBy.k === k ? (sortBy.dir > 0 ? " ▲" : " ▼") : ""}</th>`;
-  main.innerHTML = `<div class="card">
-      <h2>학생 등록</h2>
-      <div class="row">
-        <input type="text" id="a-sid" placeholder="학번 (예: 20301)" style="width:140px">
-        <input type="text" id="a-name" placeholder="이름" style="width:120px">
-        <input type="text" id="a-pw" placeholder="비밀번호 (4자 이상)" style="width:170px">
-        <button class="btn kit" id="a-add">등록</button>
-        <button class="btn" id="a-bulk-open">여러 명 한꺼번에</button>
-      </div>
-      <div id="a-bulk" hidden style="margin-top:12px">
-        <p class="note">한 줄에 한 명씩 <b>학번, 이름, 비밀번호</b> 순서로 적으세요. 엑셀에서 세 칸을 복사해 붙여 넣어도 됩니다.</p>
-        <textarea id="a-lines" placeholder="20301, 김민준, 1234&#10;20302, 이서준, 5678"></textarea>
-        <div class="row" style="margin-top:8px"><button class="btn kit" id="a-bulk-go">한꺼번에 등록</button></div>
-      </div>
-      <p class="msg" id="a-msg"></p>
+  const actN = students.filter(s => isFresh(s.lastSeen)).length;
+  const progN = students.filter(s => s.now).length;
+  const ovrs = students.filter(s => Number.isFinite(s.now?.ovr)).map(s => s.now.ovr);
+  const avgOvr = ovrs.length ? Math.round(ovrs.reduce((a, b) => a + b, 0) / ovrs.length) : "–";
+  main.innerHTML = `<div class="kpis kpis-top">
+      <button class="kpi" data-kpi="all" aria-pressed="${stuFilter === "all"}"><b>${students.length}</b><span>전체 학생</span></button>
+      <button class="kpi" data-kpi="active" aria-pressed="${stuFilter === "active"}"><b>${actN}</b><span>오늘 접속</span></button>
+      <button class="kpi" data-kpi="prog" aria-pressed="${stuFilter === "prog"}"><b>${progN}</b><span>진행 중</span></button>
+      <div class="kpi"><b>${avgOvr}</b><span>평균 종합 OVR</span></div>
     </div>
     <div class="card">
-      <div class="row" style="justify-content:space-between;margin-bottom:8px"><h2 style="margin:0">학생 ${students.length}명</h2>
+      <div class="listhead">
+        <h2><span>학생 <span id="list-n">${students.length}</span>명</span></h2>
         <div class="row">
           <span class="small mute" id="pick-n">선택 0명</span>
           <button class="btn sm" id="pick-msg-open" disabled>선택한 학생에게 멘트</button>
           <button class="btn sm" id="pick-del" disabled>선택 멘트 내리기</button>
-          <button class="btn sm" id="csv">엑셀(CSV) 내려받기</button></div></div>
+          <button class="btn sm" id="csv">엑셀(CSV) 내려받기</button>
+          <button class="btn sm ${regOpen ? "" : "kit"}" id="reg-toggle" aria-expanded="${regOpen}" aria-controls="reg-panel">${regOpen ? "등록 칸 닫기" : "+ 학생 등록"}</button>
+        </div>
+      </div>
+      <div class="regpanel" id="reg-panel" ${regOpen ? "" : "hidden"}>
+        <h3>학생 등록</h3>
+        <div class="row">
+          <input type="text" id="a-sid" placeholder="학번 (예: 20301)" style="width:140px">
+          <input type="text" id="a-name" placeholder="이름" style="width:120px">
+          <input type="text" id="a-pw" placeholder="비밀번호 (4자 이상)" style="width:170px">
+          <button class="btn kit" id="a-add">등록</button>
+          <button class="btn" id="a-bulk-open">여러 명 한꺼번에</button>
+        </div>
+        <div id="a-bulk" ${addBulkOpen ? "" : "hidden"} style="margin-top:12px">
+          <p class="note" style="margin-top:0">한 줄에 한 명씩 <b>학번, 이름, 비밀번호</b> 순서로 적으세요. 엑셀에서 세 칸을 복사해 붙여 넣어도 됩니다.</p>
+          <textarea id="a-lines" placeholder="20301, 김민준, 1234&#10;20302, 이서준, 5678"></textarea>
+          <div class="row" style="margin-top:8px"><button class="btn kit" id="a-bulk-go">한꺼번에 등록</button></div>
+        </div>
+        <p class="msg" id="a-msg"></p>
+      </div>
+      <div class="toolbar">
+        <input type="text" id="q" placeholder="이름 · 학번으로 찾기" value="${esc(stuQuery)}" autocomplete="off" aria-label="학생 찾기">
+        <div class="chips">${FILTERS.map(([k, l]) => `<button class="chip" data-filter="${k}" aria-pressed="${stuFilter === k}">${l}</button>`).join("")}</div>
+      </div>
       <div id="pick-panel" ${bulkOpen ? "" : "hidden"}>${noticeForm("b-notice", "선택한 학생에게 보내기")}
         <p class="note">체크한 학생 모두에게 같은 멘트를 보냅니다. 한 명에게만 보내려면 그 학생의 '상세'에서 보내세요.</p>
       </div>
-      ${students.length ? `<div class="scroll"><table>
-        <thead><tr><th style="cursor:default"><input type="checkbox" id="pick-head" aria-label="전체 선택"></th>${th("sid", "학번")}${th("name", "이름")}${th("status", "상태")}${th("when", "진행")}${th("ovr", "종합", "num")}${th("tend", "경기 성향")}${th("minutes", "플레이", "num")}${th("seen", "마지막 접속")}<th></th></tr></thead>
-        <tbody>${rows.map(s => `<tr class="${s.blocked ? "blocked" : ""}">
-          <td><input type="checkbox" data-pick="${esc(s.sid)}" aria-label="${esc(s.name || s.sid)} 선택" ${picked.has(s.sid) ? "checked" : ""}></td>
-          <td>${esc(s.sid)}</td><td>${esc(s.name || "")}${s.self ? ` <span class="tag" title="학생이 직접 가입">가입</span>` : ""}${s.notice?.id ? ` <span class="tag safe" title="개인 멘트: ${esc(s.notice.title || "")}">멘트</span>` : ""}</td>
-          <td>${s.blocked ? `<span class="tag off">차단</span>` : `<span class="tag on">사용</span>`}${s.offline ? ` <span class="tag safe" title="인터넷이 없어도 게임을 열 수 있음">오프라인</span>` : ""}</td>
-          <td>${s.now ? `${esc(s.now.when)}${s.now.ending ? ` · <b>${esc(s.now.ending)}</b>` : ""}<br><small class="mute">${esc(s.now.pos)}${s.now.detail ? ` ${esc(s.now.detail)}` : ""} · ${s.play?.run || 1}번째 판</small>` : `<span class="mute">아직 시작 전</span>`}</td>
-          <td class="num">${s.now?.ovr ?? "–"}</td>
-          <td>${tagOf(s.t)}</td>
-          <td class="num">${s.play?.minutes ? `${Math.floor(s.play.minutes / 60)}시간 ${s.play.minutes % 60}분` : "–"}</td>
-          <td>${ago(s.lastSeen)}</td>
-          <td><div class="row" style="flex-wrap:nowrap">
-            <button class="btn sm" data-detail="${esc(s.sid)}">상세</button>
-            <button class="btn sm" data-block="${esc(s.sid)}">${s.blocked ? "해제" : "차단"}</button>
-            <button class="btn sm" data-offline="${esc(s.sid)}">${s.offline ? "오프라인 해제" : "오프라인 허용"}</button>
-            <button class="btn sm" data-name="${esc(s.sid)}">이름</button>
-            <button class="btn sm" data-pw="${esc(s.sid)}">비밀번호</button>
-            <button class="btn sm danger" data-del="${esc(s.sid)}">삭제</button></div></td>
-        </tr>`).join("")}</tbody></table></div>` : `<p class="empty">등록된 학생이 없습니다. 위에서 학생을 등록하세요.</p>`}
+      ${students.length ? `<div class="scroll"><table class="stutable">
+        <thead><tr><th style="cursor:default"><input type="checkbox" id="pick-head" aria-label="보이는 학생 전체 선택"></th>${th("sid", "학번 · 이름")}${th("status", "상태")}${th("when", "진행")}${th("ovr", "종합", "num")}${th("tend", "성향")}${th("seen", "최근 접속")}<th style="cursor:default"></th></tr></thead>
+        <tbody>${rows.map(s => `<tr data-row data-sid="${esc(s.sid)}" data-name="${esc(s.name || "")}" data-act="${isFresh(s.lastSeen) ? 1 : 0}" data-prog="${s.now ? 1 : 0}" data-block="${s.blocked ? 1 : 0}" class="${s.blocked ? "blocked" : ""}">
+          <td class="c-chk"><input type="checkbox" data-pick="${esc(s.sid)}" aria-label="${esc(s.name || s.sid)} 선택" ${picked.has(s.sid) ? "checked" : ""}></td>
+          <td class="c-name"><b class="nm">${esc(s.name || "(이름 없음)")}</b> <small class="mute">${esc(s.sid)}</small>${s.self ? ` <span class="tag" title="학생이 직접 가입">가입</span>` : ""}${s.notice?.id ? ` <span class="tag safe" title="개인 멘트: ${esc(s.notice.title || "")}">멘트</span>` : ""}</td>
+          <td class="c-status">${s.blocked ? `<span class="tag off">차단</span>` : `<span class="tag on">사용</span>`}${s.offline ? ` <span class="tag safe" title="인터넷이 없어도 게임을 열 수 있음">오프라인</span>` : ""}</td>
+          <td class="c-prog">${s.now ? `${esc(s.now.when)}${s.now.ending ? ` · <b>${esc(s.now.ending)}</b>` : ""}<br><small class="mute">${esc(s.now.pos)}${s.now.detail ? ` ${esc(s.now.detail)}` : ""} · ${s.play?.run || 1}번째 판</small>` : `<span class="mute">아직 시작 전</span>`}</td>
+          <td class="c-ovr num">${s.now?.ovr ?? "–"}</td>
+          <td class="c-tend">${tagOf(s.t)}</td>
+          <td class="c-seen">${seenCell(s.lastSeen)}</td>
+          <td class="c-act"><button class="btn sm" data-detail="${esc(s.sid)}">상세</button></td>
+        </tr>`).join("")}</tbody></table></div>
+        <p class="empty" id="no-hit" hidden>조건에 맞는 학생이 없습니다.</p>` : `<p class="empty">등록된 학생이 없습니다. '+ 학생 등록'을 눌러 학생을 등록하세요.</p>`}
       <p class="note" style="margin-top:10px">경기 성향은 학생이 직접 고른 경기 선택(15번 이상)으로 계산합니다. '알아서 하기'와 '결과만 보기'로 넘긴 장면은 빠집니다.</p>
-      <p class="note"><b>오프라인 허용</b>을 켜면 그 학생은 인터넷이 없을 때도 게임을 열어 이 기기에 저장하며 플레이할 수 있습니다. 끄면 다음에 그 기기가 인터넷에 연결됐을 때부터 잠깁니다(인터넷이 없는 동안은 서버에 물어볼 수 없어 바로 반영되지 않습니다). 허용한 학생도 인터넷이 되면 서버에 기록·저장을 올리고, 차단·게임 닫힘은 그때 다시 확인합니다.</p>
+      <p class="note"><b>차단 · 오프라인 허용 · 이름 · 비밀번호 · 삭제</b>는 학생의 <b>상세</b>를 열면 맨 위 '계정 관리'에서 할 수 있습니다. <b>오프라인 허용</b>을 켜면 그 학생은 인터넷이 없을 때도 게임을 열어 이 기기에 저장하며 플레이할 수 있고, 끄면 그 기기가 다음에 인터넷에 연결됐을 때부터 잠깁니다(인터넷이 없는 동안은 서버에 물어볼 수 없어 바로 반영되지 않습니다).</p>
     </div>`;
-  const msg = $("#a-msg", main);
-  const say = (t, ok = true) => { msg.textContent = t; msg.className = `msg ${ok ? "ok" : "err"}`; };
+  const say = (t, ok = true) => { const m = $("#a-msg"); if (!m) return; m.textContent = t; m.className = `msg ${ok ? "ok" : "err"}`; };
+  $("#reg-toggle", main).addEventListener("click", () => { regOpen = !regOpen; render(); if (regOpen) $("#a-sid")?.focus({ preventScroll: true }); });
   $("#a-add", main).addEventListener("click", async e => {
     e.target.disabled = true;
-    try { await addStudent($("#a-sid", main).value, $("#a-name", main).value, $("#a-pw", main).value); await loadAll(); render(); $("#a-msg").textContent = "등록했습니다."; $("#a-msg").className = "msg ok"; }
+    try { await addStudent($("#a-sid", main).value, $("#a-name", main).value, $("#a-pw", main).value); regOpen = true; await loadAll(); render(); say("등록했습니다."); }
     catch (err) { say(friendly(err), false); e.target.disabled = false; }
   });
-  $("#a-bulk-open", main).addEventListener("click", () => { $("#a-bulk", main).hidden = !$("#a-bulk", main).hidden; });
+  $("#a-bulk-open", main).addEventListener("click", () => { addBulkOpen = !addBulkOpen; $("#a-bulk", main).hidden = !addBulkOpen; });
 
-  // ── 체크한 학생에게 한꺼번에 멘트 보내기 ──
+  // ── 검색 · 필터 (화면을 다시 그리지 않고 줄만 숨겨서 입력 중 커서가 유지됩니다) ──
   const pickN = $("#pick-n", main), pickOpen = $("#pick-msg-open", main), pickDel = $("#pick-del", main), pickHead = $("#pick-head", main);
-  const chosen = () => [...picked].filter(sid => students.some(s => s.sid === sid));
+  const shownRows = () => [...main.querySelectorAll("[data-row]")].filter(tr => !tr.hidden);
   const syncPick = () => {
     for (const sid of [...picked]) if (!students.some(s => s.sid === sid)) picked.delete(sid);
     const n = picked.size;
     pickN.textContent = n ? `선택 ${n}명` : "선택 0명";
     pickOpen.disabled = !n; pickDel.disabled = !n;
-    if (pickHead) { pickHead.checked = n > 0 && n === rows.length; pickHead.indeterminate = n > 0 && n < rows.length; }
+    if (pickHead) {
+      const vis = shownRows(), on = vis.filter(tr => picked.has(tr.dataset.sid)).length;
+      pickHead.checked = vis.length > 0 && on === vis.length;
+      pickHead.indeterminate = on > 0 && on < vis.length;
+    }
     main.querySelectorAll("[data-pick]").forEach(c => { c.checked = picked.has(c.dataset.pick); });
   };
+  const applyFilter = () => {
+    const q = stuQuery.trim().toLowerCase();
+    let n = 0;
+    main.querySelectorAll("[data-row]").forEach(tr => {
+      const hit = (!q || `${tr.dataset.sid} ${tr.dataset.name}`.toLowerCase().includes(q))
+        && (stuFilter === "all" || tr.dataset[FKEY[stuFilter]] === "1");
+      tr.hidden = !hit;
+      if (hit) n++;
+    });
+    const ln = $("#list-n", main);
+    if (ln) ln.textContent = students.length && n !== students.length ? `${n}/${students.length}` : String(n || students.length);
+    const noHit = $("#no-hit", main);
+    if (noHit) noHit.hidden = !students.length || n > 0;
+    main.querySelectorAll("[data-filter]").forEach(b => b.setAttribute("aria-pressed", String(b.dataset.filter === stuFilter)));
+    main.querySelectorAll("[data-kpi]").forEach(b => b.setAttribute("aria-pressed", String(b.dataset.kpi === stuFilter)));
+    syncPick();
+  };
+  $("#q", main).addEventListener("input", e => { stuQuery = e.target.value; applyFilter(); });
+  main.querySelectorAll("[data-filter]").forEach(b => b.addEventListener("click", () => { stuFilter = b.dataset.filter; applyFilter(); }));
+  main.querySelectorAll("[data-kpi]").forEach(b => b.addEventListener("click", () => { stuFilter = b.dataset.kpi; applyFilter(); }));
+
+  // ── 체크한 학생에게 한꺼번에 멘트 보내기 ──
+  const chosen = () => [...picked].filter(sid => students.some(s => s.sid === sid));
   main.querySelectorAll("[data-pick]").forEach(c => c.addEventListener("change", () => {
     if (c.checked) picked.add(c.dataset.pick); else picked.delete(c.dataset.pick);
     syncPick();
   }));
   pickHead?.addEventListener("change", () => {
-    if (pickHead.checked) rows.forEach(r => picked.add(r.sid)); else rows.forEach(r => picked.delete(r.sid));
+    const vis = shownRows();
+    if (pickHead.checked) vis.forEach(tr => picked.add(tr.dataset.sid)); else vis.forEach(tr => picked.delete(tr.dataset.sid));
     syncPick();
   });
   pickOpen?.addEventListener("click", () => {
@@ -249,7 +298,7 @@ function studentsTab(main) {
     render();
   });
   if (bulkResult) { const m = $("#b-notice-msg", main); if (m) { m.textContent = bulkResult.text; m.className = `msg ${bulkResult.cls}`; } bulkResult = null; }
-  syncPick();
+  applyFilter();
   $("#a-bulk-go", main).addEventListener("click", async e => {
     const lines = $("#a-lines", main).value.split(/\r?\n/).map(l => l.trim()).filter(Boolean);
     if (!lines.length) return say("붙여 넣은 내용이 없습니다.", false);
@@ -261,6 +310,7 @@ function studentsTab(main) {
       say(`등록 중… ${i + 1}/${lines.length}`);
       try { await addStudent(sid, name, pw); ok++; } catch (err) { fails.push(`${sid || `${i + 1}번째 줄`}: ${friendly(err)}`); }
     }
+    regOpen = true; addBulkOpen = true;
     await loadAll(); render();
     const m = $("#a-msg");
     m.textContent = `${ok}명 등록했습니다.${fails.length ? `\n등록 못 한 학생 ${fails.length}명\n${fails.join("\n")}` : ""}`;
@@ -268,45 +318,8 @@ function studentsTab(main) {
   });
   main.querySelectorAll("[data-sort]").forEach(h => h.addEventListener("click", () => { const k = h.dataset.sort; sortBy = { k, dir: sortBy.k === k ? -sortBy.dir : 1 }; render(); }));
   main.querySelectorAll("[data-detail]").forEach(b => b.addEventListener("click", () => detail(b.dataset.detail)));
-  main.querySelectorAll("[data-block]").forEach(b => b.addEventListener("click", async () => {
-    const s = students.find(x => x.sid === b.dataset.block);
-    b.disabled = true;
-    try { await setDoc(`fcg_login/${s.sid}`, { blocked: !s.blocked }, await tok(), ["blocked"]); s.blocked = !s.blocked; render(); }
-    catch (err) { alert(friendly(err)); b.disabled = false; }
-  }));
-  // 오프라인 허용: 인터넷이 없어도 게임을 열 수 있게 (fcg_login 의 offline 칸만 바꿈)
-  main.querySelectorAll("[data-offline]").forEach(b => b.addEventListener("click", async () => {
-    const s = students.find(x => x.sid === b.dataset.offline);
-    b.disabled = true;
-    try { await setDoc(`fcg_login/${s.sid}`, { offline: !s.offline }, await tok(), ["offline"]); s.offline = !s.offline; render(); }
-    catch (err) { alert(friendly(err)); b.disabled = false; }
-  }));
-  main.querySelectorAll("[data-name]").forEach(b => b.addEventListener("click", async () => {
-    const s = students.find(x => x.sid === b.dataset.name);
-    const nm = prompt(`${s.sid} 학생의 이름`, s.name || "");
-    if (nm == null || !nm.trim()) return;
-    try { await setDoc(`fcg_students/${s.sid}`, { name: nm.trim().slice(0, 20) }, await tok(), ["name"]); s.name = nm.trim().slice(0, 20); render(); }
-    catch (err) { alert(friendly(err)); }
-  }));
-  main.querySelectorAll("[data-pw]").forEach(b => b.addEventListener("click", async () => {
-    const s = students.find(x => x.sid === b.dataset.pw);
-    const pw = prompt(`${s.sid} ${s.name || ""} 학생의 새 비밀번호 (4자 이상)\n바꾸면 그 학생은 새 비밀번호로 다시 로그인해야 합니다. 기록과 저장은 그대로 남습니다.`);
-    if (pw == null) return;
-    try { await changePassword(s, pw); alert("비밀번호를 바꿨습니다."); await loadAll(); render(); }
-    catch (err) { alert(friendly(err)); }
-  }));
-  main.querySelectorAll("[data-del]").forEach(b => b.addEventListener("click", async () => {
-    const s = students.find(x => x.sid === b.dataset.del);
-    if (!confirm(`${s.sid} ${s.name || ""} 학생을 삭제할까요?\n플레이 기록과 클라우드 저장도 함께 지워지고, 되돌릴 수 없습니다.`)) return;
-    try {
-      const t = await tok();
-      for (const p of [`fcg_login/${s.sid}`, `fcg_students/${s.sid}`, `fcg_saves/${s.sid}`]) await delDoc(p, t).catch(e => { if (e.status !== 404) throw e; });
-      await loadAll(); render();
-    } catch (err) { alert(friendly(err)); }
-  }));
   $("#csv", main)?.addEventListener("click", () => downloadCsv(rows));
 }
-
 const SID_OK = /^[0-9A-Za-z-]{1,20}$/;
 async function addStudent(sid, name, pw) {
   sid = String(sid || "").trim(); name = String(name || "").trim(); pw = String(pw || "").trim();
@@ -347,6 +360,18 @@ function downloadCsv(rows) {
 }
 
 // ── 학생 상세 ─────────────────────────
+// 상세 창 맨 위 계정 관리: 목록에서 빼낸 차단·오프라인 허용·이름·비밀번호·삭제
+const manageCard = s => `<div class="card" id="d-manage" style="margin-top:14px"><h2>계정 관리</h2>
+      <div class="row">
+        <button class="btn sm" data-m="block">${s.blocked ? "차단 해제" : "차단"}</button>
+        <button class="btn sm" data-m="offline">${s.offline ? "오프라인 허용 해제" : "오프라인 허용"}</button>
+        <button class="btn sm" data-m="name">이름 바꾸기</button>
+        <button class="btn sm" data-m="pw">비밀번호 바꾸기</button>
+        <button class="btn sm danger" data-m="del">학생 삭제</button>
+      </div>
+      <p class="note" style="margin-bottom:0">차단하면 그 학생은 로그인과 게임을 할 수 없습니다. 오프라인 허용은 인터넷이 없을 때도 게임을 열 수 있게 하고, 삭제는 플레이 기록·클라우드 저장까지 지우며 되돌릴 수 없습니다.</p>
+    </div>`;
+
 function detail(sid) {
   const s = students.find(x => x.sid === sid);
   const P = s.play || {}, M = P.match || {}, n = s.now || {}, t = tendency(P);
@@ -356,8 +381,10 @@ function detail(sid) {
   const acts = Object.entries(P.plan?.act || {}).sort((a, b) => b[1] - a[1]).slice(0, 8);
   const tm = M.timing || {}, tmN = sum(tm);
   const evs = [...(P.events || [])].reverse();
-  dlg.innerHTML = `<div class="dhead"><h2>${esc(s.sid)} ${esc(s.name || "")}</h2>${tagOf(t)}${s.offline ? ` <span class="tag safe" title="인터넷이 없어도 게임을 열 수 있음">오프라인 허용</span>` : ""}<button class="btn sm" data-close>닫기</button></div>
+  const tags = () => `${tagOf(t)}${s.blocked ? ` <span class="tag off">차단</span>` : ""}${s.offline ? ` <span class="tag safe" title="인터넷이 없어도 게임을 열 수 있음">오프라인 허용</span>` : ""}`;
+  dlg.innerHTML = `<div class="dhead"><h2 id="d-title">${esc(s.sid)} ${esc(s.name || "")}</h2><span id="d-tags">${tags()}</span><button class="btn sm" data-close>닫기</button></div>
   <div class="dbody">
+    ${manageCard(s)}
     ${s.now ? `<div class="kpis">
       <div class="kpi"><b>${esc(n.when)}</b><span>${P.run || 1}번째 판 진행</span></div>
       <div class="kpi"><b>${n.ovr}</b><span>종합 · ${esc(n.pos)} ${esc(n.detail || "")} ${n.number ? `${n.number}번` : ""}</span></div>
@@ -421,8 +448,47 @@ function detail(sid) {
     } catch (err) { msg.textContent = friendly(err); msg.className = "msg err"; }
     e.target.disabled = false;
   });
-  dlg.showModal();
-  dlg.scrollTop = 0;
+  // 계정 관리: 바꾼 결과를 이 창과 뒤의 학생 목록에 바로 반영합니다
+  const head = () => {
+    $("#d-title", dlg).innerHTML = `${esc(s.sid)} ${esc(s.name || "")}`;
+    $("#d-tags", dlg).innerHTML = tags();
+  };
+  const bindManage = () => {
+    const box = $("#d-manage", dlg);
+    if (!box) return;
+    box.querySelectorAll("[data-m]").forEach(b => b.addEventListener("click", async () => {
+      const act = b.dataset.m;
+      b.disabled = true;
+      try {
+        if (act === "block") { await setDoc(`fcg_login/${s.sid}`, { blocked: !s.blocked }, await tok(), ["blocked"]); s.blocked = !s.blocked; }
+        else if (act === "offline") { await setDoc(`fcg_login/${s.sid}`, { offline: !s.offline }, await tok(), ["offline"]); s.offline = !s.offline; }
+        else if (act === "name") {
+          const nm = prompt(`${s.sid} 학생의 이름`, s.name || "");
+          if (nm == null || !nm.trim()) { b.disabled = false; return; }
+          const v = nm.trim().slice(0, 20);
+          await setDoc(`fcg_students/${s.sid}`, { name: v }, await tok(), ["name"]);
+          s.name = v; head();
+        } else if (act === "pw") {
+          const pw = prompt(`${s.sid} ${s.name || ""} 학생의 새 비밀번호 (4자 이상)\n바꾸면 그 학생은 새 비밀번호로 다시 로그인해야 합니다. 기록과 저장은 그대로 남습니다.`);
+          if (pw == null) { b.disabled = false; return; }
+          await changePassword(s, pw);
+          alert("비밀번호를 바꿨습니다.");
+        } else if (act === "del") {
+          if (!confirm(`${s.sid} ${s.name || ""} 학생을 삭제할까요?\n플레이 기록과 클라우드 저장도 함께 지워지고, 되돌릴 수 없습니다.`)) { b.disabled = false; return; }
+          const tt = await tok();
+          for (const p of [`fcg_login/${s.sid}`, `fcg_students/${s.sid}`, `fcg_saves/${s.sid}`]) await delDoc(p, tt).catch(e => { if (e.status !== 404) throw e; });
+          picked.delete(s.sid);
+          dlg.close();
+          await loadAll(); render();
+          return;
+        }
+        $("#d-manage", dlg).outerHTML = manageCard(s);
+        bindManage(); head(); render();
+      } catch (err) { alert(friendly(err)); b.disabled = false; }
+    }));
+  };
+  bindManage();
+  if (!dlg.open) { dlg.showModal(); dlg.scrollTop = 0; }
 }
 
 // ── 반 통계 ───────────────────────────
@@ -664,7 +730,7 @@ function rankTab(main) {
         </div>
       </div>
       <p class="note" style="margin:0 0 10px">${esc(c.desc)} · 이 부문 ${list.length}명</p>
-      ${list.length ? `<div class="scroll"><table>
+      ${list.length ? `<div class="scroll"><table class="ranktable">
         <thead><tr><th>순위</th><th>선수</th><th class="num">기록</th><th>엔딩</th><th>학번</th><th>실명</th><th>날짜</th><th></th></tr></thead>
         <tbody>${list.map(x => { const r = x.row; return `<tr class="${r.hidden ? "blocked" : ""}">
           <td class="num">${r.hidden ? "–" : x.place}</td>

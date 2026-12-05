@@ -89,7 +89,7 @@
     th { color: var(--dim); font-weight: 700; font-size: 12px; letter-spacing: .03em; cursor: pointer; user-select: none; white-space: nowrap; }
     th:hover { color: var(--text); }
     tbody tr:hover td { background: rgba(255,255,255,.025); }
-    .scroll table { min-width: 900px; }
+    .scroll table.ranktable { min-width: 900px; }
     td { white-space: nowrap; }
     td.num, th.num { text-align: right; }
     td.num { font-size: 17px; font-weight: 700; }
@@ -149,7 +149,29 @@
     .ntprev-h .mute { margin-left: auto; }
     .ntprev-b { margin: 0 0 10px; white-space: pre-line; font-size: 14px; line-height: 1.65; }
     td input[type=checkbox], th input[type=checkbox] { width: 16px; height: 16px; accent-color: var(--kit-solid); cursor: pointer; }
-    .scroll table { min-width: 1000px; }
+
+    /* 학생 탭: 요약 KPI · 검색/필터 · 목록 */
+    .kpis.kpis-top { grid-template-columns: repeat(4, minmax(0, 1fr)); margin-bottom: 16px; }
+    button.kpi { text-align: left; cursor: pointer; color: inherit; }
+    button.kpi:hover { background: var(--panel-3); border-color: var(--line-2); }
+    .kpi[aria-pressed="true"] { border-color: rgba(255,107,26,.5); background: rgba(255,107,26,.1); }
+    .kpi[aria-pressed="true"] b { color: #FFB27F; }
+    .listhead { display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap; margin-bottom: 12px; }
+    .listhead h2 { margin: 0; }
+    .listhead .row { gap: 8px; }
+    .regpanel { border: 1px solid var(--line); border-radius: 12px; background: var(--panel-2); padding: 12px 14px; margin-bottom: 12px; }
+    .regpanel h3 { margin: 0 0 10px; }
+    .toolbar { display: flex; gap: 10px; align-items: center; flex-wrap: wrap; margin-bottom: 12px; }
+    .toolbar input[type=text] { flex: 1 1 220px; max-width: 320px; padding: 9px 12px; }
+    .chips { display: flex; gap: 6px; flex-wrap: wrap; }
+    .chip { background: var(--panel-2); border: 1px solid var(--line); color: var(--mute); border-radius: 999px; padding: 6px 13px; font-size: 13px; font-weight: 700; cursor: pointer; white-space: nowrap; }
+    .chip:hover { color: var(--text); border-color: var(--line-2); }
+    .chip[aria-pressed="true"] { background: rgba(255,107,26,.16); border-color: rgba(255,107,26,.45); color: #FFB27F; }
+    .stutable td { padding: 10px 8px; }
+    .stutable .c-name .nm { font-weight: 800; }
+    .seen { font-size: 13px; color: var(--dim); white-space: nowrap; }
+    .seen.on { display: inline-flex; align-items: center; gap: 6px; color: var(--good); font-weight: 700; }
+    .seen.on i { width: 7px; height: 7px; border-radius: 50%; background: var(--good); box-shadow: 0 0 0 3px rgba(61,220,151,.18); }
 
     @media (max-width: 720px) {
       header.top { gap: 10px; padding: 10px 14px; }
@@ -158,6 +180,35 @@
       .wrap { padding: 14px 12px 40px; }
       .formgrid { grid-template-columns: 1fr; }
       .dp.big { font-size: 52px; }
+
+      /* 요약 KPI 2×2 */
+      .kpis.kpis-top { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
+      .kpis.kpis-top .kpi b { font-size: 24px; }
+      .listhead h2 { width: 100%; }
+      .toolbar input[type=text] { flex: 1 1 100%; max-width: none; }
+      .regpanel .row > input[type=text] { flex: 1 1 100%; width: auto !important; }
+      .dbody .kpi b { font-size: 22px; overflow-wrap: anywhere; }
+
+      /* 표 → 카드형 목록 (옆으로 잘리지 않게) */
+      .scroll { overflow: visible; margin: 0; padding: 0; }
+      .stutable, .stutable tbody { display: block; }
+      .stutable thead { display: none; }
+      .stutable tr { display: grid; grid-template-columns: 18px minmax(0, 1fr) auto; grid-template-areas: "chk name ovr" "chk status tend" "chk prog prog" "chk seen act";
+        gap: 5px 10px; align-items: center; padding: 11px 12px; margin: 0 0 8px; border: 1px solid var(--line); border-radius: 12px; background: var(--panel-2); }
+      .stutable tr[hidden] { display: none !important; }
+      .stutable td { display: block; border: 0; padding: 0; white-space: normal; }
+      .stutable tr:hover td { background: none; }
+      .stutable .c-chk { grid-area: chk; align-self: start; padding-top: 3px; }
+      .stutable .c-name { grid-area: name; font-size: 15px; }
+      .stutable .c-status { grid-area: status; }
+      .stutable .c-prog { grid-area: prog; font-size: 13px; }
+      .stutable .c-prog::before { content: "진행 "; color: var(--dim); font-size: 11px; font-weight: 700; }
+      .stutable .c-ovr { grid-area: ovr; justify-self: end; align-self: start; font-size: 22px; line-height: 1.1; text-align: right; }
+      .stutable .c-ovr::before { content: "OVR "; color: var(--dim); font-family: var(--body); font-size: 11px; font-weight: 700; letter-spacing: .03em; }
+      .stutable .c-tend { grid-area: tend; justify-self: end; }
+      .stutable .c-tend::before { content: "성향 "; color: var(--dim); font-size: 11px; font-weight: 700; }
+      .stutable .c-seen { grid-area: seen; }
+      .stutable .c-act { grid-area: act; justify-self: end; }
     }
   </style>
 </head>
