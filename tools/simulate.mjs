@@ -19,6 +19,7 @@ for (let i = 0; i < N; i++) {
   setSeed(1000 + i);
   const pos = pick(["FW", "MF", "DF"]);
   const s = newGame(rollPlayer({ name: "테스트", face: "face_01", position: pos, foot: "R", growthType: types[i % types.length] }));
+  s.meta.createdAt = 1700000000000 + i;   // 개인상 경쟁자 기록이 createdAt 으로 정해져서, 같은 판수면 결과가 늘 같게 (§139)
   const start = ovr(s.player);
   let injWeeks = 0;
   while (!s.finished) {

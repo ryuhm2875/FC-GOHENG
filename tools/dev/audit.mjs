@@ -80,6 +80,7 @@ for (let k = 0; k < N; k++) {
   const tag = (l) => `[${pos} #${k} ${l.minute}'] ${l.t}`;
   // ── 줄 점검 ──
   const seen = new Map();
+  const whistleAt = new Set(L.filter(l => l.k === "whistle" && l.ts != null).map(l => l.ts));   // 전·후반 종료와 같은 시각의 줄: 공이 이미 가운데로 돌아가 있음 (§139)
   let lastT = null, prevL = null, prevC = false;
   for (const l of L) {
     if (l.silent || !l.t) continue;
@@ -106,6 +107,7 @@ for (let k = 0; k < N; k++) {
       for (let i = i0; i <= i1; i++) { const f = F[i]; dmin = Math.min(dmin, Math.hypot(f[4 + pi * 2] - f[1], f[5 + pi * 2] - f[2])); }
       if (dmin > 12) bad("이름이 나온 선수가 공과 멂", `${tag(l)}  (${nm} ${dmin.toFixed(0)}m)`);
     }
+    if (whistleAt.has(l.ts)) continue;
     const f = F[Math.min(F.length - 1, at(l.ts))];
     const bx = f[1], by = f[2];
     const nearGoal = (team, d) => (team === "us" ? 105 - bx : bx) < d && Math.abs(by - 34) < 14;

@@ -83,7 +83,7 @@ const kpi = (p, k) => p.$eval(`.kpis-top [data-kpi="${k}"] b`, el => el.textCont
 const avgOvr = p => p.$eval(".kpis-top .kpi:last-child b", el => el.textContent.trim());
 const rowText = (p, sid) => p.$eval(`[data-row][data-sid="${sid}"]`, el => el.innerText.replace(/\s+/g, " ").trim());
 
-const browser = await chromium.launch();
+const browser = await chromium.launch({ env: { ...process.env, LANG: process.env.LANG || "C.UTF-8" } });   // 로케일이 없으면 한글 파일 이름이 "download"로 바뀜 (§139)
 try {
   await Promise.all([new Promise(r => fileServer.listen(PORT, r)), ready(`${FB}/__stats`)]);
   console.log(`파일 서버 ${SITE} · 가짜 Firebase ${FB}`);
