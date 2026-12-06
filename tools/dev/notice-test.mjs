@@ -86,7 +86,7 @@ const waitNotice = async (p, ms = 8000) => {
 };
 const okNotice = async p => { await p.click("#modal-root .backdrop.notice [data-ok]"); await p.waitForTimeout(500); };
 
-const browser = await chromium.launch();
+const browser = await chromium.launch({ env: { ...process.env, LANG: process.env.LANG || "C.UTF-8" } });   // 로케일이 없으면 한글 파일 이름이 "download"로 바뀜 (§139)
 try {
   await Promise.all([new Promise(r => fileServer.listen(PORT, r)), ready(`${FB}/__stats`)]);
   console.log(`파일 서버 ${SITE} · 가짜 Firebase ${FB}`);
