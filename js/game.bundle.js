@@ -4242,6 +4242,7 @@ const RESULT = {
     save:  ["{gk}의 선방에 막혔다.", "{gk|이/가} 몸을 날려 쳐 낸다!", "골키퍼 정면. {gk|이/가} 잡아 낸다.", "{gk|이/가} 다리를 뻗어 막아 낸다."],
     wide:  ["골대를 살짝 벗어난다.", "크로스바를 넘어간다.", "옆 그물을 때린다. 아깝다.", "힘이 너무 들어갔다. 관중석으로."],
     block: ["수비수 몸에 맞고 굴절된다.", "수비가 발을 뻗어 막아 낸다.", "몸을 던진 {d}에게 맞았다."],
+    block_far: ["수비수 몸에 맞고 굴절된다.", "{d}의 몸에 맞고 공이 옆으로 튀어 나온다.", "앞을 막아선 수비를 피하지 못한다. 공이 굴절된다."],   // 골문과 먼 자리에서 막힌 슈팅 (몸을 던져 막아 냈다고 하면 자리와 안 맞음)
     post:  ["골대를 맞고 튀어나온다! 아깝다!", "크로스바를 때렸다!", "골대 안쪽을 맞고 골라인 위로 굴러 나온다! 이게 안 들어가나!"],
     // §132 어떻게 안 들어갔는지 (경기장 궤적과 같은 값: sim.js missDetail)
     wide_over:   ["크로스바를 살짝 넘어간다.", "{a}의 슈팅이 크로스바 위로 뜬다.", "힘이 너무 실렸다. 크로스바 위로 날아간다."],
@@ -4249,9 +4250,9 @@ const RESULT = {
     wide_side:   ["옆그물을 때린다. 아깝다.", "각이 너무 좁았다. 공이 옆그물에 걸린다."],
     post_post:   ["골대를 맞고 튀어나온다! 아깝다!", "골대 안쪽을 맞고 골라인 위로 굴러 나온다! 이게 안 들어가나!", "{a}의 슈팅이 골대를 때린다!"],
     post_bar:    ["크로스바를 때렸다!", "크로스바를 맞고 튀어나온다! 관중석에서 탄식이 터진다."],
-    save_catch:  ["골키퍼 정면. {gk|이/가} 잡아 낸다.", "{gk|이/가} 가슴으로 안아 낸다."],
-    save_parry:  ["{gk|이/가} 몸을 날려 쳐 낸다!", "{gk}의 선방에 막혔다. 공이 흘러나온다."],
-    save_feet:   ["{gk|이/가} 다리를 뻗어 막아 낸다!", "코앞 슈팅을 {gk|이/가} 발로 막아 낸다!"],
+    save_catch:  ["골키퍼 정면. {gk|이/가} 잡아 낸다.", "{gk|이/가} 가슴으로 안아 낸다.", "{gk|이/가} 몸을 날려 공을 깔끔하게 잡는다."],
+    save_parry:  ["{gk|이/가} 몸을 날려 쳐 낸다!", "{gk}의 선방에 막혔다. 공이 흘러나온다.", "{gk|이/가} 손끝에 걸린 공을 옆으로 쳐 낸다!"],
+    save_feet:   ["{gk|이/가} 다리를 뻗어 막아 낸다!", "코앞 슈팅을 {gk|이/가} 발로 막아 낸다!", "{gk|이/가} 발을 내밀어 코앞에서 틀어막는다!"],
     save_corner: ["몸을 날린 {gk}의 선방!", "{gk|이/가} 몸을 쭉 뻗는다!"],   // 코너킥 안내는 재개 문장이 따로 함
   },
   them: {
@@ -4259,15 +4260,16 @@ const RESULT = {
     save:  ["우리 골키퍼 {gk}의 선방!", "{gk|이/가} 정확하게 잡아 낸다.", "{gk|이/가} 손끝으로 쳐 낸다!", "{gk|이/가} 끝까지 공을 보고 막아 낸다!"],
     wide:  ["골대를 벗어난다. 휴.", "크로스바 위로 날아간다.", "{a}의 슈팅이 골대 옆으로 흘러간다."],
     block: ["{d|이/가} 몸을 던져 막아 낸다!", "{d|이/가} 발을 뻗어 슈팅을 막았다.", "{d|이/가} 다리를 쭉 뻗어 슈팅 길을 막았다!"],
+    block_far: ["{d|이/가} 몸으로 슈팅 길을 막아선다. 공이 굴절된다.", "슈팅이 {d}의 몸에 맞고 튀어 나온다.", "{d|이/가} 발을 내밀어 공을 막아선다."],   // 골문과 먼 자리에서 막힌 슈팅
     post:  ["골대를 맞혔다! 가슴이 철렁한다.", "{a}의 슈팅이 골대를 때리고 나온다. 운이 따랐다.", "크로스바를 맞고 위로 튄다. 휴, 살았다."],
     wide_over:   ["크로스바 위로 날아간다. 휴.", "{a}의 슈팅이 크로스바를 넘어간다."],
     wide_near:   ["{a}의 슈팅이 골대를 한 뼘 차이로 벗어난다. 휴.", "골대 옆을 스치고 지나간다. 가슴이 철렁했다."],
     wide_side:   ["{a}의 슈팅이 옆그물에 걸린다.", "각이 없는 데서 때린 공, 옆그물이다."],
     post_post:   ["골대를 맞혔다! 가슴이 철렁한다.", "{a}의 슈팅이 골대를 때리고 나온다. 운이 따랐다."],
     post_bar:    ["크로스바를 맞고 위로 튄다. 휴, 살았다.", "{a}의 슈팅이 크로스바를 때린다!"],
-    save_catch:  ["{gk|이/가} 정확하게 잡아 낸다.", "{gk|이/가} 가슴으로 안아 낸다. 침착하다."],
-    save_parry:  ["우리 골키퍼 {gk}의 선방! 공이 흘러나온다.", "{gk|이/가} 끝까지 공을 보고 쳐 낸다!"],
-    save_feet:   ["{gk|이/가} 다리를 쭉 뻗어 막아 낸다!", "코앞 슈팅을 {gk|이/가} 발로 막아 냈다!"],
+    save_catch:  ["{gk|이/가} 정확하게 잡아 낸다.", "{gk|이/가} 가슴으로 안아 낸다. 침착하다.", "{gk|이/가} 공을 품에 꼭 끌어안는다."],
+    save_parry:  ["우리 골키퍼 {gk}의 선방! 공이 흘러나온다.", "{gk|이/가} 끝까지 공을 보고 쳐 낸다!", "{gk|이/가} 손바닥으로 밀어 내 옆으로 흘린다!"],
+    save_feet:   ["{gk|이/가} 다리를 쭉 뻗어 막아 낸다!", "코앞 슈팅을 {gk|이/가} 발로 막아 냈다!", "{gk|이/가} 발을 슬쩍 내밀어 막아 낸다! 아슬아슬했다."],
     save_corner: ["우리 골키퍼 {gk|이/가} 몸을 날린다!", "{gk|이/가} 몸을 쭉 뻗어 막아 낸다!"],
   },
 };
@@ -4517,7 +4519,7 @@ const SIM_LINES = {
   keepLongUs:   ["우리가 공을 오래 돌린다. 상대가 따라다니느라 바쁘다.", "서두르지 않는다. 짧은 패스로 공을 지킨다."],
   boxLoadThem:  ["상대가 측면으로 벌렸다. 박스 안에 셋이 들어와 기다린다.", "또 측면이다. 상대 선수들이 박스 안으로 몰려든다."],
   boxLoadUs:    ["측면으로 벌렸다. 우리 선수 셋이 박스 안에서 기다린다.", "공이 측면 깊숙이 갔다. 박스 안으로 우리 선수들이 몰려든다."],
-  longBallThem: ["{a|이/가} 뒤에서 한 번에 길게 차 올린다. 중원은 건너뛴다.", "상대가 또 길게 찬다. {b}의 머리를 노린다."],
+  longBallThem: ["{a|이/가} 뒤에서 한 번에 길게 차 올린다. 중원은 건너뛴다.", "상대가 또 길게 찬다. 최전방의 머리를 노린다."],   // 긴 공은 찬 순간 공이 아직 날아가는 중이라 받을 선수 이름은 말하지 않음
   counterGoUs:  ["뺏자마자 {a|이/가} 앞으로 길게 찬다. 역습이다!", "{a|이/가} 고개를 들자마자 {b}에게 길게 넘긴다. 역습이다!"],
   // 세트피스 갈래 (sim.js cornerPlan, 프리킥 layoff). 앞 줄(cornerTake)이 이미 코너킥이라고 말했으므로 "코너킥"은 되풀이하지 않음
   sp_near:      ["{a|이/가} 니어포스트 쪽으로 낮고 빠르게 감아 찬다!", "{a}의 킥이 니어포스트로 끊어 들어가는 동료에게 정확히 간다!"],
@@ -4535,12 +4537,12 @@ const SIM_LINES = {
   openOnThem:   ["동점이다. 남은 시간이 많지 않다. 양 팀 모두 한 명씩 더 올라가 결승골을 노린다.", "어느 쪽도 비길 생각이 없다. 상대 미드필더까지 박스 앞으로 올라온다."],
   // 해설이 한참 없을 때 지금 공 가진 선수 이야기 (팀_자리: def 자기 진영, mid 중원, att 상대 진영)
   hold: {
-    us_def:   ["{a|이/가} 뒤에서 공을 돌리며 빈틈을 찾는다.", "{a|이/가} 수비 진영에서 침착하게 공을 지킨다.", "{a|이/가} 서두르지 않는다. 동료들이 자리를 잡을 때까지 공을 끈다."],
-    us_mid:   ["{a|이/가} 중원에서 공을 잡고 고개를 든다.", "{a|이/가} 템포를 늦추며 동료들이 올라오기를 기다린다.", "{a|이/가} 중원에서 공을 지키며 패스할 곳을 찾는다."],
-    us_att:   ["{a|이/가} 박스 근처에서 기회를 엿본다.", "{a|이/가} 상대 진영 깊숙이 공을 끌고 들어간다.", "{a|이/가} 수비를 등지고 버티며 동료를 기다린다."],
-    them_def: ["{a|이/가} 자기 진영에서 공을 돌린다. 우리 공격수들이 압박에 나선다.", "상대 {a|이/가} 뒤에서 공을 잡고 앞을 살핀다.", "{a|이/가} 수비 진영에서 천천히 공을 돌린다."],
-    them_mid: ["{a|이/가} 중원에서 공을 잡고 패스할 곳을 찾는다.", "상대가 중원에서 공을 돌리며 우리 진영을 살핀다.", "{a|이/가} 공을 끌며 우리 미드필더들을 끌어낸다."],
-    them_att: ["{a|이/가} 우리 박스 근처까지 공을 몰고 왔다. 수비가 바짝 붙는다.", "상대가 우리 진영에서 공을 오래 잡고 있다. 조심해야 한다.", "{a|이/가} 우리 진영에서 공을 잡고 틈을 노린다."],
+    us_def:   ["{a|이/가} 뒤에서 공을 돌리며 빈틈을 찾는다.", "{a|이/가} 수비 진영에서 침착하게 공을 지킨다.", "{a|이/가} 서두르지 않는다. 동료들이 자리를 잡을 때까지 공을 끈다.", "{a|이/가} 뒤에서 동료들에게 손짓하며 공을 돌린다.", "{a|이/가} 수비 라인에서 공을 잡고 앞쪽을 살핀다."],
+    us_mid:   ["{a|이/가} 중원에서 공을 잡고 고개를 든다.", "{a|이/가} 템포를 늦추며 동료들이 올라오기를 기다린다.", "{a|이/가} 중원에서 공을 지키며 패스할 곳을 찾는다.", "{a|이/가} 중원에서 볼을 다투며 버틴다.", "{a|이/가} 몸을 돌려 수비를 등지고 공을 지킨다."],
+    us_att:   ["{a|이/가} 박스 근처에서 기회를 엿본다.", "{a|이/가} 상대 진영 깊숙이 공을 끌고 들어간다.", "{a|이/가} 수비를 등지고 버티며 동료를 기다린다.", "{a|이/가} 상대 수비 뒤에서 공을 기다린다.", "{a|이/가} 박스 앞에서 공을 잡고 수비를 흔든다."],
+    them_def: ["{a|이/가} 자기 진영에서 공을 돌린다. 우리 공격수들이 압박에 나선다.", "상대 {a|이/가} 뒤에서 공을 잡고 앞을 살핀다.", "{a|이/가} 수비 진영에서 천천히 공을 돌린다.", "상대 수비가 공을 천천히 돌린다. 우리 공격수들이 앞에서 견제한다.", "{a|이/가} 자기 진영에서 공을 잡고 서두르지 않는다."],
+    them_mid: ["{a|이/가} 중원에서 공을 잡고 패스할 곳을 찾는다.", "상대가 중원에서 공을 돌리며 우리 진영을 살핀다.", "{a|이/가} 공을 끌며 우리 미드필더들을 끌어낸다.", "상대가 중원에서 공을 지키며 우리 수비를 끌어낸다.", "{a|이/가} 중원에서 몸을 돌려 공을 지킨다. 우리가 달라붙는다."],
+    them_att: ["{a|이/가} 우리 박스 근처까지 공을 몰고 왔다. 수비가 바짝 붙는다.", "상대가 우리 진영에서 공을 오래 잡고 있다. 조심해야 한다.", "{a|이/가} 우리 진영에서 공을 잡고 틈을 노린다.", "상대가 우리 박스 앞에서 공을 돌리며 틈을 찾는다.", "{a|이/가} 우리 진영에서 공을 잡고 좁은 틈을 노린다."],
   },
 };
 
@@ -6768,7 +6770,7 @@ function targets(S) {
     if (c1 && (d1 < pressR || !H || (gegen && d1 < 34))) { c1.tx = bpx + g * (H ? 1.5 : 0); c1.ty = bpy + (34 - bpy) * 0.05; c1.v = d1 > 6 || gegen ? SPRINT : RUN; c1.press = true; }
     if (c2 && gegen && d2 < 18) {
       const sy = c2.y < bpy ? -1 : 1; c2.tx = bpx + g * 2.5; c2.ty = bpy + sy * 2.2; c2.v = SPRINT; c2.press = true;
-      if (S.gegenAt !== S.wonAt && d1 < 12 && d2 < 14) { S.gegenAt = S.wonAt; emit(S, "gegen", { team: def, a: c1.name, b: c2.name }); }
+      if (S.gegenAt !== S.wonAt && d1 < 11 && d2 < 11) { S.gegenAt = S.wonAt; emit(S, "gegen", { team: def, a: c1.name, b: c2.name }); }   // 둘 다 공 가까이 있을 때만 이름을 말함 (해설과 경기장 일치)
     } else if (c2 && d2 < 15) { c2.tx = bpx + g * 6; c2.ty = bpy + (34 - bpy) * 0.3; c2.v = RUN; }
     // 압박하는 둘 말고는 공 가진 선수에게 7m 안으로 몰려들지 않음 (패스 길과 자기 자리를 지킴)
     if (H && H.ri && !S.scur && !S.script.length && !S.bias) for (const p of P) {   // 내 장면 연출·대기 중에는 건드리지 않음
@@ -6833,6 +6835,7 @@ function targets(S) {
 }
 function movePlayers(S) {
   const ACC = 16 * DT, drop = legDrop(S), free = freePlay(S);          // drop: 후반으로 갈수록 0 → 0.055 정도 (보통 체력 기준)
+  const x0 = S.P.map(p => p.x), y0 = S.P.map(p => p.y);                // 틱 시작 자리 (한 틱 이동 거리 상한용)
   for (const p of S.P) {
     if (p.stun > 0) p.stun -= DT;
     const dx = p.tx - p.x, dy = p.ty - p.y, d = hyp(dx, dy);
@@ -6855,6 +6858,13 @@ function movePlayers(S) {
     const ux = d > 1e-3 ? dx / d : (i % 2 ? 1 : -1), uy = d > 1e-3 ? dy / d : 0.3;
     const push = Math.min(0.12, (SEP - d) * 0.3);       // 한 틱에 최대 12cm (초속 1.2m): 미끄러지듯 자연스럽게
     a.x -= ux * push; a.y -= uy * push; b.x += ux * push; b.y += uy * push;
+  }
+  // 한 틱에 움직인 거리는 가장 빠른 선수(따라잡기 11m/s)보다 조금만 위까지: 방향을 꺾거나 서로 비켜설 때
+  // 이동이 더해져 순간 속도가 12m/s 넘게 튀는 것(점이 미끄러지는 것처럼 보임)을 막는다
+  const MAXSTEP = 11.6 * DT;
+  for (let i = 0; i < n; i++) {
+    const p = P[i], ddx = p.x - x0[i], ddy = p.y - y0[i], dd = hyp(ddx, ddy);
+    if (dd > MAXSTEP) { p.x = x0[i] + ddx / dd * MAXSTEP; p.y = y0[i] + ddy / dd * MAXSTEP; }
   }
 }
 const SEP = 1.2;
@@ -8996,6 +9006,8 @@ function goalNote(m, team, min, ts) {
 // ── 경기장 ↔ 중계 ───────────────────
 // 경기장에서 일어난 사건(sim.js의 ev)을 중계 문장과 기록으로 바꿈
 const SP = (m, name, team) => (name ? m.sim.P.find(p => p.name === name && (!team || p.team === team)) : null) || null;
+// 이름을 말하는 문장: 그 선수가 실제로 공 가까이 있는지 (원투처럼 둘을 같이 말할 때)
+const nearBall = (m, name, d = 11) => { const p = SP(m, name); return !!p && Math.hypot(p.x - m.sim.ball.x, p.y - m.sim.ball.y) <= d; };
 const ownX = (team, x) => (team === "us" ? x : 105 - x);
 const PLAY_BY = Object.fromEntries(PLAYS.map(p => [p.id, p]));
 // §99 현대축구 전개(인사이드 컷인·미끼 런·삼각 패스·템포 전환)가 처음 시작될 때 한 번 불는 해설 (한 경기 한 번)
@@ -9011,12 +9023,23 @@ const ambFor = (m, ev) => AMBIENT.filter(a => a.ev === ev && !(m.fx.jn && a.home
 // 문장 고르기: 같은 묶음에서 이번 경기에 덜 쓴 문장부터 (같은 문장이 되풀이되지 않게)
 function fresh(m, arr) {
   const u = (m.tplUse ||= {}), key = x => (typeof x === "string" ? x : x.t);
-  let low = Infinity; for (const x of arr) low = Math.min(low, u[key(x)] || 0);
-  const x = pick(arr.filter(y => (u[key(y)] || 0) === low));
+  const pool = arr.filter(y => (u[key(y)] || 0) < 2);              // 같은 문장은 한 경기에 두 번까지
+  const use = pool.length ? pool : arr;                             // 묶음이 작아 다 썼으면 어쩔 수 없이
+  let low = Infinity; for (const x of use) low = Math.min(low, u[key(x)] || 0);
+  const x = pick(use.filter(y => (u[key(y)] || 0) === low));
   u[key(x)] = (u[key(x)] || 0) + 1;
   (m.tplT ||= {})[key(x)] = m.sim?.t ?? 0;
   return x;
 }
+// 바로 앞 줄이 이미 말한 재개 낱말(스로인·코너킥…)을 3초 안에 또 쓰지 않음 ("…걷어 냈다. 스로인." 다음 "…의 스로인.")
+const RESTART_W = ["코너킥", "프리킥", "오프사이드", "스로인", "골킥"];
+function echoPrev(m, t, ts) {
+  const p = m.lastText;
+  if (!p || ts - m.lastT >= 3 || /!/.test(t)) return false;
+  return RESTART_W.some(w => p.includes(w) && t.includes(w));
+}
+// 분위기 문장 연결: 난수를 더 쓰지 않고(해설 선택이 경기 난수 흐름을 바꾸지 않게) 때때로 한 줄
+const ambSometimes = (m, ev, n = 4) => (Math.round(m.sim.t * 10) + ev.length) % n === 0 ? ambFor(m, ev) : [];
 
 // 선방 문장 갈래: 골키퍼가 잡았다 / 쳐 냈다
 const CATCH_RE = /잡아 낸|잡아낸|잡는다|품|안았|안긴|정면/, PARRY_RE = /쳐 냈|쳐 낸|쳐냈/;
@@ -9029,7 +9052,10 @@ function narrate(state, m, e) {
   const pick = arr => fresh(m, arr);
   const S = m.sim, out = [];
   const minute = Math.min(LENGTH, e.minute);
-  const add = (t, k, extra = {}) => { out.push({ t, k, minute, ts: e.t, ...extra }); m.lastT = e.t; };
+  const add = (t, k, extra = {}) => {
+    if (!/^me/.test(k) && echoPrev(m, t, e.t)) return;      // 앞 줄이 이미 말한 재개 낱말을 되풀이하는 줄은 버림
+    out.push({ t, k, minute, ts: e.t, ...extra }); m.lastT = e.t; m.lastText = t;
+  };
   const quiet = () => e.t - m.lastT < 1.4;                 // 중계가 너무 잦지 않게 (작은 사건만)
   const kt = team => (team === "us" ? "us" : "them");
   const my = m.my;
@@ -9049,7 +9075,7 @@ function narrate(state, m, e) {
         break;
       }
       const near = e.x == null || Math.abs(e.x - st.at[0]) <= 13;                 // 문장이 말하는 자리와 실제 공 자리가 맞을 때만
-      const tx = st.t.filter(t => (!/\{b[|}]/.test(t) || (e.b && e.b !== e.a)) && !(/길게/.test(t) && e.d != null && e.d < 24) && !(/짧게|원터치/.test(t) && e.d != null && e.d > 26) && !(/머리|공중볼/.test(t) && e.air === false) && !(/찔러|수비 뒤로|뒷공간/.test(t) && e.deep === false)
+      const tx = st.t.filter(t => (!/\{b[|}]/.test(t) || (e.b && e.b !== e.a)) && !(/\{b[|}]/.test(t) && !nearBall(m, e.b)) && !(/길게/.test(t) && e.d != null && e.d < 24) && !(/짧게|원터치/.test(t) && e.d != null && e.d > 26) && !(/머리|공중볼/.test(t) && e.air === false) && !(/찔러|수비 뒤로|뒷공간/.test(t) && e.deep === false)
         && !((e.first && e.i > 0 || e.carried && !st.same) && INCOMING_RE.test(t)));   // §132: 공격이 중간 단계부터 시작됐거나(공을 주웠거나 따냄), 패스 없이 그 자리까지 몰고 왔으면 '방금 받은 패스'를 말하는 문장은 쓰지 않음   // 짧은 패스에 '길게', 긴 패스에 '짧게', 땅볼에 '머리로'라고 하지 않음
       if (e.me && e.team === "us") {
         my.involved = (my.involved || 0) + 1; my.delta += m.myPos === "MF" ? 0.008 : 0.02;
@@ -9119,8 +9145,13 @@ function narrate(state, m, e) {
         add(fill(pick(e.out ? BREAK.tackleOut : e.loose ? BREAK.tackleLoose : BREAK.tackle), { d: e.by, a: m.me }), "them");
       } else if (e.silent) {                                                        // 내 장면 결과로 끊긴 패스: 결과 문장이 말함
       } else if (ax > 58 && !quiet()) {
-        if (e.type === "intercept") add(fill(pick(e.out ? BREAK.cutOut : BREAK.intercept), { d: e.by, a: e.from, r: e.r }), kt(e.team));
-        else add(fill(pick(e.out ? BREAK.tackleOut : e.loose ? BREAK.tackleLoose : BREAK.tackle), { d: e.by, a: e.victim }), kt(e.team));
+        if (e.type === "intercept") {
+          const amb = e.team === "us" ? ambSometimes(m, "interceptUs") : [];
+          add(amb.length ? fill(pick(amb).t, {}) : fill(pick(e.out ? BREAK.cutOut : BREAK.intercept), { d: e.by, a: e.from, r: e.r }), kt(e.team), amb.length ? { amb: true } : {});
+        } else {
+          const amb = e.team === "us" && e.victim ? ambSometimes(m, "tackleUs") : [];
+          add(amb.length ? fill(pick(amb).t, { o: e.victim, a: e.victim }) : fill(pick(e.out ? BREAK.tackleOut : e.loose ? BREAK.tackleLoose : BREAK.tackle), { d: e.by, a: e.victim }), kt(e.team), amb.length ? { amb: true } : {});
+        }
       }
       break;
     }
@@ -9138,7 +9169,7 @@ function narrate(state, m, e) {
     }
     case "claim": {
       const amb = e.team === "us" && chance(0.4) ? ambFor(m, "claimUs") : [];
-      add(amb.length ? fill(pick(amb).t, { gk: e.by }) : fill(pick(BREAK.claim), { gk: e.by }), kt(e.team));
+      add(amb.length ? fill(pick(amb).t, { gk: e.by }) : fill(pick(BREAK.claim), { gk: e.by }), kt(e.team), amb.length ? { amb: true } : {});
       break;
     }
     case "beat": {
@@ -9160,7 +9191,7 @@ function narrate(state, m, e) {
       if (vx > 70 && Math.abs(S.ball.y - 34) < 20) add(pick(victim === "us" ? SIM_LINES.fkUs : SIM_LINES.fkThem), kt(victim));
       else if (!e.card && !quiet() && chance(0.5)) {
         const amb = victim === "us" && chance(0.25) ? ambFor(m, "foulOnUs") : [];
-        add(amb.length ? fill(pick(amb).t, { a: e.victim, o: e.by }) : fill(pick(SIM_LINES.foul), { d: e.by, v: e.victim }), "info");
+        add(amb.length ? fill(pick(amb).t, { a: e.victim, o: e.by }) : fill(pick(SIM_LINES.foul), { d: e.by, v: e.victim }), "info", amb.length ? { amb: true } : {});
       }
       break;
     }
@@ -9179,7 +9210,7 @@ function narrate(state, m, e) {
       if (e.kind === "throw" && (S.scur || S.script.length)) break;               // 내 장면 결과로 나간 공은 결과 문장이 이미 말함
       if (e.kind === "throw") {
         const amb = e.byTeam === "us" && S.lastClear ? ambFor(m, "clearOut") : e.byTeam === "them" && e.team === "us" ? ambFor(m, "themOut") : [];
-        if (amb.length && chance(0.35)) add(fill(pick(amb).t, { a: e.by, o: e.by }), kt(e.byTeam));
+        if (amb.length && chance(0.35)) add(fill(pick(amb).t, { a: e.by, o: e.by }), kt(e.byTeam), { amb: true });
         else if (chance(0.06)) { const far = ambFor(m, "outFar"); if (far.length) add(pick(far).t, "info"); }
       } else if (e.kind === "goalkick" && e.by && !S.lastClear && chance(0.5)) add(fill(pick(BREAK.out), { a: e.by }), kt(e.byTeam));   // 걷어 낸 공은 '패스가 길었다'가 아님
       break;
@@ -9187,8 +9218,8 @@ function narrate(state, m, e) {
     case "setup": {
       if (e.kind === "corner") add(fill(pick(e.team === "us" ? SIM_LINES.cornerTake : SIM_LINES.cornerTakeThem), { a: e.taker }), kt(e.team));
       else if (e.kind === "fk" && e.x > 70 && e.team === "us") add(fill(pick(SIM_LINES.fkTake), { a: e.taker }), "us");
-      else if (e.kind === "throw" && e.team === "us" && !quiet() && chance(0.2)) { const a = ambFor(m, "throwUs"); if (a.length) add(fill(pick(a).t, { a: e.taker }), "us"); }
-      else if (e.kind === "goalkick" && e.team === "them" && !quiet() && chance(0.15)) { const a = ambFor(m, "gkLongThem"); if (a.length) add(pick(a).t, "them"); }
+      else if (e.kind === "throw" && e.team === "us" && !quiet() && chance(0.2)) { const a = ambFor(m, "throwUs"); if (a.length) add(fill(pick(a).t, { a: e.taker }), "us", { amb: true }); }
+      else if (e.kind === "goalkick" && e.team === "them" && !quiet() && chance(0.15)) { const a = ambFor(m, "gkLongThem"); if (a.length) add(pick(a).t, "them", { amb: true }); }
       break;
     }
     case "clear":
@@ -9205,7 +9236,7 @@ function narrate(state, m, e) {
       if (sp && sp.e.a === e.from && sp.e.team === e.team && e.t - sp.e.t < 5) {
         const dx = e.tx - e.fx, dy = Math.abs(e.ty - e.fy);
         const wide = sp.e.play === "switch" || sp.e.play === "recycleSwitch" ? dy >= 22 && dy >= dx * 0.6 : dy >= 10 && dy >= dx * 0.8;
-        const tx = sp.st.t.filter(t => !/\{b[|}]/.test(t) || e.to !== e.from);
+        const tx = sp.st.t.filter(t => (!/\{b[|}]/.test(t) || e.to !== e.from) && !(/\{b[|}]/.test(t) && e.fx != null && Math.hypot(e.tx - e.fx, e.ty - e.fy) > 12));   // 받는 선수 이름은 짧은 패스일 때만 (긴 공은 찬 순간 그 선수가 공과 멂)
         const mine = sp.e.me && e.team === "us";
         if ((sp.st.onCross ? e.kind === "cross" : wide) && tx.length && (mine ? !S.bias?.me : !quiet() && chance(sp.e.first ? 0.55 : 0.85))) {
           add(fill(pick(tx), { a: e.from, b: e.to }), mine ? "me-auto" : kt(e.team));
@@ -9213,7 +9244,7 @@ function narrate(state, m, e) {
         }
       }
       // 원투: A→B 다음 바로 B→A
-      if (lp && lp.team === e.team && lp.from === e.to && lp.to === e.from && e.t - lp.t < 3 && !quiet() && chance(0.75) && tac(m, "oneTwo", 3, 15)) { add(fill(pick(SIM_LINES.oneTwo), { a: e.to, b: e.from }), e.me || e.toMe ? "me-auto" : kt(e.team)); break; }
+      if (lp && lp.team === e.team && lp.from === e.to && lp.to === e.from && e.t - lp.t < 3 && !quiet() && nearBall(m, e.from) && nearBall(m, e.to) && chance(0.75) && tac(m, "oneTwo", 3, 15)) { add(fill(pick(SIM_LINES.oneTwo), { a: e.to, b: e.from }), e.me || e.toMe ? "me-auto" : kt(e.team)); break; }
       // 방향 전환: 반대편으로 길게. 문장은 공이 그 선수에게 닿았을 때
       if ((e.kind === "air" || e.kind === "long") && e.fy != null && Math.abs(e.ty - e.fy) > 28) m.switchPend = { from: e.from, to: e.to, t: e.t, team: e.team };
       break;
@@ -9241,12 +9272,16 @@ function narrate(state, m, e) {
         add(fill(pick(R.goal), vars), e.me && team === "us" ? "goal-me" : team === "us" ? "goal-us" : "goal-them", { score: [...m.score] });
         out.push(goalNote(m, team, minute, e.t));
       } else {
-        let pool = R[e.result] || R.save;
+        // 중거리 슈팅이 골문과 먼 자리(또는 옆으로 넓은 자리)에서 막혔으면: 몸을 던진 수비가 아니라 몸에 맞고 굴절된 것 (경기장 자리와 문장 일치)
+        const gx = team === "us" ? 105 : 0;
+        const farBlock = e.result === "block" && (Math.abs(S.ball.x - gx) > 28 || Math.abs(S.ball.y - 34) > 12);
+        let pool = farBlock ? (R.block_far || R.block) : (R[e.result] || R.save);
         const sty = e.result === "save" && e.style ? GK_STYLE_LINE[e.style] : null;          // §132 골키퍼 성향이 드러나는 선방
         const styT = sty && ((e.style === "sweeper" && e.one) || (e.style === "reflex" && e.miss === "feet") || (e.style === "aerial" && e.kind === "head") || (e.style === "steady" && e.kind === "long" && e.miss === "catch")) ? sty[e.miss === "catch" ? "catch" : "parry"] : null;
         if (e.miss && R[`${e.result}_${e.miss}`]) pool = R[`${e.result}_${e.miss}`];          // §132 어떻게 안 들어갔는지 (경기장 궤적과 같은 값)
         else if (e.result === "save" && e.save) { const f = pool.filter(t => e.save === "catch" ? !PARRY_RE.test(t) : !CATCH_RE.test(t)); if (f.length) pool = f; }
-        add(fill(pick(styT && chance(0.6) ? styT : pool), vars), kt(team));
+        const amb = team === "them" && e.result === "save" ? ambSometimes(m, "saveUs") : [];
+        add(amb.length ? fill(pick(amb).t, vars) : fill(pick(styT && chance(0.6) ? styT : pool), vars), kt(team), amb.length ? { amb: true } : {});
         if (e.result === "save" && e.style) {                                                // 선방이 세 번 쌓이면 '오늘 그 골키퍼의 날'
           const sv = (m.gkSaves ||= { us: 0, them: 0 }); sv[team]++;
           if (sv[team] === 3 && !quiet()) add(fill(pick(GK_DAY[team]), vars), kt(team));
@@ -9254,7 +9289,7 @@ function narrate(state, m, e) {
       }
       break;
     }
-    case "lines": for (const l of e.lines) out.push({ ...l, minute, ts: e.t }); m.lastT = e.t; break;
+    case "lines": for (const l of e.lines) out.push({ ...l, minute, ts: e.t }); m.lastT = e.t; if (e.lines.length) m.lastText = e.lines[e.lines.length - 1].t; break;
     default: break;
   }
   return out;
@@ -9271,8 +9306,12 @@ function holdLine(m) {
   const S = m.sim, H = S.holder, x = ownX(H.team, H.x);
   const zone = x < 35 ? "def" : x < 70 ? "mid" : "att";
   const pool = SIM_LINES.hold[`${H.team}_${zone}`];
+  const u = m.tplUse || {}, left = pool.filter(t => (u[t] || 0) < 2);
+  if (!left.length) return [];                     // 이 자리 문장을 다 두 번씩 썼으면 같은 문장을 세 번 쓰지 않고 넘어감
   m.lastT = S.t;
-  return [{ t: fill(fresh(m, pool), { a: H.name }), k: H.me ? "me-auto" : H.team, minute: Math.min(LENGTH, minuteOf(S)), ts: S.t }];
+  const t = fill(fresh(m, left), { a: H.name });
+  m.lastText = t;
+  return [{ t, k: H.me ? "me-auto" : H.team, minute: Math.min(LENGTH, minuteOf(S)), ts: S.t }];
 }
 
 // 시간에 맞춰 일어나는 일: 분위기 문장, 교체 투입, 부상
@@ -9300,7 +9339,7 @@ function timedEvent(state, m, ev, ts) {
     const rep = m.bench?.[0];
     if (rep) m.lineup.push({ name: rep.name, number: rep.number, pos: m.myPos });
     swapMe(m, rep || { name: "교체 선수", number: "" }, false);
-    L(pick(t.after) + (rep ? fill(` ${rep.number}번 {r|이/가} 대신 들어간다.`, { r: rep.name }) : ""), "info", { injuredOff: rep || { name: "교체 선수", number: "" } });
+    L(pick(t.after) + (rep ? fill(` ${rep.number}번 {r|이/가} 대신 교체 투입된다.`, { r: rep.name }) : ""), "info", { injuredOff: rep || { name: "교체 선수", number: "" } });
   }
   if (ev.type === "subIn") {
     // 경기장 위에서 내 자리에 서 있던 동료가 나간다 (화면의 점도 같은 사람)

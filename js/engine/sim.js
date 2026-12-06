@@ -392,7 +392,7 @@ function targets(S) {
     if (c1 && (d1 < pressR || !H || (gegen && d1 < 34))) { c1.tx = bpx + g * (H ? 1.5 : 0); c1.ty = bpy + (34 - bpy) * 0.05; c1.v = d1 > 6 || gegen ? SPRINT : RUN; c1.press = true; }
     if (c2 && gegen && d2 < 18) {
       const sy = c2.y < bpy ? -1 : 1; c2.tx = bpx + g * 2.5; c2.ty = bpy + sy * 2.2; c2.v = SPRINT; c2.press = true;
-      if (S.gegenAt !== S.wonAt && d1 < 12 && d2 < 14) { S.gegenAt = S.wonAt; emit(S, "gegen", { team: def, a: c1.name, b: c2.name }); }
+      if (S.gegenAt !== S.wonAt && d1 < 11 && d2 < 11) { S.gegenAt = S.wonAt; emit(S, "gegen", { team: def, a: c1.name, b: c2.name }); }   // 둘 다 공 가까이 있을 때만 이름을 말함 (해설과 경기장 일치)
     } else if (c2 && d2 < 15) { c2.tx = bpx + g * 6; c2.ty = bpy + (34 - bpy) * 0.3; c2.v = RUN; }
     // 압박하는 둘 말고는 공 가진 선수에게 7m 안으로 몰려들지 않음 (패스 길과 자기 자리를 지킴)
     if (H && H.ri && !S.scur && !S.script.length && !S.bias) for (const p of P) {   // 내 장면 연출·대기 중에는 건드리지 않음
@@ -457,6 +457,7 @@ function targets(S) {
 }
 function movePlayers(S) {
   const ACC = 16 * DT, drop = legDrop(S), free = freePlay(S);          // drop: 후반으로 갈수록 0 → 0.055 정도 (보통 체력 기준)
+  const x0 = S.P.map(p => p.x), y0 = S.P.map(p => p.y);                // 틱 시작 자리 (한 틱 이동 거리 상한용)
   for (const p of S.P) {
     if (p.stun > 0) p.stun -= DT;
     const dx = p.tx - p.x, dy = p.ty - p.y, d = hyp(dx, dy);
@@ -479,6 +480,13 @@ function movePlayers(S) {
     const ux = d > 1e-3 ? dx / d : (i % 2 ? 1 : -1), uy = d > 1e-3 ? dy / d : 0.3;
     const push = Math.min(0.12, (SEP - d) * 0.3);       // 한 틱에 최대 12cm (초속 1.2m): 미끄러지듯 자연스럽게
     a.x -= ux * push; a.y -= uy * push; b.x += ux * push; b.y += uy * push;
+  }
+  // 한 틱에 움직인 거리는 가장 빠른 선수(따라잡기 11m/s)보다 조금만 위까지: 방향을 꺾거나 서로 비켜설 때
+  // 이동이 더해져 순간 속도가 12m/s 넘게 튀는 것(점이 미끄러지는 것처럼 보임)을 막는다
+  const MAXSTEP = 11.6 * DT;
+  for (let i = 0; i < n; i++) {
+    const p = P[i], ddx = p.x - x0[i], ddy = p.y - y0[i], dd = hyp(ddx, ddy);
+    if (dd > MAXSTEP) { p.x = x0[i] + ddx / dd * MAXSTEP; p.y = y0[i] + ddy / dd * MAXSTEP; }
   }
 }
 const SEP = 1.2;
