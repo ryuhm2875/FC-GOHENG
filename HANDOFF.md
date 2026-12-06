@@ -2338,3 +2338,21 @@ Firebase 프로젝트 `fcgoheung` (무료 Spark). SDK 없이 REST로 직접 부�
   - "흘러 있는 공 2초 넘게 아무도 못 잡음" 1건은 수정 전에도 1건(같은 경기 DF #98)
 - 회귀 없음: `sync-audit 60` 불일치 33/843(3.9%, main 31/766=4.0%), `moment-audit 60` 경고 수 main과 같은 수준(장면 100개당 1.2 vs 0.8, 나머지 0.2), `simulate 10` 정상, `baseline 60` 득점 2.35/실점 1.04·승 67/무 15/패 19·FW 7.66 1.73골·MF 7.37·DF 7.37 (main 2.35/1.03·67/15/17·7.65 1.71골·7.40·7.39)
 - `node --check`(수정 3파일), `node tools/bundle.mjs`(68개 파일 1459KB), 번들·`offline-files.js`·`sw.js` `new Function` 통과
+
+## §138 match.js·sim.js 구조 분리 (12/6, 사용자 요청 → PR)
+- 요청: "기능 변경 없이 match.js랑 sim.js 구조만 먼저 쪼개고 시드 100% 일치 검증해 줘". 로직·상수·난수 호출 순서·조건 평가 순서는 그대로 두고 파일만 역할별로 나눔 (한 줄도 고쳐 쓰지 않고 원본 줄을 그대로 옮김)
+- `js/engine/sim.js`(2,049줄) → 입구(37개 export 그대로) + `js/engine/sim/` 10개
+  - `base.js` 상수·좌표·튜닝·`createSim`·공 이동 208 · `shape.js` 포메이션·자리·선수 이동 298 · `duel.js` 1대1·경합·공 획득 142 · `possession.js` 공을 잡았을 때 판단·패스 339 · `shoot.js` 슈팅·골키퍼 167 · `plan.js` 빌드업 계획 240 · `restart.js` 세트피스·재개·킥오프·세리머니 227 · `shootout.js` 승부차기 71 · `loop.js` `step`·기록·전술 감시 125 · `stage.js` 연출 단계·대본 317
+- `js/engine/match.js`(3,197줄) → 입구(37개 export 그대로) + `js/engine/match/` 11개
+  - `base.js` 문장 채우기·기본값·선수 실력 333 · `prepare.js` 경기 준비 198 · `narrate.js` 해설·분위기·교체 439 · `situation.js` 내 장면 고르기 455 · `moment.js` 내 순간 연출 230 · `tactics.js` 전술·하프타임·흐름 189 · `next.js` 다음 줄 207 · `resolve.js` 확률·결과 문장·경기장 동작 398 · `script.js` 결과 대본 534 · `shootout.js` 승부차기·하프타임 정리 169 · `finish.js` 자동 진행·경기 종료 165
+- 입구 파일은 예전 public export를 그대로 다시 내보냄(둘 다 37개, 경로 `js/engine/match.js`·`js/engine/sim.js` 그대로) → `week.js`·`ui/match.js`·`tools/` 는 손대지 않음
+- 모듈 사이에서 값이 복사되는 `let`은 통로를 둠: `POT_U`·`POT_P`·`FK_Q`는 `SIMK` getter, `SCENE_NO`는 `sceneNo()`/`sceneNext()`. 번들에서 값이 복사돼 `setSimK` 조절값이 안 먹는 일이 없게
+- 한 줄에 여러 이름을 선언한 상수(`FAF`/`FDF`, `JOG`/`RUN`/`SPRINT`/`DRIB`, `PACE_*`, `CATCH_RE`/`PARRY_RE`, `RECENT_N`/`RECENT_K`, `CHANCE_*`)는 `export { … };`로 따로 내보냄 — 번들러(`tools/bundle.mjs`)가 `export const A = 1, B = 2`에서 첫 이름만 내보내던 것을 피함 (번들러 자체는 그대로)
+- 최상위에서 실제로 도는 코드는 `for (const [k, f] of Object.entries(FORMS)) …`(FAF/FDF 채우기) 하나뿐이라 `FORMS`·`ROLE_LIST`·`FAF`/`FDF`를 `base.js`에 함께 둠 (모듈 초기화 순서 유지)
+- `tools/dev/add-texts.mjs`는 match.js 줄 번호로 정규식을 모으던 도구라 파일 목록을 보도록 수정 (정규식 125/167/74, 새 글 64, 문제 2 — 분리 전과 같은 결과)
+- 검증 (벽시계만 2026-12-06으로 고정: `simulate`·`baseline`은 저장 파일 `meta.createdAt`을 경쟁자 기록 씨앗처럼 쓰는 곳이 있어 실행 시각이 다르면 결과가 갈라짐 — main 코드도 두 번 돌리면 달랐음)
+  - `simulate 20`·`baseline 30`·`audit 100`·`sync-audit 60` + `pk-audit`·`setpiece-audit`·`keeper-audit`·`moment-audit` 12판, `SIMK` 조절값(`setSimK`) 경로까지 **전/후 출력 0줄 차이**
+  - 새 21개 파일 `node --check`, `tools/bundle.mjs`(89개 파일 1,487KB), 번들 `new Function` 통과
+  - 번들 안에서 다른 모듈 이름을 가져오는 215곳이 모두 그 모듈의 export에 있음(문제 0)
+  - 같은 시드 4경기를 ESM과 번들로 각각 돌려 해설·선택·결과 JSON이 글자 하나까지 같음
+  - 브라우저 실행 확인은 이 환경에 크로미움 라이브러리(libnss3)가 없어 못 함
