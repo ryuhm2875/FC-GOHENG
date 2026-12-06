@@ -11,16 +11,16 @@ const T = JSON.parse(fs.readFileSync(process.argv[3] || R + "tools/dev/add-texts
 const grab = (f, keep = () => true) => { const out = [], L = fs.readFileSync(R + f, "utf8").split("\n").filter((l, i) => keep(l, i + 1)).join("\n");
   for (const mm of L.matchAll(/\/((?:[^\/\\\n]|\\.)+)\/([gimsuy]*)/g)) if (/[가-힣]/.test(mm[1]) && !/["]|\} /.test(mm[1])) { try { out.push(new RegExp(mm[1], mm[2].replace("g", ""))); } catch {} }
   return out; };
-// 줄 번호 대신 함수 이름으로 범위를 찾음 (코드가 움직여도 빠지지 않게)
-const MJ = fs.readFileSync(R + "js/engine/match.js", "utf8").split("\n"), at = re => MJ.findIndex(l => re.test(l)) + 1;
-const RES0 = at(/^const CARRY_RE/) - 20, RES1 = at(/^function soResolve/), TIM0 = at(/^export function choiceTag/), TIM1 = at(/^const TIMING_RULES/) + 40;
+// 장면·결과 문장을 읽는 쪽은 js/engine/match/ 아래 역할별 파일로 나뉘어 있음 (§138)
+const MF = ["base", "prepare", "narrate", "situation", "moment", "tactics", "next", "resolve", "script", "shootout", "finish"].map(n => `js/engine/match/${n}.js`);
+const grabAll = (files, keep) => files.flatMap(f => grab(f, keep));
 const SETS = {
   // 장면 문장: 장면을 고르는 쪽(textOk 둘레)과 검사기
-  sit: [...grab("js/engine/match.js", (l, i) => i < RES0), ...grab("tools/dev/deep-audit.mjs"), ...grab("tools/dev/moment-audit.mjs")],
+  sit: [...grabAll(["base", "prepare", "narrate", "situation", "moment", "tactics", "next"].map(n => `js/engine/match/${n}.js`)), ...grab("tools/dev/deep-audit.mjs"), ...grab("tools/dev/moment-audit.mjs")],
   // 결과 문장: 결과 문장을 읽어 동작을 고르는 쪽(resolve·actOf·scriptSteps)과 검사기
-  res: [...grab("js/engine/match.js", (l, i) => i >= RES0 && i < RES1), ...grab("tools/dev/sync-audit.mjs")],
+  res: [...grab("js/engine/match/resolve.js"), ...grab("js/engine/match/script.js"), ...grab("tools/dev/sync-audit.mjs")],
   // 선택지 이름: 엔진은 원래 이름을 읽으므로, 다른 이름도 원래 이름과 같은 동작으로 읽히는지만 (말뜻이 같아야 화면과 맞음)
-  lab: [...grab("js/engine/match.js", (l, i) => (i >= TIM0 && i < TIM1) || (i >= RES0 && i < RES0 + 40) || /label/.test(l))],
+  lab: [...grab("js/engine/match/base.js"), ...grab("js/engine/match/resolve.js", (l, i) => i >= 55 && i < 90), ...grabAll(MF, (l) => /label/.test(l))],
 };
 let ALL = SETS.sit;
 const sig = t => ALL.map(r => r.test(t) ? 1 : 0);
