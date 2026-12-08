@@ -37,6 +37,8 @@ export const EXAMS = [
 // grades: 그 학년에만 / camp: 합숙 훈련 주간 (훈련 효과 1.2배, 피로 1.25배) / hidden: 일정표에 안 보임
 export const SCHOOL_DAYS = [
   { month: 3,  week: 2, grades: [1],    event: "t_diary",      label: "첫 생활 일기", hidden: true },
+  { month: 3,  week: 2, grades: [2],    event: "t_diary2",     label: "작년 일기장", hidden: true },
+  { month: 3,  week: 4, grades: [3],    event: "t_lastyear",   label: "마지막 1년 면담", hidden: true },
   { month: 4,  week: 2, grades: [1],    event: "retreat",      label: "수련회" },
   { month: 5,  week: 2, grades: [2],    event: "singapore",    label: "싱가포르 국제교류" },
   { month: 5,  week: 4,                 event: "sportsday",    label: "고흥 연합 체육대회" },

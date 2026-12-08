@@ -6,6 +6,9 @@ import { ovr } from "./team.js";
 import { jnFixture, jnAfter } from "./jn.js";
 import { markAwardsDue } from "./awards.js";
 import { finaleFixture, finaleAfter } from "./finale.js";
+import { PICKET } from "../../data/events5.js";
+import { mail, mailFrom } from "../state.js";
+import { person } from "./relations.js";
 
 export const US = "us";
 export const TEAM_NAME = "고흥FC";
@@ -220,6 +223,13 @@ export function applyResult(state, fx, gf, ga, { shootoutWin = null, rating = nu
   if (fx.comp === "hs") notes.push(...scoutAfter(state, fx, rating, my, gf, ga));
   if (fx.elementary) notes.push(...elementaryAfter(state, fx, rating, my, gf, ga));
   if (fx.finale) notes.push(...finaleAfter(state, fx, gf, ga, rating, my));
+  if (state.flags?.picket?.shown != null) {                                       // 선생님 피켓 경기 뒤 친구 문자 (§142)
+    const r = gf > ga || (gf === ga && shootoutWin) ? "win" : gf < ga || (gf === ga && shootoutWin === false) ? "loss" : "draw";
+    mail(state, "teacher", "오늘 경기", PICKET.teacher[r]);
+    const f = person(state, "friend");
+    if (f) mailFrom(state, f.name, "friend", "피켓", PICKET.mail[r]);
+    state.flags.picket = null;
+  }
   return notes;
 }
 

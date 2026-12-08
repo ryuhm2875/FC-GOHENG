@@ -578,6 +578,8 @@ const EXAMS = [
 // grades: 그 학년에만 / camp: 합숙 훈련 주간 (훈련 효과 1.2배, 피로 1.25배) / hidden: 일정표에 안 보임
 const SCHOOL_DAYS = [
   { month: 3,  week: 2, grades: [1],    event: "t_diary",      label: "첫 생활 일기", hidden: true },
+  { month: 3,  week: 2, grades: [2],    event: "t_diary2",     label: "작년 일기장", hidden: true },
+  { month: 3,  week: 4, grades: [3],    event: "t_lastyear",   label: "마지막 1년 면담", hidden: true },
   { month: 4,  week: 2, grades: [1],    event: "retreat",      label: "수련회" },
   { month: 5,  week: 2, grades: [2],    event: "singapore",    label: "싱가포르 국제교류" },
   { month: 5,  week: 4,                 event: "sportsday",    label: "고흥 연합 체육대회" },
@@ -2605,6 +2607,275 @@ return { lifeMail, chatText, afterMatchChat };
 })();
 (__fix["js/engine/life.js"] || []).forEach(f => f());
 
+// ── data/school.js
+__m["data/school.js"] = (function () {
+const {turnInfo} = __m["js/engine/calendar.js"];
+// 학교 이야기 (§142): 학년마다 다른 3월 장면, 진단평가, 학부모 상담, 스승의 날, 비 오는 체육 시간, 공결 노트, 국어 시간 시 쓰기
+// 형식은 data/events.js와 같습니다. 다른 장면으로 이어지는 연결:
+//   첫 생활 일기 답장(marks.diary_reply) → 중2 3월 일기장 돌려받기
+//   중3 3월 면담(flags.lastWish)        → 졸업식 날 선생님 편지 추신 (js/engine/career.js teacherLetter)
+//   중2 시 쓰기(flags.poem)            → 그해 12월 봉두예술제 장면 (data/events.js festival)
+
+// 저장 파일마다 고정된 0~1 값 (게임 난수를 쓰지 않아서, 같은 판을 다시 불러와도 같은 문장)
+function seed01(state, key) {
+  let h = 2166136261;
+  for (const ch of `${state.meta?.createdAt || 0}|${key}`) { h ^= ch.charCodeAt(0); h = Math.imul(h, 16777619) >>> 0; }
+  return h / 4294967296;
+}
+const pickSeed = (state, key, list) => list[Math.floor(seed01(state, key) * list.length) % list.length];
+const gradeOf = s => s.calendar.grade;
+const rel = s => s.relations.teacher ?? 50;
+const acad = s => s.player.stats.student.academic;
+const examAvg = s => (s.record.examN ? s.record.examSum / s.record.examN : acad(s));
+// 학년마다 한 번 (같은 이벤트가 다음 해에 다시 올 수 있게)
+const doneThisGrade = (s, key) => !!s.flags?.schoolDone?.[`${key}-${gradeOf(s)}`];
+const markGrade = key => s => { ((s.flags ||= {}).schoolDone ||= {})[`${key}-${gradeOf(s)}`] = true; };
+const withMark = (key, choices) => choices.map(c => ({ ...c, act: s => { markGrade(key)(s); c.act?.(s); } }));
+// 정해진 주에 다른 이야기에 밀렸으면 다음 주에 한 번 더 (학년마다 한 번)
+const weekIs = (s, list) => { const i = turnInfo(s); return !!i && list.some(([m, w]) => i.month === m && i.week === w); };
+const onWeeks = (key, list, extra = () => true) => s => weekIs(s, list) && !doneThisGrade(s, key) && extra(s);
+const late = s => turnInfo(s)?.week === 4;                     // 스승의 날을 한 주 미뤄서 하는 해
+const jnAway = s => { const i = turnInfo(s); return !!i && s.jnCup?.grade === i.grade && !!s.jnCup.log?.length; };
+
+// ── 중1 3월 2주: 첫 생활 일기 (네 가지 가운데 하나, 저장 파일마다 고정) ─
+const DIARY1 = [
+  { text: "생활 일기 첫 장에 {teacher}께서 빨간 펜으로 한 줄을 남기셨다. \"운동장에서 네 목소리가 제일 크더라. 교실에서도 들려줄래?\"",
+    reply: "\"수업 시간에도 크게 말해 볼게요.\" 다음 날 돌려받은 일기장에 웃는 얼굴이 하나 그려져 있었다." },
+  { text: "생활 일기 첫 장. 내가 쓴 건 세 줄이 전부인데, 그 밑에 {teacher}의 빨간 글씨가 다섯 줄이다. 마지막 줄만 눈에 들어온다. \"다음 주엔 네가 다섯 줄, 내가 세 줄. 어때?\"",
+    reply: "이를 악물고 다섯 줄을 채웠다. 돌려받은 일기장엔 정말로 빨간 글씨가 딱 세 줄. 약속은 지키는 분이다." },
+  { text: "돌려받은 생활 일기. '오늘 훈련 힘들었다' 한 줄만 쓴 장 밑에 {teacher}께서 적어 두셨다. \"뭐가 제일 힘들었는지가 궁금하다. 선생님은 축구를 잘 몰라서.\"",
+    reply: "'공 없이 뛰는 거요. 공 있으면 하나도 안 힘든데.' 다음 일기장엔 이렇게 와 있었다. \"그 말, 국어 시간에 예문으로 써도 되냐?\"" },
+  { text: "생활 일기 첫 장 귀퉁이에 {teacher}께서 작은 축구공을 그려 놓으셨다. 오각형이 조금 삐뚤다. 옆에 한 줄. \"중학교 첫 주. 운동장이랑 교실 중에 어디가 더 낯설었니?\"",
+    reply: "'교실이요. 운동장은 금방 익숙해졌어요.' 답장 대신, 다음 주 자리 배치표가 바뀌어 있었다. 창가 자리. 운동장이 내려다보였다." },
+];
+const diary1Of = s => pickSeed(s, "diary1", DIARY1);
+
+// ── 중2 3월 2주: 작년 일기장 돌려받기 (작년 기록에 따라 첫마디가 바뀜) ─
+function diary2Text(s) {
+  if (s.marks?.diary_reply != null)
+    return "{teacher}께서 작년 생활 일기장을 돌려주신다. \"첫 장 펴 봐라.\" 1년 전 내 글씨로 쓴 답장이 있다. 그 옆에 새로 붙은 빨간 글씨. \"그때 한 약속, 몇 번이나 지켰는지는 네가 세어 봐라.\"";
+  if (rel(s) >= 65)
+    return "\"1년 치다. 가져가라.\" {teacher}께서 작년 생활 일기장을 건네신다. 마지막 장에 내가 휘갈겨 쓴 '내년엔 꼭 선발'. 그 밑에 언제 적으셨는지 모를 한 줄이 있다. \"선생님은 이미 믿는다. 이제 감독님 차례다.\"";
+  if (examAvg(s) < 55)
+    return "작년 생활 일기장을 돌려받았다. {teacher}께서 표지를 톡톡 두드리신다. \"1년 동안 경기 얘기는 마흔 번 나오는데, 시험 얘기는 딱 한 번이더라. '망했다.' 올해는 두 번만 써 봐라.\"";
+  return "{teacher}께서 작년 생활 일기장의 첫 장과 마지막 장을 나란히 펼쳐 보이신다. \"글씨 봐라. 1년 만에 손이 이만큼 커졌다. 공 차는 발만 크는 줄 알았지?\"";
+}
+
+// ── 중3 3월 4주: 마지막 1년 면담 → 졸업식 날 편지 추신 ─
+function lastWishPS(state) {
+  const w = state.flags?.lastWish;
+  if (w === "soccer") return "추신. 3월에 '축구'라고 했지. 저녁마다 운동장 불이 꺼질 때까지 남아 있던 거, 교무실 창문으로 다 봤다. 약속 지켰다.";
+  if (w === "study") return (state.lastExam?.score ?? 0) >= 70
+    ? "추신. 3월에 '공부'라고 했지. 마지막 성적표 봤다. 자랑해도 된다. 선생님은 벌써 교무실에서 자랑하고 다녔다."
+    : "추신. 3월에 '공부'라고 했지. 점수는 생각만큼 안 나왔어도, 시험지 여백마다 끝까지 풀어 본 흔적이 있더라. 선생님은 그게 더 자랑스럽다.";
+  if (w === "friends") return "추신. 3월에 '친구들'이라고 했지. 졸업 사진 찍을 때 다들 네 옆에 서겠다고 밀치더라. 그걸로 답은 됐다.";
+  return "";
+}
+
+// ── 학부모 상담: 엄마가 전해 주는 선생님 말씀 ─
+function parentReport(s) {
+  if (rel(s) >= 65) return "\"선생님이 니 얘기하다가 몇 번을 웃으시더라. 국어 시간에 엉뚱한 질문은 니가 제일 많이 한대. 그게 칭찬이래, 칭찬.\"";
+  if (acad(s) < 50) return "\"성적표 펴시는디 엄마가 고개를 못 들겄더라. 근디 마지막에 그러시대. 쟈는 한 번 붙잡으면 끝까지 가는 애라고. 엄마는 그 말만 들고 왔다.\"";
+  return "\"선생님이 축구를 엄마보다 더 잘 아시더라. 지난 경기 후반에 니가 뭐 했는지까지 다 말하시대. 교실에선 조용한 편이라고, 그것만 좀 걱정하셨어.\"";
+}
+
+// ── 공결 노트: 소년체전(6월 2주) 또는 중3 대표 소집(11월 3주)에서 돌아온 뒤 ─
+function awayKind(s) {
+  const info = turnInfo(s);
+  if (!info) return null;
+  const jc = s.jnCup;
+  if (info.month === 6 && info.week === 2 && jc && jc.grade === info.grade && jc.log?.length) return "jn";
+  const call = s.finale?.call;
+  if (info.grade === 3 && info.month === 11 && info.week === 3 && call?.played && (call.tier === "u15" || call.tier === "golden")) return call.tier;
+  return null;
+}
+function noteLine(s, kind) {
+  if (kind === "u15") return "'국가대표 짝이라고 동네방네 자랑하는 중. 허락은 안 받음.'";
+  if (kind === "golden") return "'골든에이지 다녀온 사람한테는 필기 대여료 두 배.'";
+  const g = gradeOf(s);
+  const goals = s.record.matches.filter(m => m.compId === "jn" && m.grade === g).reduce((a, m) => a + (m.goals || 0), 0);
+  if (goals > 0) return "'중계 봤음. 골 넣은 거 실화냐.'";
+  if (s.jnCup?.medal) return "'메달 축하. 근데 필기 이자는 받는다.'";
+  return "'중계 봤음. 고생했다.'";
+}
+
+// ── 국어 시간 시 쓰기 (중2 9월 2주) ─
+const POEMS = {
+  goal: "「공이 그물에 닿기까지 / 1초가 걸렸다 / 나는 그 1초를 / 아직도 달리고 있다」",
+  bench: "「벤치는 경기장에서 / 하늘이 제일 넓은 자리 / 오늘도 나는 / 구름의 공격 횟수를 센다」",
+  gimbap: "「원정 가는 버스 안 / 은박지를 열면 / 시금치가 빠져 있다 / 엄마는 다 듣고 있었다」",
+};
+const poemChoice = (kind, fx) => ({
+  fx, act: s => {
+    markGrade("poem")(s);
+    const posted = rel(s) >= 65 || acad(s) >= 65;
+    (s.flags ||= {}).poem = { kind, posted, grade: gradeOf(s) };
+  },
+  result: s => `${POEMS[kind]} ${s.flags?.poem?.posted
+    ? "며칠 뒤, 그 시가 복도 게시판에 붙었다. 이름 옆에 선생님 글씨로 작은 별이 하나 그려져 있다."
+    : "돌려받은 원고지에 빨간 펜으로 한 줄. \"셋째 줄이 좋다. 다음엔 게시판이다.\""}`,
+});
+// 봉두예술제(12월 3주)에 덧붙는 한 줄
+function festivalPoemLine(state) {
+  const p = state.flags?.poem;
+  return p?.posted && p.grade === state.calendar.grade
+    ? " 무대로 가는 복도, 게시판에 내 시가 아직 붙어 있다. 누가 그 밑에 연필로 '이거 쓴 사람 축구부 맞음?'이라고 적어 놨다."
+    : "";
+}
+
+const SCHOOL_EVENTS = [
+  // 중1 3월 2주 (data/calendar.js). 예전 t_diary와 같은 이름 — 문장만 네 가지로
+  { id: "t_diary", bg: "ev_classroom", fixed: true, who: "teacher",
+    text: s => diary1Of(s).text,
+    choices: [
+      { mark: "diary_reply", label: "답을 적는다", fx: { teacher: 6, s: { "student.attitude": 1 } }, result: s => diary1Of(s).reply },
+      { label: "그냥 넘긴다", fx: {}, result: "일기장을 덮었다. 다음 주에도 빨간 글씨는 한 줄씩 늘어 있었다." },
+    ] },
+
+  // 중2 3월 2주 (data/calendar.js)
+  { id: "t_diary2", bg: "ev_classroom_talk", fixed: true, who: "teacher",
+    text: diary2Text,
+    choices: [
+      { label: "새 일기장 첫 장에 올해 목표를 적는다", fx: { teacher: 4, s: { "mental.focus": 1, "student.attitude": 1 } },
+        result: "새 일기장 첫 장에 세 줄을 적었다. 축구 하나, 공부 하나, 그리고 하나는 비워 뒀다. \"비워 둔 건 뭐냐?\" \"연말에 채우려고요.\"" },
+      { label: "작년 일기장을 처음부터 넘겨 본다", fx: { morale: 4, s: { "mental.confidence": 1 } },
+        result: "입학식 날, 첫 훈련 날, 처음 졌던 날. 1년 전의 나는 생각보다 열심이었다. 조금 웃겼고, 조금 대견했다." },
+      { label: "쑥스러워서 가방 깊숙이 넣는다", fx: { teacher: 1, morale: 1 },
+        result: "가방 맨 밑에 쑤셔 넣었다. 그날 밤, 결국 이불 속에서 휴대폰 불빛으로 끝까지 다 읽었다." },
+    ] },
+
+  // 중3 3월 4주 (data/calendar.js). 3월 2주는 주장 선거라 뒤로 뺌
+  { id: "t_lastyear", bg: "ev_counsel", fixed: true, who: "teacher",
+    text: "방과 후, 텅 빈 교실. {teacher}께서 책상 두 개를 마주 붙이고 앉으신다. \"중학교 마지막 1년이다. 거창한 계획 말고. 딱 하나만 남기고 간다면, 뭘 남길래?\"",
+    choices: [
+      { label: "축구. 운동장에 다 쏟고 가겠습니다", act: s => { s.flags.lastWish = "soccer"; },
+        fx: { teacher: 2, s: { "mental.competitive": 1, "mental.focus": 0.5 } },
+        result: "\"좋다. 대신 교실에서 졸면 깨운다.\" 선생님이 수첩에 짧게 뭔가 적으셨다. 뭐라고 적었는지는 보이지 않았다." },
+      { label: "공부. 성적표 한 번은 자랑해 보고 싶어요", act: s => { s.flags.lastWish = "study"; },
+        fx: { teacher: 4, s: { "student.academic": 1, "student.attitude": 1 } },
+        result: "선생님이 의외라는 듯 눈썹을 올리셨다. \"좋다. 그 말, 졸업식 날 다시 꺼낸다.\"" },
+      { label: "친구들. 이 반이랑 끝까지 같이 가고 싶어요", act: s => { s.flags.lastWish = "friends"; },
+        fx: { teacher: 3, morale: 3, s: { "mental.teamwork": 1.5 } },
+        result: "선생님이 창밖 운동장을 한참 보시다가 고개를 끄덕이셨다. \"그게 제일 어려운 거다. 근데 제일 오래 남는다.\"" },
+    ] },
+
+  // 중2·중3 3월 1주: 진단평가
+  { id: "diag_test", bg: "ev_exam", trigger: onWeeks("diag", [[3, 1], [3, 2]]), school: true, who: "narr", when: { grades: [2, 3] },
+    text: s => gradeOf(s) === 2
+      ? "새 학기 진단평가. 겨울방학 내내 공만 찼다. 시험지 첫 장을 넘기는데 작년에 배운 공식이 하나도 안 떠오른다. 옆자리 샤프 딸깍이는 소리만 크다."
+      : "중3 진단평가. 시험지를 받자마자 뒤에서 누가 한숨을 쉰다. 마지막 1년의 첫 시험이다. 동계훈련 끝난 지 얼마 안 돼서, 다리보다 머리가 더 굳어 있다.",
+    choices: withMark("diag", [
+      { label: "아는 문제부터 빠르게 푼다", fx: { s: { "mental.focus": 1, "student.academic": 0.5 } },
+        result: s => acad(s) >= 70
+          ? "아는 문제부터 치고 나갔다. 생각보다 많이 남아 있었다. 며칠 뒤 {teacher}께서 결과지를 건네시며 한마디 하셨다. \"방학에 공만 찬 거 맞냐?\""
+          : "아는 문제부터 풀었더니 금방 끝났다. 아는 게 별로 없었다는 뜻이다. {teacher}께서 결과지를 건네시며 말씀하셨다. \"출발선 확인했으면 됐다. 여기서부터다.\"" },
+      { label: "한 문제도 안 버리고 끝까지 붙잡는다", fx: { fatigue: 3, teacher: 2, s: { "student.academic": 1.2 } },
+        result: "종이 울릴 때까지 펜을 놓지 않았다. 반은 틀렸을 거다. 그래도 {teacher}께서 결과지 귀퉁이에 적어 주셨다. '끝까지 쓴 답이 제일 많은 사람.'" },
+      { label: "적당히 찍고 엎드린다", fx: { fatigue: -4, teacher: -2, s: { "student.attitude": -0.5 } },
+        result: "번호 다섯 개를 골고루 찍고 엎드렸다. 성적엔 안 들어간다더니, 결과지는 담임 선생님 책상 위에 고스란히 쌓였다." },
+    ]) },
+
+  // 중1·중2 4월 3주: 학부모 상담 주간 (중3은 9월 3자 진로 상담이 따로 있음)
+  { id: "parent_talk", bg: "ev_family_table", trigger: onWeeks("parent", [[4, 3], [4, 4]]), school: true, who: "mom", when: { grades: [1, 2] },
+    text: "저녁 식탁. 엄마가 숟가락을 내려놓으신다. \"오늘 상담 주간이라 학교 가서 선생님 뵙고 왔다잉.\" 아빠가 국을 뜨다 말고 나를 본다. 엄마 얼굴만 봐서는 좋은 얘기인지 아닌지 모르겠다.",
+    choices: withMark("parent", [
+      { label: "\"선생님이 뭐라셔?\" 하고 먼저 묻는다", fx: { morale: 3, teacher: 2 },
+        result: s => `엄마가 기다렸다는 듯 입을 여신다. ${parentReport(s)} 밥 먹는 내내 귀가 뜨거웠다.` },
+      { label: "모른 척 밥만 먹는다", fx: { fatigue: -2 },
+        result: "국만 떠먹었다. 아빠가 그런 나를 보시더니 한마디 하셨다. \"들은 척이라도 해라. 엄마 오늘 미용실까지 들렀다 갔다.\"" },
+      { label: "엄마랑 다음 시험 계획을 같이 짠다", fx: { morale: -1, s: { "student.academic": 1, "student.attitude": 1 } },
+        result: "엄마가 달력을 가져오셨다. 경기 있는 주는 빨간색, 시험 있는 주는 파란색. 칠하고 보니 파란 칸이 생각보다 가까웠다." },
+    ]) },
+
+  // 5월 3주: 스승의 날 (학년마다 다른 장면. 소년체전에 가 있으면 다음 주 teacher_day_late)
+  { id: "teacher_day1", bg: "ev_present", trigger: onWeeks("tday", [[5, 3], [5, 4]], s => !(late(s) && jnAway(s))), school: true, who: "narr", when: { grades: [1] }, once: true,
+    text: s => (late(s) ? "스승의 날이 주말에 걸려서 월요일 아침으로 미룬 작전. " : "스승의 날 아침. ") + "반 아이 하나가 가방에서 풍선 한 봉지를 몰래 꺼낸다. \"칠판 위쪽에 붙여야 하는데, 키 큰 사람이…\" 반 아이들 눈이 전부 나한테 꽂힌다. 선생님 오시기까지 10분.",
+    choices: withMark("tday", [
+      { label: "의자를 밟고 올라가 풍선을 붙인다", fx: { morale: 5, teacher: 3, s: { "mental.teamwork": 1 } },
+        result: "풍선 열두 개를 붙이고 내려오는 순간 문이 열렸다. {teacher}께서 칠판 위를 올려다보시더니 한참 말이 없으셨다. \"…누가 이렇게 높이 붙였냐.\" 다들 나를 가리켰다." },
+      { label: "복도 끝에서 망을 본다", fx: { morale: 4, teacher: 2, s: { "mental.focus": 0.5 } },
+        result: "계단 아래에서 슬리퍼 소리가 올라왔다. \"온다!\" 교실로 뛰어 들어갔다. 입학하고 제일 빠른 출발이었다." },
+      { label: "롤링페이퍼 내 칸을 고민해서 채운다", fx: { teacher: 5, s: { "student.academic": 0.5 } },
+        result: "한 줄 쓰고 지우고, 또 지웠다. 결국 남긴 건 '국어 시간에 덜 졸겠습니다.' 선생님이 그 칸 앞에서 오래 멈춰 계셨다." },
+    ]) },
+  { id: "teacher_day2", bg: "ev_present", trigger: onWeeks("tday", [[5, 3], [5, 4]], s => !(late(s) && jnAway(s))), school: true, who: "narr", when: { grades: [2] }, once: true,
+    text: s => (late(s) ? "원정 일정에 밀려 한 주 늦어진 스승의 날 준비. 훈련 끝에 " : "스승의 날을 하루 앞둔 훈련 끝. ") + "축구부 2학년끼리 둘러앉았다. {teacher}께 사인볼을 드리자는 데까진 금방 정했는데, 공에 뭐라고 쓸지로 10분째 시끄럽다.",
+    choices: withMark("tday", [
+      { label: "다 같이 등번호와 사인으로 채운다", fx: { morale: 3, teacher: 4, s: { "mental.teamwork": 1.5 } },
+        result: "공 한 바퀴를 사인으로 덮었다. 선생님은 그 공을 교탁 옆에 두셨다. 수업 중에 가끔 그 공을 손으로 굴리며 설명하신다." },
+      { label: "한가운데 '국어도 열심히 하겠습니다'", fx: { morale: 2, teacher: 5, s: { "student.academic": 0.8 } },
+        result: "받아 드신 선생님이 그 문장을 소리 내 읽으셨다. \"증거 남긴 거다, 너희.\" 반 아이들은 웃었고, 축구부만 못 웃었다." },
+      { label: "공을 들고 교무실 앞에서 리프팅을 한다", fx: { morale: 5, teacher: 3, s: { "mental.confidence": 1 } },
+        result: "교무실 앞 복도에서 리프팅 스무 개. 스물한 번째에 공을 선생님 품으로 띄웠다. 받으셨다. 의외로." },
+    ]) },
+  { id: "teacher_day3", bg: "ev_present", trigger: onWeeks("tday", [[5, 3], [5, 4]], s => !(late(s) && jnAway(s))), school: true, who: "narr", when: { grades: [3] }, once: true,
+    text: s => (late(s) ? "스승의 날이 주말이라 월요일로 미뤘다. 아침 교실, " : "스승의 날 아침. ") + "칠판 가득 반 아이들 글씨다. '{teacher}, 3년 동안 고생하셨습니다.' 교실에 들어오신 선생님이 칠판만 보고 서 계신다. 아무도 먼저 입을 못 뗀다. 누군가는 시작해야 하는데.",
+    choices: withMark("tday", [
+      { label: "먼저 박수를 친다", fx: { morale: 5, teacher: 4, s: { "mental.teamwork": 1 } },
+        result: "내 박수가 제일 컸다. 곧 열댓 명의 박수가 따라왔다. 선생님은 칠판 쪽으로 돌아서서 안경을 닦으셨다. 오래 닦으셨다." },
+      { label: "밤새 쓴 편지를 꺼내 드린다", fx: { teacher: 6, morale: 3 },
+        result: "선생님은 편지를 그 자리에서 열려다 말고 주머니에 넣으셨다. \"이건 퇴근하고 읽는다. 여기서 읽으면 수업 못 한다.\"" },
+      { label: "축구부답게 \"차렷, 경례!\"를 외친다", fx: { morale: 6, teacher: 3, s: { "mental.confidence": 1 } },
+        result: "\"차렷! 선생님께 경례!\" 반 아이들이 운동부처럼 우렁차게 따라 했다. 선생님이 웃음을 참다 결국 터지셨다. \"국어 시간에도 이렇게 대답 좀 해라.\"" },
+    ]) },
+  // 소년체전에 가 있느라 스승의 날을 놓친 해 (돌아온 주는 체전 이야기가 먼저라, 밀리면 6월 1주)
+  { id: "teacher_day_late", bg: "ev_classroom_talk", school: true, who: "teacher", cool: 30,
+    trigger: onWeeks("tlate", [[5, 4], [6, 1]], jnAway),
+    text: "소년체전에서 돌아와 정신없이 며칠이 지났다. 교탁 옆 게시판에 롤링페이퍼가 아직 붙어 있다. 스승의 날에 반 아이들이 쓴 거다. 딱 한 칸이 비어 있다. 내 이름이 적힌 칸.",
+    choices: withMark("tlate", [
+      { label: "지금이라도 그 칸을 채운다", fx: { teacher: 5, morale: 3 },
+        result: s => s.jnCup?.medal
+          ? "'늦어서 죄송합니다. 대신 메달 얘기는 선생님께 제일 먼저 해 드릴게요.' 다음 날 그 밑에 빨간 글씨가 붙었다. \"메달 없어도 들으러 간다.\""
+          : "'늦어서 죄송합니다. 체전 얘기는 선생님께 제일 먼저 해 드릴게요.' 다음 날 그 밑에 빨간 글씨가 붙었다. \"점심시간, 교무실. 다 듣는다.\"" },
+      { label: "교무실로 직접 찾아간다", fx: { teacher: 6, s: { "mental.confidence": 0.5 } },
+        result: "교무실 문을 두드렸다. 선생님이 의자를 돌려 앉으시더니 한 손으로 내 머리를 헝클어 놓으셨다. \"중계 다 봤다. 그걸로 선물 쳐 주마.\"" },
+    ]) },
+
+  // 6·9월 비 오는 날: 체육 시간이 국어 시간으로
+  { id: "rainy_pe", bg: "ev_umbrella", school: true, who: "teacher", when: { months: [6, 9] }, weight: 8, cool: 30,
+    text: "아침부터 장대비. 운동장이 호수가 됐다. 체육이 국어로 바뀌었다는 말에 반 전체가 책상에 엎어지는데, {teacher}께서 노트북을 켜신다. 화면에 축구 경기가 뜬다. \"오늘 해설은 축구부가 한다.\"",
+    choices: [
+      { label: "목소리를 깔고 해설을 시작한다", fx: { morale: 5, teacher: 3, s: { "mental.confidence": 1.5 } },
+        result: "\"아, 왼쪽 측면! 여기서 크로스… 아닙니다, 다시 뒤로!\" 처음엔 웃던 아이들이 후반엔 진짜로 소리를 질렀다. 선생님이 칠판 구석에 적으셨다. '현장감: 만점.'" },
+      { label: "칠판에 전술을 그려 가며 설명한다", fx: { teacher: 4, s: { "position": 0.5, "mental.focus": 0.5 } },
+        result: "화살표와 동그라미로 칠판이 가득 찼다. 선생님이 맨 뒤에서 팔짱을 끼고 보시다가 고개를 끄덕이셨다. \"이걸 글로 옮기면 설명문이다. 다음 주 수행평가, 이거다.\"" },
+      { label: "쑥스러워서 옆자리에 넘긴다", fx: { morale: 2, teacher: 1 },
+        result: "볼펜을 마이크 삼아 옆자리에 넘겼다. 그 친구 해설은 엉망이었고, 그래서 제일 웃겼다. 비 오는 날이 이 정도면 나쁘지 않다." },
+    ] },
+
+  // 공결 노트: 학교를 비우고 돌아온 뒤 짝이 내미는 공책
+  { id: "gongyeol_note", bg: "ev_seatmate", school: true, who: "narr", cool: 20,
+    trigger: s => !!awayKind(s) && !doneThisGrade(s, "note"),
+    text: s => {
+      const k = awayKind(s) || "jn";
+      const head = k === "jn"
+        ? "소년체전에 다녀온 사이 진도가 저만큼 나가 있다. 기말까지 2주. 막막해하는데 짝이 공책 한 권을 슥 밀어 준다. \"다 적어 놨어.\""
+        : `${k === "u15" ? "대표팀 소집" : "골든에이지 훈련"}에 다녀온 사이 사흘 치 수업이 비었다. 짝이 공책을 내밀며 묻는다. "가서 밥은 잘 먹었냐?"`;
+      return `${head} 맨 뒷장 귀퉁이에 작은 글씨가 있다. ${noteLine(s, k)}`;
+    },
+    choices: withMark("note", [
+      { label: "귀퉁이에 답장을 적어 돌려준다", fx: { morale: 4, s: { "student.academic": 1.5 } },
+        result: "'고맙다. 이자는 시험 끝나고 떡볶이로.' 돌려받은 공책 귀퉁이에 답이 또 와 있었다. '곱빼기로.'" },
+      { label: "매점에서 빵을 사 온다", fx: { morale: 5, s: { "student.academic": 1, "mental.teamwork": 0.5 } },
+        result: "소보로빵 두 개를 내밀었더니 짝이 하나를 도로 내 쪽으로 밀었다. \"반씩. 필기도 반은 네가 정리해.\"" },
+      { label: "내 방식으로 다시 정리한다", fx: { fatigue: 4, s: { "student.academic": 2.2, "mental.focus": 0.5 } },
+        result: "짝의 필기를 옮겨 적으며 모르는 데마다 동그라미를 쳤다. 동그라미가 열두 개. 다음 날 그 열두 개를 들고 {teacher}께 갔다." },
+    ]) },
+
+  // 중2 9월 2주: 국어 시간 시 쓰기 → 게시판에 붙으면 12월 봉두예술제에 한 줄
+  { id: "poem_class", bg: "ev_classroom", trigger: onWeeks("poem", [[9, 2], [9, 3]]), school: true, who: "teacher", when: { grades: [2] }, once: true,
+    text: "국어 시간, {teacher}께서 원고지를 한 장씩 나눠 주신다. \"오늘 주제는 축구다. 축구부만 쓰라는 거 아니고, 다 같이.\" 반 아이들이 일제히 나를 돌아본다. \"{given|아/야}, 너는 세 편 써도 된다.\"",
+    choices: [
+      { label: "골 넣던 순간을 쓴다", ...poemChoice("goal", { teacher: 3, s: { "mental.confidence": 1, "student.academic": 0.8 } }) },
+      { label: "벤치에서 본 하늘을 쓴다", ...poemChoice("bench", { teacher: 4, s: { "mental.focus": 1, "student.academic": 1 } }) },
+      { label: "엄마 김밥을 쓴다", ...poemChoice("gimbap", { teacher: 3, morale: 4, s: { "student.academic": 0.8 } }) },
+    ] },
+];
+
+return { seed01, diary1Of, lastWishPS, festivalPoemLine, SCHOOL_EVENTS };
+})();
+(__fix["data/school.js"] || []).forEach(f => f());
+
 // ── data/endings.js
 __m["data/endings.js"] = (function () {
 
@@ -2721,6 +2992,7 @@ return { ENDINGS, GRADE_INFO };
 
 // ── js/engine/career.js
 __m["js/engine/career.js"] = (function () {
+const {lastWishPS} = __m["data/school.js"];
 const {HIGH_SCHOOLS, HS_TIERS} = __m["data/world.js"];
 const {ENDINGS} = __m["data/endings.js"];
 const {DETAIL_POS, POSITIONS} = __m["data/player.js"];
@@ -2731,6 +3003,7 @@ const {person} = __m["js/engine/relations.js"];
 const {clamp, getPath} = __m["js/rng.js"];
 const {ukey} = __m["js/userkey.js"];
 // 진로: 진학 상담(중3 10월), 국가대표 선발(중3 12월), 엔딩 판정(졸업)
+
 
 
 
@@ -2952,6 +3225,10 @@ function decideEnding(state) {
 function teacherLetter(state) {
   const t = state.relations.teacher ?? 50, n = state.player.name;
   const sign = `— ${STAFF.teacher.replace(/\s*선생님$/, "")}`;
+  const ps = lastWishPS(state);                       // 중3 3월 면담에서 고른 답이 추신으로 돌아옴 (§142)
+  return teacherLetterBody(state, t, n, sign) + (ps ? `\n\n${ps}` : "");
+}
+function teacherLetterBody(state, t, n, sign) {
   if (t >= 70) return `${n}에게.\n\n3년 동안 운동장에서 제일 먼저 뛰고, 교실에서도 끝까지 버티던 너를 기억한다. 넘어지는 날도 있었지. 그래도 너는 매번 일어났다.\n\n고등학교에 가서도 그 모습 그대로면 된다. 그리고 나중에, 어른이 되어서 꼭 선생님을 찾아와라. 어떻게 컸는지 직접 보고 싶다.\n\n${sign}`;
   if (t >= 45) return `${n}에게.\n\n축구화 끈 묶는 손이 3년 사이에 많이 커졌더라. 운동장에서 보낸 시간만큼 교실에서 보낸 시간도 너를 만들었다는 걸, 언젠가는 알게 될 거다.\n\n어디서 뛰든 응원한다. 시간이 지나 생각나면 꼭 한번 선생님을 찾아와라.\n\n${sign}`;
   return `${n}에게.\n\n솔직히 말하면, 교실에서는 너와 이야기할 기회가 많지 않았다. 그게 내내 마음에 걸렸다. 그래도 운동장에서 뛰는 너를 창문으로 자주 봤다.\n\n다음 3년은 공도 사람도 조금 더 가까이 두고 지내라. 그렇게 될 거라고 믿는다. 그리고 언제든 좋으니 꼭 선생님을 찾아와라. 그때는 못다 한 이야기를 길게 하자.\n\n${sign}`;
@@ -3357,6 +3634,268 @@ return { FIN_AT, finaleOf, fillF, CALL_NEED, callScore, callTier, makeCall, fina
 })();
 (__fix["js/engine/finale.js"] || []).forEach(f => f());
 
+// ── data/events5.js
+__m["data/events5.js"] = (function () {
+const {turnInfo} = __m["js/engine/calendar.js"];
+const {chance} = __m["js/rng.js"];
+const {seed01} = __m["data/school.js"];
+// 새 이벤트 3종: 류봉두 선생님의 시험 내기(2부작), 유튜브 개인기 도전, 크로스바 내기
+// 형식은 data/events.js와 같습니다. 여기서 새로 쓰는 표시:
+//   resolve: (s) => ({ fx, result }) — 확률로 갈리는 선택. 한 번 뽑은 결과로 효과와 문장이 같이 정해짐 (js/engine/events.js)
+//   trigger: (s) => true 인 주에 반드시 찾아옴 (앞선 선택을 이어받는 이야기)
+//   priority: 날짜·상황으로 찾아오는 이야기끼리 겹칠 때 먼저 나오는 순서
+
+
+// ── 류봉두 선생님의 시험 내기 (§142) ─────────────────────
+// 학기에 한 번. 그 학기 첫 시험 앞에 반반 확률(저장 파일마다 고정), 안 왔으면 두 번째 시험 앞에.
+// 중3 2학기는 첫 시험 앞에 '마지막 내기'(letter)로 반드시. 중1 1학기는 자유학기라 시험이 없음.
+// 무엇을 거는지는 다섯 묶음(BET) 가운데 아직 안 쓴 것에서 뽑힘. 예전 저장 파일의 내기(kind 없음)는 아이스크림
+
+const examNextWeek = s => { const n = turnInfo(s, 1); return !!n?.exam && !n.exam.free; };
+const nextExamName = s => turnInfo(s, 1)?.exam?.name || "정기시험";
+const semKey = s => { const n = turnInfo(s, 1); return n ? `${n.grade}-${n.exam?.semester ?? n.semester}` : ""; };
+const firstExamOfSem = s => [5, 10].includes(turnInfo(s, 1)?.month);
+const lastBet = s => { const n = turnInfo(s, 1); return n?.grade === 3 && (n.exam?.semester ?? n.semester) === 2; };
+function betSlot(s) {
+  if (!examNextWeek(s) || s.flags?.teacherBet) return false;
+  const key = semKey(s);
+  if (s.flags?.betDone?.[key]) return false;
+  if (lastBet(s)) return firstExamOfSem(s);
+  return firstExamOfSem(s) ? seed01(s, "bet" + key) < 0.5 : true;
+}
+const KINDS = ["ice", "tteok", "keeper", "picket"];
+function kindFor(s) {
+  if (lastBet(s)) return "letter";
+  const used = s.flags?.betKinds || [];
+  const pool = KINDS.filter(k => !used.includes(k));
+  const list = pool.length ? pool : KINDS;
+  return list[Math.floor(seed01(s, "betkind" + semKey(s)) * list.length) % list.length];
+}
+// 내기 목표: 지금 학업 + 3 (중1은 처음이라 + 2, 최대 95). 문장과 기록이 같은 값을 쓰도록 한 곳에서만 계산
+const betTarget = s => Math.min(95, Math.round(s.player.stats.student.academic) + (turnInfo(s, 1)?.grade === 1 ? 2 : 3));
+// 제안 내용은 처음 보여 줄 때 한 번 정해 두고(그림·문장·선택 결과가 같은 값을 쓰게), 그 주가 지나면 새로 정함
+const offerOf = s => {
+  const o = s.flags?.betOffer;
+  if (o && o.turn === s.calendar.turn) return o;
+  return (s.flags.betOffer = { turn: s.calendar.turn, kind: kindFor(s), target: betTarget(s), exam: nextExamName(s), grade: turnInfo(s, 1)?.grade });
+};
+// 제안을 받았든 거절했든 이번 학기 내기는 끝. 쓴 묶음은 다음 학기에 다시 안 나옴
+function betTaken(s) {
+  const o = s.flags.betOffer;
+  ((s.flags.betDone ||= {}))[semKey(s)] = true;
+  if (o?.kind) (s.flags.betKinds ||= []).push(o.kind);
+  s.flags.betOffer = null;
+}
+const kindOf = s => s.flags?.teacherBet?.kind || "ice";
+// 결과 판정: 그 시험 주에 받은 점수 (기록이 없으면 지금 학업)
+const betScore = s => {
+  const b = s.flags?.teacherBet;
+  if (b && s.lastExam?.turn === b.examTurn && s.lastExam.score != null) return Math.round(s.lastExam.score);
+  return Math.round(s.player.stats.student.academic);
+};
+// 내기가 걸려 있고 시험 주가 지났으면 결과 이야기. 8주가 지난 내기는 지운다 (묵은 이야기가 뒤늦게 튀어나오지 않게)
+const betDue = s => {
+  const b = s.flags?.teacherBet;
+  if (!b || b.examTurn == null) return false;
+  const gap = s.calendar.turn - b.examTurn;
+  if (gap > 8) { s.flags.teacherBet = null; return false; }
+  return gap > 0;
+};
+const betWon = s => { const b = s.flags?.teacherBet; return !!b && betScore(s) >= (b.target ?? 0); };
+const T = s => s.flags?.teacherBet?.target ?? 0;
+const GAP = s => Math.max(1, T(s) - betScore(s));
+
+// 다섯 묶음. offer: 제안 / yes·no: 제안에 대한 답 / win·lose: 결과 장면 [문장, 선택지 둘]
+// 선택지는 [이름, 효과, 결과 문장]. 이름에 쓰는 {betW0} 같은 자리는 js/engine/events.js eventVars가 채움
+const BET = {
+  ice: {
+    bg: "ev_teacher_bet", winBg: "ev_teacher_bet", loseBg: "ev_classroom",
+    offer: (o) => `종례 끝 무렵, {teacher}께서 교탁 위에 아이스크림 컵 하나를 올려놓으신다. 반 아이들 눈이 일제히 거기로 쏠린다. "{given|아/야}, 다음 주 ${o.exam}. 평균 ${o.target}점 넘기면 우리 반 전원 이거다. 못 넘기면? 2주 동안 아침 8시에 나랑 자습."`,
+    yes: o => `선생님이 출석부 귀퉁이에 '${o.target}점'이라고 적으셨다. 반 아이들이 책상을 두드린다. 등 뒤에서 누가 속삭였다. "야, 진짜 해라."`,
+    no: "\"그래, 억지로 걸 내기는 아니지.\" 선생님이 아이스크림을 도로 가방에 넣으셨다. 반 아이들 한숨이 교실 바닥에 깔렸다.",
+    win: [s => `성적표가 나왔다. 평균 ${betScore(s)}점, 걸어 둔 ${T(s)}점을 넘겼다. 종례 시간, {teacher}께서 커다란 비닐봉지를 들고 들어오신다. 봉지 밖으로 냉기가 흘러나온다. "약속은 약속이다. 줄 서."`, [
+      ["맨 앞에 서서 받는다", { morale: 10, teacher: 4, s: { "student.attitude": 2, "mental.confidence": 1 } },
+        "제일 먼저 받았다. 선생님이 내 컵에만 숟가락을 꽂아 주셨다. \"오늘 주인공 몫.\""],
+      ["봉지를 받아 반 아이들에게 나눠 준다", { morale: 8, teacher: 6, rel: { friend: 6 }, s: { "student.attitude": 2, "mental.teamwork": 1.5 } },
+        "한 명씩 손에 쥐여 줬다. 마지막 하나가 남아 선생님께 내밀었더니 손사래를 치신다. \"됐다. 오늘 반 분위기 만든 사람이 먹어.\""]]],
+    lose: [s => `성적표가 나왔다. 평균 ${betScore(s)}점. ${T(s)}점까지 ${GAP(s)}점이 모자랐다. {teacher}께서 분필을 내려놓으신다. "다음 주 월요일부터 2주. 아침 8시, 교실."`, [
+      ["아침 8시보다 먼저 나와 앉는다", { fatigue: 10, morale: -2, teacher: 3, s: { "student.academic": 2, "student.attitude": 1 } },
+        "월요일 아침 7시 55분. 불 꺼진 교실에 먼저 앉아 있었더니 선생님이 문을 열다 멈칫하셨다. \"…오늘은 내가 졌네.\" 2주 동안 국어 문제집 한 권이 끝났다."],
+      ["틀린 문제부터 들고 간다", { fatigue: 8, morale: -1, teacher: 4, s: { "student.academic": 2 } },
+        "자습 첫날, 틀린 문제를 들고 갔다. 선생님이 한참 보시더니 빨간 펜을 꺼내셨다. \"이건 실수고, 이건 모르는 거다. 모르는 것부터 하자.\""]]],
+  },
+  tteok: {
+    bg: "ev_classroom_talk", winBg: "ev_cafeteria", loseBg: "ev_hallway",
+    offer: (o) => `종례 시간, {teacher}께서 칠판 구석에 떡볶이를 그리신다. 솜씨가 별로라 누가 "그거 김밥이에요?" 하고 묻는다. "떡볶이다. {given|아/야}, 다음 주 ${o.exam} 평균 ${o.target}점. 넘기면 시험 끝나는 날 우리 반 떡볶이 파티. 못 넘기면 일주일 동안 교실 청소는 너 혼자."`,
+    yes: o => `대답이 나가기도 전에 반 아이들이 먼저 소리를 질렀다. 선생님이 떡볶이 그림 밑에 '${o.target}점'이라고 쓰시고, 시험 끝날 때까지 아무도 지우지 말라고 하셨다.`,
+    no: "\"알았다.\" 선생님이 칠판의 떡볶이를 손바닥으로 쓱 지우셨다. 뒷자리에서 누가 아깝다고 중얼거렸다.",
+    win: [s => `시험 끝나는 날 오후. 교실 뒤에 책상 네 개를 붙여 놓고, {teacher}께서 커다란 떡볶이 통을 내려놓으신다. 평균 ${betScore(s)}점. 칠판 구석의 '${T(s)}점'은 아직 그대로다.`, [
+      ["선생님 앞접시부터 챙겨 드린다", { morale: 8, teacher: 6, s: { "student.attitude": 1, "mental.teamwork": 1 } },
+        "앞접시를 내밀자 선생님이 어묵 하나를 내 접시로 도로 옮기셨다. \"주인공이 먼저 먹어야지.\" 떡볶이는 좀 매웠고, 다들 물을 세 컵씩 마셨다."],
+      ["다 같이 사진부터 찍자고 한다", { morale: 10, teacher: 3, rel: { friend: 5 }, s: { "mental.teamwork": 1.5 } },
+        "떡볶이 통을 가운데 두고 다 같이 찍었다. 선생님은 사진 끝에 반쯤 잘려 나왔다. 그 사진이 한 달 동안 반 단톡방 프로필이었다."]]],
+    lose: [s => `평균 ${betScore(s)}점. ${T(s)}점에 ${GAP(s)}점 모자랐다. 종례가 끝나자 {teacher}께서 대걸레를 내 자리 옆에 세워 두신다. "일주일. 창틀까지."`, [
+      ["군말 없이 혼자 다 한다", { fatigue: 8, morale: -2, teacher: 4, s: { "student.attitude": 2 } },
+        "닷새 동안 혼자 쓸고 닦았다. 마지막 날 창틀을 닦고 있는데, 책상 위에 음료수 한 병이 놓여 있었다. 누가 뒀는지는 끝까지 안 알려 주셨다."],
+      ["청소하면서 영어 단어를 외운다", { fatigue: 7, teacher: 2, s: { "student.academic": 1.5, "mental.focus": 0.5 } },
+        "대걸레질 한 번에 단어 하나. 일주일에 백이십 개가 남았다. \"바닥보다 네 머리가 더 반짝이겠다.\" 선생님 말씀이다."]]],
+  },
+  keeper: {
+    bg: "ev_classroom_talk", winBg: "ev_kids", loseBg: "ev_present",
+    offer: (o) => `{teacher}께서 칠판에 골대 하나를 그리시더니 분필을 내려놓으신다. "다음 주 ${o.exam}. {given|이/가} 평균 ${o.target}점 넘기면, 그다음 체육 시간에 우리 반 대 선생님 팀 축구한다. 골키퍼는… 내가 선다." 교실이 뒤집어졌다. "대신 못 넘기면 국어 시간에 시 한 편 통째로 외워서 앞에 나와 읊는다."`,
+    yes: () => "\"선생님, 다치셔도 몰라요.\" 누가 그러자 선생님이 안경을 고쳐 쓰셨다. \"대학 때 과 대표 골키퍼였다.\" 믿는 사람은 아무도 없었다.",
+    no: "\"그래? 아쉽네. 장갑도 사 놨는데.\" 선생님이 진짜로 서랍에서 골키퍼 장갑을 꺼내 보이셨다. 반 아이들이 일제히 나를 쳐다봤다.",
+    win: [s => `체육 시간, 우리 반 대 선생님 팀. 넥타이를 푼 {teacher}께서 장갑을 끼고 골대 앞에 서 계신다. 평균 ${betScore(s)}점이 만든 경기다. 마침 페널티킥. 반 아이들이 전부 나를 본다.`, [
+      ["발 안쪽으로 살살 굴려 드린다", { morale: 6, teacher: 6, s: { "mental.teamwork": 1 } },
+        "발 안쪽으로 살짝 굴렸다. 선생님이 몸을 날려 공을 끌어안으셨다. 바지에 흙이 잔뜩 묻었는데도, 그날 하루 종일 웃고 다니셨다."],
+      ["진심으로 구석을 찌른다", { morale: 8, teacher: 3, s: { "mental.confidence": 1.5, "tech.shoot": 0.5 } },
+        "골망이 출렁였다. 선생님은 반대쪽으로 넘어진 채 하늘을 보고 누워 계셨다. \"…다음 내기는 각오해라.\""]]],
+    lose: [s => `평균 ${betScore(s)}점. ${T(s)}점에는 ${GAP(s)}점 못 미쳤다. 다음 국어 시간, {teacher}께서 시집 한 권을 내 책상에 올려놓으신다. "고르는 건 네 맘. 금요일까지."`, [
+      ["제일 짧은 시를 고른다", { morale: 1, teacher: 1, s: { "student.academic": 0.8 } },
+        "네 줄짜리 시를 골랐다. 금요일, 반 아이들 앞에서 15초 만에 끝냈다. 선생님이 웃으셨다. \"규칙 위반은 아니지.\""],
+      ["제일 긴 시를 고른다", { fatigue: 4, teacher: 5, s: { "student.academic": 2, "mental.focus": 1, "mental.confidence": 1 } },
+        "세 쪽짜리 시를 골랐다. 버스에서, 샤워하면서, 잠들기 전에 외웠다. 금요일, 마지막 줄까지 한 번도 막히지 않았다. 박수는 선생님이 제일 먼저 치셨다."]]],
+  },
+  picket: {
+    bg: "ev_classroom_talk", winBg: "ev_classroom_talk", loseBg: "ev_present",
+    offer: (o) => `"{given|아/야}, 선생님이 요즘 네 경기를 한 번도 못 봤다." {teacher}께서 출석부를 덮으신다. "다음 주 ${o.exam}, 평균 ${o.target}점. 넘기면 다음 경기에 선생님이 직접 간다. 피켓 들고. 못 넘기면 일주일 동안 국어 시간 판서는 네가 한다."`,
+    yes: () => "반 아이들이 벌써 피켓 문구를 짜기 시작했다. \"'고흥의 메시' 어때요?\" 선생님이 고개를 저으셨다. \"문구는 내가 쓴다. 국어 선생님이다.\"",
+    no: "\"부끄러워서 그러냐? 알았다.\" 선생님이 웃으며 출석부를 집어 드셨다. 그래도 문 앞에서 한 번 돌아보셨다. \"경기 일정은 알려 줘라.\"",
+    win: [s => `평균 ${betScore(s)}점, ${T(s)}점을 넘겼다. 종례 시간, {teacher}께서 돌돌 만 하드보드지를 흔들어 보이신다. "다음 경기 언제냐?"`, [
+      ["경기 날짜를 알려 드린다", { morale: 8, teacher: 4, s: { "mental.confidence": 1 } },
+        "날짜를 불러 드렸다. 선생님이 탁상 달력에 동그라미를 두 번 치셨다. 피켓에 뭐라고 쓰셨는지는 끝까지 안 보여 주셨다."],
+      ["\"너무 크게는 쓰지 마세요\" 하고 부탁드린다", { morale: 6, teacher: 5 },
+        "\"글씨 크기는 국어 선생님 마음이다.\" 선생님이 피켓을 등 뒤로 숨기셨다. 반 아이들이 킥킥 웃었다."]]],
+    lose: [s => `평균 ${betScore(s)}점. ${GAP(s)}점이 모자랐다. 다음 날 국어 시간, {teacher}께서 분필 통을 내 책상에 올려놓으신다. "일주일. 글씨는 크고 바르게."`, [
+      ["또박또박 받아 적는다", { fatigue: 3, teacher: 3, s: { "student.academic": 1.5, "student.attitude": 1 } },
+        "칠판 앞에 서니 선생님 말씀이 한 글자도 안 빠지고 들어왔다. 받아 적으려면 들어야 하니까. 일주일 뒤, 내 공책 필기가 반에서 제일 빼곡했다."],
+      ["글씨 대신 그림으로 정리해 본다", { morale: 2, teacher: 2, s: { "student.academic": 0.8, "mental.confidence": 1 } },
+        "시에 나오는 장면을 칠판에 그렸다. 바다, 배, 그리고 왜인지 골대. 선생님이 한참 보시더니 지우지 말라고 하셨다. \"골대는 빼고.\""]]],
+  },
+  letter: {
+    bg: "ev_classroom_talk", winBg: "ev_note", loseBg: "ev_library",
+    offer: (o) => `종례 뒤 반 아이들이 다 나가고, {teacher}께서 부르신다. "{given|아/야}, 선생님이랑 하는 내기, 이번이 마지막이다." 교탁 위에 편지 봉투가 하나 놓인다. 아직 비어 있다. "${o.exam}, 평균 ${o.target}점. 넘기면 이 봉투 채워서 준다. 못 넘기면 졸업 문집에 원고 한 장 더 써라."`,
+    yes: () => "\"하겠습니다.\" 선생님이 봉투를 도로 서랍에 넣으셨다. 서랍 닫히는 소리가 이상하게 오래 남았다.",
+    no: "\"그래. 마지막이라 더 부담됐구나.\" 선생님은 봉투를 서랍에 넣으셨다. \"그래도 이건 버리지 않고 둔다.\"",
+    win: [s => `평균 ${betScore(s)}점. 마지막 내기도 넘겼다. 다음 날 아침, 내 책상 서랍에 그 봉투가 들어 있었다. 이번엔 두툼했다.`, [
+      ["그 자리에서 열어 본다", { morale: 10, teacher: 4, s: { "mental.confidence": 1.5 } },
+        "선생님 글씨로 한 장 가득. 축구 얘기는 한 줄도 없고, 3년 동안 국어 시간에 내가 던진 엉뚱한 질문들만 적혀 있었다. 마지막 줄. \"그 질문들 덕에 선생님도 수업이 즐거웠다.\""],
+      ["집에 가서 혼자 읽는다", { morale: 8, teacher: 4, s: { "mental.focus": 1 } },
+        "불을 끄고 스탠드만 켜고 읽었다. 두 번 읽었다. 다 읽고 나서 봉투를 축구화 상자에 넣었다. 졸업식 날까지 아무한테도 보여 주지 않았다."]]],
+    lose: [s => `평균 ${betScore(s)}점. 마지막 내기는 ${GAP(s)}점 차이로 졌다. {teacher}께서 원고지 한 묶음을 건네신다. "졸업 문집. 한 장 더. 주제는 자유."`, [
+      ["3년 동안의 국어 시간을 쓴다", { morale: 2, teacher: 6, s: { "student.academic": 1.5 } },
+        "졸던 날, 질문한 날, 발표를 망친 날. 쓰다 보니 원고지가 두 장이 됐다. 선생님은 그 글을 문집 맨 앞에 실으셨다."],
+      ["축구 이야기를 쓴다", { morale: 2, teacher: 3, s: { "mental.confidence": 1, "mental.focus": 1 } },
+        "첫 경기 벤치에서 본 하늘부터 썼다. 원고지가 모자랐다. 돌려받은 원고 끝에 빨간 펜으로 한 줄. \"다음 장은 고등학교 가서 써라.\""]]],
+  },
+};
+// 중1 첫 내기에만 붙는 말
+const firstNote = o => (o.grade === 1 ? " 선생님이 덧붙이신다. \"처음이니까 목표는 좀 낮게 잡았다.\"" : "");
+
+// 선택지 이름 자리 ({betW0} {betW1} {betL0} {betL1}) — 이벤트 화면에서 채움
+function betVars(state) {
+  const k = BET[kindOf(state)];
+  return { betW0: k.win[1][0][0], betW1: k.win[1][1][0], betL0: k.lose[1][0][0], betL1: k.lose[1][1][0] };
+}
+// 피켓 (D 묶음): 다음 경기 시작 줄 (js/engine/match/tactics.js) / 경기 뒤 문자 (js/engine/season.js)
+const PICKET = {
+  line: (num, given, score, far) => `${far ? "방학인데, 여기까지 오셨다. " : ""}관중석 맨 앞줄, 류봉두 선생님이 하드보드지 피켓을 머리 위로 드신다. 붓으로 쓴 큼지막한 글씨. "${num}번 ${given}! 평균 ${score}점의 발끝을 믿는다"`,
+  bench: "벤치에 앉아 있는데도 피켓은 정확히 이쪽을 향해 있다.",
+  teacher: {
+    win: "피켓은 교무실 사물함 위에 세워 뒀다. 버리기엔 글씨가 너무 잘 써졌다.\n\n이기니까 선생님 목이 다 쉬었다.",
+    draw: "비긴 경기도 끝까지 볼 만하더라. 피켓은 다음에 또 쓸 수 있게 잘 말아 뒀다.",
+    loss: "졌어도 선생님은 오늘 경기 재밌게 봤다. 피켓은 버리지 않는다. 다음에 또 들고 간다.",
+  },
+  mail: {
+    win: "선생님 피켓 사진 반단톡에 올라옴 ㅋㅋㅋ\n이겼으니까 오늘은 안 놀림\n근데 글씨 진짜 크더라",
+    draw: "선생님 피켓 반단톡에 올라옴 ㅋㅋ\n비긴 거 선생님이 더 아쉬워하심\n교무실에서 \"후반 그 패스만 들어갔으면\" 하면서 해설 중이래",
+    loss: "선생님 피켓 사진 반단톡에 올라옴\n졌는데도 끝까지 들고 계셨대\n내일 국어 시간에 선생님 아무 말 안 하실 거니까 너도 하지 마",
+  },
+};
+
+// 피켓을 들고 오시는 경기: 내기에 이긴 뒤 처음 열리는 고흥FC 경기 (대표 소집·소년체전·고교 연습경기·초등부 경기는 빼고). 12주가 지나면 없던 일로
+function picketOn(state, fx) {
+  const pk = state.flags?.picket;
+  if (!pk) return null;
+  if (state.calendar.turn - pk.turn > 12) { state.flags.picket = null; return null; }
+  if (fx.sel || fx.jn || fx.comp === "jn" || fx.comp === "hs" || fx.elementary) return null;
+  return pk;
+}
+
+const clearBet = s => { if (s.flags) s.flags.teacherBet = null; };
+const settle = (kind, side, i) => s => {
+  const c = BET[kind][side][1][i];
+  return { fx: c[1], result: c[2] };
+};
+const resultChoices = side => [0, 1].map(i => ({
+  label: `{bet${side === "win" ? "W" : "L"}${i}}`,
+  act: s => {
+    if (side === "win" && kindOf(s) === "picket") s.flags.picket = { turn: s.calendar.turn, score: betScore(s) };
+    if (side === "win" && kindOf(s) === "letter") s.flags.betLetter = true;
+    s.flags.betResult = { kind: kindOf(s), won: side === "win", turn: s.calendar.turn };
+  },
+  resolve: s => { const r = settle(kindOf(s), side, i)(s); clearBet(s); return r; },
+}));
+
+const EVENTS_NEW = [
+  // ── 류봉두 선생님의 시험 내기 (1화: 제안 / 2화: 결과 — 성공·실패로 나눠 둠) ──
+  { id: "teacher_bet_start", bg: s => BET[offerOf(s).kind].bg, who: "teacher", school: true, cool: 4, priority: 1,
+    trigger: betSlot,
+    text: s => { const o = offerOf(s); return BET[o.kind].offer(o) + firstNote(o); },
+    choices: [
+      { label: "해 보겠습니다", fx: { teacher: 3, morale: 4 },
+        act: s => {
+          const o = offerOf(s);
+          s.flags.teacherBet = { target: o.target, kind: o.kind, examTurn: s.calendar.turn + 1, startTurn: s.calendar.turn };
+        },
+        result: s => { const o = offerOf(s); const r = BET[o.kind].yes(o); betTaken(s); return r; } },
+      { label: "부담스러워서 못 하겠습니다", fx: { teacher: -1, morale: -1, s: { "student.attitude": -1 } },
+        result: s => { const r = BET[offerOf(s).kind].no; betTaken(s); return r; } },
+    ] },
+
+  // 내기가 걸린 주의 성적이 목표를 넘겼을 때만 열림
+  { id: "teacher_bet_win", bg: s => BET[kindOf(s)].winBg, who: "teacher", school: true, cool: 4, priority: 3,
+    trigger: s => betDue(s) && betWon(s),
+    text: s => BET[kindOf(s)].win[0](s),
+    choices: resultChoices("win") },
+
+  // 목표에 닿지 못한 주에만 열림
+  { id: "teacher_bet_lose", bg: s => BET[kindOf(s)].loseBg, who: "teacher", school: true, cool: 4, priority: 3,
+    trigger: s => betDue(s) && !betWon(s),
+    text: s => BET[kindOf(s)].lose[0](s),
+    choices: resultChoices("lose") },
+
+  // ── 유튜브 무회전 킥 따라 하기 (하이리스크 하이리턴) ────────────────
+  { id: "trick_kick_challenge", bg: "ev_trick_kick", who: "friend", needs: "friend", weight: 2.2, cool: 16,
+    text: "쉬는 시간, {friend|이/가} 휴대폰을 들이민다. \"야, 이거 봐. 무회전 킥이래. 조회수가 300만이야.\" 화면 속 선수가 공을 발등에 얹고 발목을 비틀자, 공이 회전 한 번 없이 일직선으로 날아간다. {friend|은/는} 운동장 쪽을 힐끗 본다. \"한 번 해 볼래?\"",
+    choices: [
+      { label: "해 본다 (성공하면 대박)", resolve: s => chance(0.4)
+        ? { fx: { morale: 10, rel: { friend: 6 }, s: { "tech.dribble": 3, "tech.shoot": 3 } },
+            result: "여섯 번째 시도. 발등에 붙인 공이 회전 없이 쭉 뻗어 나갔다. 골대를 한참 지나서야 떨어졌지만, 방향은 정확했다. {friend|이/가} 소리를 질렀다. 오늘만큼은 내가 영상 속 그 선수다." }
+        : { fx: { fatigue: 10, morale: -5 },
+            result: "공을 밟고 그대로 엉덩방아를 찧었다. 그 꼴을 {friend|이/가} 웃으면서 찍고 있다. 무회전은커녕 무게중심도 못 잡았다. 발등이 얼얼하다." } },
+      { label: "기본기부터 다시 다진다", fx: { fatigue: 2, s: { "tech.firstTouch": 1, "position": 0.3 } },
+        result: "개인기 대신 벽 리프팅을 백 번 했다. 화려하진 않아도, 발등에 공이 붙는 느낌이 조금 달라졌다. {friend|은/는} \"너 진짜 재미없다\"며 웃었다." },
+    ] },
+
+  // ── 크로스바 맞히기 1:1 내기 (하이리스크 하이리턴) ──────────────────
+  { id: "crossbar_bet", bg: "ev_crossbar", who: "friend", needs: "friend", weight: 2, cool: 14,
+    text: "훈련이 끝난 골대 앞. {friend|이/가} 공을 발밑에 두고 다섯 손가락을 편다. \"크로스바 맞히기, 한 번에 음료수 한 병. 진 쪽이 다음 훈련 물통 담당. 어때, 자신 있어?\" 노을이 골대 위 철망에 걸려 반짝인다.",
+    choices: [
+      { label: "골대를 노린다", resolve: s => chance(0.5)
+        ? { fx: { morale: 12, s: { "tech.shoot": 2, "mental.competitive": 2 } },
+            result: "발등으로 감아 찬 공이 골대를 스치며 위로 솟았다. '딸그랑' 소리가 났다. {friend|이/가} 두 손을 머리에 올리고 그대로 주저앉았다. 오늘 훈련의 마지막 장면이 이걸로 정해졌다." }
+        : { fx: { fatigue: 12, morale: -6 },
+            result: "세 번을 찼고 세 번 다 골망을 흔들었다. 크로스바는 늘 손가락 두 마디만큼 위였다. {friend|이/가} 웃으며 물통 두 개를 내 앞에 놓았다. 다음 훈련은 내가 물통 담당이다." } },
+      { label: "구경만 하며 쉰다", fx: { fatigue: -3 },
+        result: "잔디에 누워 {friend|이/가} 차는 공을 올려다봤다. 세 번 중 한 번 맞혔다. 웃으면서도 손끝이 근질거렸지만, 다친 데 없이 하루가 끝났다." },
+    ] },
+];
+
+return { betVars, PICKET, picketOn, EVENTS_NEW };
+})();
+(__fix["data/events5.js"] || []).forEach(f => f());
+
 // ── js/engine/season.js
 __m["js/engine/season.js"] = (function () {
 const {LEAGUE_OPPONENTS, NATIONAL_OPPONENTS, HIGH_SCHOOLS, HS_TIERS, ELEMENTARY_OPPONENTS} = __m["data/world.js"];
@@ -3366,7 +3905,13 @@ const {ovr} = __m["js/engine/team.js"];
 const {jnFixture, jnAfter} = __m["js/engine/jn.js"];
 const {markAwardsDue} = __m["js/engine/awards.js"];
 const {finaleFixture, finaleAfter} = __m["js/engine/finale.js"];
+const {PICKET} = __m["data/events5.js"];
+const {mail, mailFrom} = __m["js/state.js"];
+const {person} = __m["js/engine/relations.js"];
 // 시즌 운영: 주말리그 순위표, 전국대회 조별리그·토너먼트, 진학 연습경기 상대 정하기
+
+
+
 
 
 
@@ -3587,6 +4132,13 @@ function applyResult(state, fx, gf, ga, { shootoutWin = null, rating = null, my 
   if (fx.comp === "hs") notes.push(...scoutAfter(state, fx, rating, my, gf, ga));
   if (fx.elementary) notes.push(...elementaryAfter(state, fx, rating, my, gf, ga));
   if (fx.finale) notes.push(...finaleAfter(state, fx, gf, ga, rating, my));
+  if (state.flags?.picket?.shown != null) {                                       // 선생님 피켓 경기 뒤 친구 문자 (§142)
+    const r = gf > ga || (gf === ga && shootoutWin) ? "win" : gf < ga || (gf === ga && shootoutWin === false) ? "loss" : "draw";
+    mail(state, "teacher", "오늘 경기", PICKET.teacher[r]);
+    const f = person(state, "friend");
+    if (f) mailFrom(state, f.name, "friend", "피켓", PICKET.mail[r]);
+    state.flags.picket = null;
+  }
   return notes;
 }
 
@@ -11132,6 +11684,7 @@ __m["js/engine/match/tactics.js"] = (function () {
 const {GK_INTRO, LINES, SIGNATURE, ME_IN_PLAY, FLOW} = __m["data/match.js"];
 const {SEL_OPP_INTRO, FAREWELL} = __m["data/finale.js"];
 const {numberSince} = __m["js/engine/finale.js"];
+const {picketOn, PICKET} = __m["data/events5.js"];
 const {pick, clamp, getPath} = __m["js/rng.js"];
 const {depthChart} = __m["js/engine/team.js"];
 const {TEAM_NAME} = __m["js/engine/season.js"];
@@ -11146,6 +11699,7 @@ let pickFresh, choiceMood, nearestP; (__fix["js/engine/match/situation.js"] ||= 
 const {prob} = __m["js/engine/match/resolve.js"];
 // 전술·하프타임·킥오프 해설·흐름 규칙
 // 경기 해설·장면 선택(match.js)에서 역할별로 나눈 모듈
+
 
 
 
@@ -11295,6 +11849,12 @@ function kickoffLines(state, m) {
   if (m.fx.finale === "farewell") {                                                  // 고흥FC 마지막 경기 (§141)
     L(fill(FAREWELL.kickoff, { num: state.player.number, name: state.player.name, since: { 1: "중1 때부터", 2: "중2 때부터", 3: "올해" }[numberSince(state)] }), "info");
     if (m.nemesisOn) L(fill(FAREWELL.kickoffNem, { team: m.fx.opponent.name, nem: m.nemesisOn }), "info");
+  }
+  const pk = picketOn(state, m.fx);                                                  // 시험 내기에 이겨서 선생님이 피켓 들고 오신 경기 (§142)
+  if (pk) {
+    pk.shown = m.turn ?? state.calendar.turn;
+    L(PICKET.line(state.player.number, state.player.name.length === 3 ? state.player.name.slice(1) : state.player.name, pk.score, ["summer", "winter"].includes(m.fx.comp)), "me");
+    if (m.status !== "start") L(PICKET.bench, "me");
   }
   if (m.fx.sel && m.status === "start") {                                            // 선발팀에서 맞수와 같은 편
     const mate = m.lineup.find(x => x.name === state.finale?.call?.cup?.nemName && m.fx.finale !== "trial");
@@ -14630,118 +15190,6 @@ return { EVENTS_ORIGIN };
 })();
 (__fix["data/events4.js"] || []).forEach(f => f());
 
-// ── data/events5.js
-__m["data/events5.js"] = (function () {
-const {turnInfo} = __m["js/engine/calendar.js"];
-const {chance} = __m["js/rng.js"];
-// 새 이벤트 3종: 류봉두 선생님의 시험 내기(2부작), 유튜브 개인기 도전, 크로스바 내기
-// 형식은 data/events.js와 같습니다. 여기서 새로 쓰는 표시:
-//   resolve: (s) => ({ fx, result }) — 확률로 갈리는 선택. 한 번 뽑은 결과로 효과와 문장이 같이 정해짐 (js/engine/events.js)
-//   trigger: (s) => true 인 주에 반드시 찾아옴 (앞선 선택을 이어받는 이야기)
-//   priority: 날짜·상황으로 찾아오는 이야기끼리 겹칠 때 먼저 나오는 순서
-
-
-// 다음 주에 정기시험이 있는가 (중1 1학기 수행평가 주간은 빼고)
-const examNextWeek = s => { const n = turnInfo(s, 1); return !!n?.exam && !n.exam.free; };
-const nextExamName = s => turnInfo(s, 1)?.exam?.name || "정기시험";
-// 내기 목표: 지금 학업 + 3 (최대 95). 문장과 기록이 같은 값을 쓰도록 한 곳에서만 계산
-const betTarget = s => Math.min(95, Math.round(s.player.stats.student.academic) + 3);
-// 결과 판정: 그 시험 주에 받은 점수 (기록이 없으면 지금 학업)
-const betScore = s => {
-  const b = s.flags?.teacherBet;
-  if (b && s.lastExam?.turn === b.examTurn && s.lastExam.score != null) return Math.round(s.lastExam.score);
-  return Math.round(s.player.stats.student.academic);
-};
-// 내기가 걸려 있고 시험 주가 지났으면 결과 이야기. 8주가 지난 내기는 지운다 (묵은 이야기가 뒤늦게 튀어나오지 않게)
-const betDue = s => {
-  const b = s.flags?.teacherBet;
-  if (!b || b.examTurn == null) return false;
-  const gap = s.calendar.turn - b.examTurn;
-  if (gap > 8) { s.flags.teacherBet = null; return false; }
-  return gap > 0;
-};
-const betWon = s => { const b = s.flags?.teacherBet; return !!b && betScore(s) >= (b.target ?? 0); };
-
-// 결과 이야기는 성공·실패를 나눠 두었으므로(teacher_bet_win / teacher_bet_lose),
-// 어느 쪽을 고르든 내기 기록은 여기서 정리함. 예전 저장 파일에 teacherBet이 없어도 안전함
-const clearBet = s => { if (s.flags) s.flags.teacherBet = null; };
-
-const EVENTS_NEW = [
-  // ── 류봉두 선생님의 시험 내기 (1화: 제안 / 2화: 결과 — 성공·실패로 나눠 둠) ──
-  { id: "teacher_bet_start", bg: "ev_teacher_bet", who: "teacher", school: true, cool: 4, priority: 1,
-    trigger: s => examNextWeek(s) && !s.flags?.teacherBet,
-    text: s => `종례가 끝나고, {teacher}께서 교탁 위에 아이스크림 컵 하나를 올려놓으신다. 반 아이들 눈이 일제히 그쪽으로 간다. "다음 주 ${nextExamName(s)}. 네 학업 ${betTarget(s)} 넘겨 봐라. 넘기면 우리 반 전원 아이스크림 쏜다. 못 넘기면 내가 아침자습 감독한다. 어때, 해 볼래?"`,
-    choices: [
-      { label: "해 보겠습니다", fx: { teacher: 3, morale: 4 },
-        act: s => { s.flags.teacherBet = { target: betTarget(s), examTurn: s.calendar.turn + 1, startTurn: s.calendar.turn }; },
-        result: s => `선생님이 종례 노트에 날짜와 숫자를 적으셨다. 반 아이들이 책상을 두드리며 박자를 맞췄다. 목표는 학업 ${betTarget(s)}. 다음 주 시험 하나로 끝나는 내기다.` },
-      { label: "부담스러워서 못 하겠습니다", fx: { teacher: -1, morale: -1, s: { "student.attitude": -1 } },
-        result: "선생님이 아이스크림을 다시 가방에 넣으셨다. \"그래, 부담 주려던 건 아니다.\" 반 아이들이 아쉬운 소리를 냈지만, 선생님은 아무 말 없이 교실을 나가셨다." },
-    ] },
-
-  // 내기가 걸린 주의 성적이 목표를 넘겼을 때만 열림 (내기 기록은 아래 선택에서 정리)
-  { id: "teacher_bet_win", bg: "ev_teacher_bet", who: "teacher", school: true, cool: 4, priority: 3,
-    trigger: s => betDue(s) && betWon(s),
-    text: s => {
-      const target = s.flags?.teacherBet?.target ?? 0, score = betScore(s);
-      return `성적표가 돌아왔다. 평균 ${score}점. 시험 전에 건 ${target}을 넘겼다. {teacher}께서 종례 시간에 비닐봉지를 들고 들어오신다. "약속은 지키는 거다. 아이스크림, 줄 서라."`;
-    },
-    choices: [
-      { label: "내 컵부터 챙겨 받는다", act: clearBet,
-        fx: { morale: 10, teacher: 4, rel: { friend: 6 }, s: { "student.attitude": 2, "mental.confidence": 1 } },
-        result: "아이스크림을 받아 들었다. 반 아이들이 박수를 치며 줄을 섰다. 선생님이 내 컵만 크게 떠 주셨다. \"제일 어려운 걸 해 낸 사람 몫이다.\"" },
-      { label: "친구들 것부터 나눠 준다", act: clearBet,
-        fx: { morale: 8, teacher: 6, rel: { friend: 9 }, s: { "student.attitude": 2, "mental.teamwork": 1.5 } },
-        result: "상자를 뜯어 아이들 손에 하나씩 쥐여 줬다. 마지막 남은 하나를 선생님께 드리자 손사래를 치시며 웃으셨다. \"이건 네가 먹어라. 오늘 반 분위기, 네가 만든 거다.\"" },
-    ] },
-
-  // 목표에 닿지 못한 주에만 열림 (내기 기록은 아래 선택에서 정리)
-  { id: "teacher_bet_lose", bg: "ev_teacher_bet", who: "teacher", school: true, cool: 4, priority: 3,
-    trigger: s => betDue(s) && !betWon(s),
-    text: s => {
-      const target = s.flags?.teacherBet?.target ?? 0, score = betScore(s);
-      return `성적표가 돌아왔다. 평균 ${score}점. ${target}에는 닿지 못했다. {teacher}께서 분필을 조용히 내려놓으신다. "약속은 약속이다. 내일부터 아침 8시, 내가 직접 본다."`;
-    },
-    choices: [
-      { label: "내일 아침 8시에 나오겠다고 한다", act: clearBet,
-        fx: { fatigue: 10, morale: -2, teacher: 2, s: { "student.academic": 2, "student.attitude": 1 } },
-        result: "다음 날 아침 8시, 교실에는 나와 선생님 둘뿐이었다. 조용한 교실에서 30분 동안 국어 문제집을 풀었다. 30분이 이렇게 길 줄 몰랐다." },
-      { label: "다음 시험에서 만회하겠다고 한다", act: clearBet,
-        fx: { fatigue: 6, morale: 1, teacher: 3, s: { "student.academic": 1, "mental.confidence": 0.5 } },
-        result: "선생님께 다시 한 번 기회를 청했다. 선생님은 잠깐 나를 보시더니 웃으셨다. \"좋다. 대신 다음엔 목표를 더 높여라. 아침자습은 그대로다.\"" },
-    ] },
-
-  // ── 유튜브 무회전 킥 따라 하기 (하이리스크 하이리턴) ────────────────
-  { id: "trick_kick_challenge", bg: "ev_trick_kick", who: "friend", needs: "friend", weight: 2.2, cool: 16,
-    text: "쉬는 시간, {friend|이/가} 휴대폰을 들이민다. \"야, 이거 봐. 무회전 킥이래. 조회수가 300만이야.\" 화면 속 선수가 공을 발등에 얹고 발목을 비틀자, 공이 회전 한 번 없이 일직선으로 날아간다. {friend|은/는} 운동장 쪽을 힐끗 본다. \"한 번 해 볼래?\"",
-    choices: [
-      { label: "해 본다 (성공하면 대박)", resolve: s => chance(0.4)
-        ? { fx: { morale: 10, rel: { friend: 6 }, s: { "tech.dribble": 3, "tech.shoot": 3 } },
-            result: "여섯 번째 시도. 발등에 붙인 공이 회전 없이 쭉 뻗어 나갔다. 골대를 한참 지나서야 떨어졌지만, 방향은 정확했다. {friend|이/가} 소리를 질렀다. 오늘만큼은 내가 영상 속 그 선수다." }
-        : { fx: { fatigue: 10, morale: -5 },
-            result: "공을 밟고 그대로 엉덩방아를 찧었다. 그 꼴을 {friend|이/가} 웃으면서 찍고 있다. 무회전은커녕 무게중심도 못 잡았다. 발등이 얼얼하다." } },
-      { label: "기본기부터 다시 다진다", fx: { fatigue: 2, s: { "tech.firstTouch": 1, "position": 0.3 } },
-        result: "개인기 대신 벽 리프팅을 백 번 했다. 화려하진 않아도, 발등에 공이 붙는 느낌이 조금 달라졌다. {friend|은/는} \"너 진짜 재미없다\"며 웃었다." },
-    ] },
-
-  // ── 크로스바 맞히기 1:1 내기 (하이리스크 하이리턴) ──────────────────
-  { id: "crossbar_bet", bg: "ev_crossbar", who: "friend", needs: "friend", weight: 2, cool: 14,
-    text: "훈련이 끝난 골대 앞. {friend|이/가} 공을 발밑에 두고 다섯 손가락을 편다. \"크로스바 맞히기, 한 번에 음료수 한 병. 진 쪽이 다음 훈련 물통 담당. 어때, 자신 있어?\" 노을이 골대 위 철망에 걸려 반짝인다.",
-    choices: [
-      { label: "골대를 노린다", resolve: s => chance(0.5)
-        ? { fx: { morale: 12, s: { "tech.shoot": 2, "mental.competitive": 2 } },
-            result: "발등으로 감아 찬 공이 골대를 스치며 위로 솟았다. '딸그랑' 소리가 났다. {friend|이/가} 두 손을 머리에 올리고 그대로 주저앉았다. 오늘 훈련의 마지막 장면이 이걸로 정해졌다." }
-        : { fx: { fatigue: 12, morale: -6 },
-            result: "세 번을 찼고 세 번 다 골망을 흔들었다. 크로스바는 늘 손가락 두 마디만큼 위였다. {friend|이/가} 웃으며 물통 두 개를 내 앞에 놓았다. 다음 훈련은 내가 물통 담당이다." } },
-      { label: "구경만 하며 쉰다", fx: { fatigue: -3 },
-        result: "잔디에 누워 {friend|이/가} 차는 공을 올려다봤다. 세 번 중 한 번 맞혔다. 웃으면서도 손끝이 근질거렸지만, 다친 데 없이 하루가 끝났다." },
-    ] },
-];
-
-return { EVENTS_NEW };
-})();
-(__fix["data/events5.js"] || []).forEach(f => f());
-
 // ── data/events.js
 __m["data/events.js"] = (function () {
 const {CAPTAINS} = __m["data/roster.js"];
@@ -14750,8 +15198,10 @@ const {EVENTS_STORY} = __m["data/events3.js"];
 const {EVENTS_ORIGIN} = __m["data/events4.js"];
 const {EVENTS_NEW} = __m["data/events5.js"];
 const {FINALE_EVENTS} = __m["data/finale.js"];
+const {SCHOOL_EVENTS, festivalPoemLine} = __m["data/school.js"];
 const {turnInfo} = __m["js/engine/calendar.js"];
 const {pick} = __m["js/rng.js"];
+
 
 
 
@@ -15177,8 +15627,8 @@ const EVENTS = [
       { label: "숙소에서 쉰다", fx: { fatigue: -10, morale: -2 }, result: "창밖으로 친구들이 스키 타는 걸 봤다. 몸은 편했다." },
     ] },
   { id: "festival", bg: "ev_festival", fixed: true, who: "narr",
-    text: s => s.calendar.grade === 3 ? "봉두예술제. 축구부 장기자랑 무대가 잡혔다. 후배들이 나를 쳐다본다. \"형이 센터 해 주세요.\""
-      : "봉두예술제. 축구부 장기자랑 무대가 잡혔다. 선배가 나를 가리킨다. \"센터는 너다.\"",
+    text: s => (s.calendar.grade === 3 ? "봉두예술제. 축구부 장기자랑 무대가 잡혔다. 후배들이 나를 쳐다본다. \"형이 센터 해 주세요.\""
+      : "봉두예술제. 축구부 장기자랑 무대가 잡혔다. 선배가 나를 가리킨다. \"센터는 너다.\"") + festivalPoemLine(s),   // 중2 9월에 쓴 시가 게시판에 붙었으면 (§142)
     choices: [
       { label: "춤을 맡는다", fx: { morale: 9, s: { "mental.confidence": 1.5, "mental.teamwork": 1 }, fatigue: 4 }, result: "연습 일주일, 무대 3분. 전교생이 마흔 명 남짓인데 강당이 떠나가라 함성이 터졌다. 그날 밤 영상이 학부모 단톡방까지 돌았다." },
       { label: "뒤에서 소품을 맡는다", fx: { s: { "student.attitude": 1.5, "mental.teamwork": 1 }, teacher: 2 },
@@ -15301,12 +15751,7 @@ const EVENTS = [
         result: s => `"선생님 눈에는 다 보이거든." 선생님이 웃으며 쪽지를 접어 주머니에 넣어 주셨다. ✨ 류봉두의 축복: ${s.lastBlessing || "능력치"} 상승` },
     ] },
   // ── 류봉두 선생님 ──────────────────────────────
-  { id: "t_diary", bg: "ev_classroom", fixed: true, who: "teacher",
-    text: "생활 일기 첫 장에 {teacher}께서 빨간 펜으로 한 줄을 남기셨다. \"운동장에서 네 목소리가 제일 크더라. 교실에서도 들려줄래?\"",
-    choices: [
-      { label: "답을 적는다", fx: { teacher: 6, s: { "student.attitude": 1 } }, result: "\"수업 시간에도 크게 말해 볼게요.\" 다음 날 일기장에 웃는 얼굴이 그려져 있었다." },
-      { label: "그냥 넘긴다", fx: {}, result: "일기장을 덮었다. 선생님은 다음 주에도 한 줄을 남기셨다." },
-    ] },
+  // t_diary(중1 첫 생활 일기)는 data/school.js 로 옮김 (§142, 문장 네 가지)
   { id: "t_sixth", bg: "ev_doze", who: "teacher", school: true, weight: 1.3, cond: s => s.player.condition.fatigue >= 55,
     text: "6교시 국어 시간. 새벽 훈련 때문에 눈꺼풀이 무겁다. {teacher}께서 시를 읽고 계신다.",
     choices: [
@@ -15353,7 +15798,8 @@ const EVENTS = [
       { label: "공부 계획을 말한다", fx: { s: { "student.academic": 1.5 }, morale: 4, teacher: 5 }, result: "선생님이 문제집 한 권을 꺼내 주셨다. \"다 풀면 가져와.\" 다리 대신 머리를 쓰는 몇 주가 됐다." },
       { label: "모르겠다고 한다", fx: { morale: 2, teacher: 2 }, result: "\"모르는 게 당연해. 근데 가만히 있지는 마.\" 선생님이 어깨를 두드리셨다." },
     ] },
-  { id: "t_report", bg: "ev_counsel", who: "teacher", weight: 3, cond: s => !!s.lastExam && s.calendar.turn - s.lastExam.turn <= 2 && s.lastExam.score < 50,
+  { id: "t_report", bg: "ev_counsel", who: "teacher", weight: 3, cond: s => !!s.lastExam && s.calendar.turn - s.lastExam.turn <= 2 && s.lastExam.score < 50
+      && !s.flags?.teacherBet && !(s.calendar.turn - (s.flags?.betResult?.turn ?? -99) <= 2),   // 시험 내기 결과 장면과 같은 성적표 이야기가 겹치지 않게 (§142)
     text: "시험 성적표가 나왔다. {teacher}께서 교무실로 부르신다. \"축구 그만두라는 얘기 아니다. 둘 다 하라는 거다.\"",
     choices: [
       { label: "같이 계획을 짠다", fx: { s: { "student.academic": 2.5, "student.attitude": 1 }, teacher: 6, fatigue: 3 }, result: "훈련 없는 저녁 두 번은 공부하기로 했다. 선생님이 달력에 동그라미를 쳐 주셨다." },
@@ -15376,6 +15822,7 @@ const EVENTS = [
   ...EVENTS_ORIGIN,
   ...EVENTS_NEW,          // 새 이벤트 3종 (data/events5.js)
   ...FINALE_EVENTS,       // 중3 마지막 경기 뒤 완장 넘기기 (data/finale.js, §141)
+  ...SCHOOL_EVENTS,       // 학교 이야기: 3월 장면, 진단평가, 학부모 상담, 스승의 날, 비 오는 체육, 공결 노트, 시 쓰기 (data/school.js, §142)
 ];
 
 // 주장 선거 (중3 3월 2주차에 반드시 일어남). 결과는 엔진이 계산합니다.
@@ -15429,6 +15876,7 @@ return { INJURIES, injure };
 __m["js/engine/events.js"] = (function () {
 const {EVENTS, CAPTAIN_EVENT} = __m["data/events.js"];
 const {finaleVars} = __m["js/engine/finale.js"];
+const {betVars} = __m["data/events5.js"];
 const {STAT_LABEL} = __m["data/player.js"];
 const {STAFF, CAPTAINS} = __m["data/roster.js"];
 const {turnInfo} = __m["js/engine/calendar.js"];
@@ -15441,6 +15889,7 @@ const {isBirthdayWeek} = __m["js/engine/birthday.js"];
 const {fixedGoalEvent, achieve} = __m["js/engine/goals.js"];
 const {JN_WEEK} = __m["js/engine/jn.js"];
 // 이벤트 엔진: 한 주가 끝나면 조건에 맞는 이벤트를 하나 골라 두고, 화면에서 선택을 받아 반영합니다.
+
 
 
 
@@ -15594,6 +16043,7 @@ function eventVars(state) {
     mentor: person(state, "mentor")?.name || "선배", junior: person(state, "junior")?.name || "후배",
     mom: "엄마",
     ...finaleVars(state),                 // 완장 넘기기 (§141)
+    ...betVars(state),                    // 시험 내기 결과 선택지 이름 (§142)
   };
 }
 

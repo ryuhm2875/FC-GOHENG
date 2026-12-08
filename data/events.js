@@ -4,6 +4,7 @@ import { EVENTS_STORY } from "./events3.js";
 import { EVENTS_ORIGIN } from "./events4.js";
 import { EVENTS_NEW } from "./events5.js";
 import { FINALE_EVENTS } from "./finale.js";
+import { SCHOOL_EVENTS, festivalPoemLine } from "./school.js";
 import { turnInfo } from "../js/engine/calendar.js";
 import { pick } from "../js/rng.js";
 // 이번 주(이벤트가 보이는 주)에 경기가 있는지 / 다음 주에 정기시험이 있는지
@@ -423,8 +424,8 @@ export const EVENTS = [
       { label: "숙소에서 쉰다", fx: { fatigue: -10, morale: -2 }, result: "창밖으로 친구들이 스키 타는 걸 봤다. 몸은 편했다." },
     ] },
   { id: "festival", bg: "ev_festival", fixed: true, who: "narr",
-    text: s => s.calendar.grade === 3 ? "봉두예술제. 축구부 장기자랑 무대가 잡혔다. 후배들이 나를 쳐다본다. \"형이 센터 해 주세요.\""
-      : "봉두예술제. 축구부 장기자랑 무대가 잡혔다. 선배가 나를 가리킨다. \"센터는 너다.\"",
+    text: s => (s.calendar.grade === 3 ? "봉두예술제. 축구부 장기자랑 무대가 잡혔다. 후배들이 나를 쳐다본다. \"형이 센터 해 주세요.\""
+      : "봉두예술제. 축구부 장기자랑 무대가 잡혔다. 선배가 나를 가리킨다. \"센터는 너다.\"") + festivalPoemLine(s),   // 중2 9월에 쓴 시가 게시판에 붙었으면 (§142)
     choices: [
       { label: "춤을 맡는다", fx: { morale: 9, s: { "mental.confidence": 1.5, "mental.teamwork": 1 }, fatigue: 4 }, result: "연습 일주일, 무대 3분. 전교생이 마흔 명 남짓인데 강당이 떠나가라 함성이 터졌다. 그날 밤 영상이 학부모 단톡방까지 돌았다." },
       { label: "뒤에서 소품을 맡는다", fx: { s: { "student.attitude": 1.5, "mental.teamwork": 1 }, teacher: 2 },
@@ -547,12 +548,7 @@ export const EVENTS = [
         result: s => `"선생님 눈에는 다 보이거든." 선생님이 웃으며 쪽지를 접어 주머니에 넣어 주셨다. ✨ 류봉두의 축복: ${s.lastBlessing || "능력치"} 상승` },
     ] },
   // ── 류봉두 선생님 ──────────────────────────────
-  { id: "t_diary", bg: "ev_classroom", fixed: true, who: "teacher",
-    text: "생활 일기 첫 장에 {teacher}께서 빨간 펜으로 한 줄을 남기셨다. \"운동장에서 네 목소리가 제일 크더라. 교실에서도 들려줄래?\"",
-    choices: [
-      { label: "답을 적는다", fx: { teacher: 6, s: { "student.attitude": 1 } }, result: "\"수업 시간에도 크게 말해 볼게요.\" 다음 날 일기장에 웃는 얼굴이 그려져 있었다." },
-      { label: "그냥 넘긴다", fx: {}, result: "일기장을 덮었다. 선생님은 다음 주에도 한 줄을 남기셨다." },
-    ] },
+  // t_diary(중1 첫 생활 일기)는 data/school.js 로 옮김 (§142, 문장 네 가지)
   { id: "t_sixth", bg: "ev_doze", who: "teacher", school: true, weight: 1.3, cond: s => s.player.condition.fatigue >= 55,
     text: "6교시 국어 시간. 새벽 훈련 때문에 눈꺼풀이 무겁다. {teacher}께서 시를 읽고 계신다.",
     choices: [
@@ -599,7 +595,8 @@ export const EVENTS = [
       { label: "공부 계획을 말한다", fx: { s: { "student.academic": 1.5 }, morale: 4, teacher: 5 }, result: "선생님이 문제집 한 권을 꺼내 주셨다. \"다 풀면 가져와.\" 다리 대신 머리를 쓰는 몇 주가 됐다." },
       { label: "모르겠다고 한다", fx: { morale: 2, teacher: 2 }, result: "\"모르는 게 당연해. 근데 가만히 있지는 마.\" 선생님이 어깨를 두드리셨다." },
     ] },
-  { id: "t_report", bg: "ev_counsel", who: "teacher", weight: 3, cond: s => !!s.lastExam && s.calendar.turn - s.lastExam.turn <= 2 && s.lastExam.score < 50,
+  { id: "t_report", bg: "ev_counsel", who: "teacher", weight: 3, cond: s => !!s.lastExam && s.calendar.turn - s.lastExam.turn <= 2 && s.lastExam.score < 50
+      && !s.flags?.teacherBet && !(s.calendar.turn - (s.flags?.betResult?.turn ?? -99) <= 2),   // 시험 내기 결과 장면과 같은 성적표 이야기가 겹치지 않게 (§142)
     text: "시험 성적표가 나왔다. {teacher}께서 교무실로 부르신다. \"축구 그만두라는 얘기 아니다. 둘 다 하라는 거다.\"",
     choices: [
       { label: "같이 계획을 짠다", fx: { s: { "student.academic": 2.5, "student.attitude": 1 }, teacher: 6, fatigue: 3 }, result: "훈련 없는 저녁 두 번은 공부하기로 했다. 선생님이 달력에 동그라미를 쳐 주셨다." },
@@ -622,6 +619,7 @@ export const EVENTS = [
   ...EVENTS_ORIGIN,
   ...EVENTS_NEW,          // 새 이벤트 3종 (data/events5.js)
   ...FINALE_EVENTS,       // 중3 마지막 경기 뒤 완장 넘기기 (data/finale.js, §141)
+  ...SCHOOL_EVENTS,       // 학교 이야기: 3월 장면, 진단평가, 학부모 상담, 스승의 날, 비 오는 체육, 공결 노트, 시 쓰기 (data/school.js, §142)
 ];
 
 // 주장 선거 (중3 3월 2주차에 반드시 일어남). 결과는 엔진이 계산합니다.

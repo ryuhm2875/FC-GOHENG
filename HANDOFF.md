@@ -2400,3 +2400,23 @@ Firebase 프로젝트 `fcgoheung` (무료 Spark). SDK 없이 REST로 직접 부�
 - 확인: 중3 11월 1주까지 main 과 기록·능력치·메일 해시가 같음(6판), 구버전 저장(main 코드로 중3 10월 4주·11월 2주·11월 3주·12월 2주 → 새 코드로 졸업) 오류 0, 화면 흐름(중3 11월부터 졸업까지 FW·MF·DF) 오류 0, `tools/dev/award-test.html` view=meeting|match|event|schedule|home|ending (&tier=)
 - 일러스트 연결 (§140 그림, main 을 이 브랜치에 합침): 스태프 얼굴 U-15 `npc_kfa_coach/assistant`, 골든에이지 `npc_golden_coach/assistant`, 고교 `npc_hs_coach`(고교 쪽은 감독님 한 분이 미팅·경기 말을 다 함). 미팅 배경 U-15 `ev_u15_prematch`·골든 `ev_golden_camp`·예비 고1 `ev_hs_trial`(올스타·마지막 경기는 ev_prematch). 완장 이벤트 `ev_finale_armband`, 마지막 경기 주 주간 보고 그림 `ev_farewell`(report.scene → modals.js `.rep-scene`)
   - 시안 셋(v1·_v2·_v3)은 `data/finale.js sceneOf(state, 이름)`: createdAt 으로 저장 파일마다 하나 (게임 난수 안 씀). 학생마다 다른 그림을 봄
+## §142 학교 이야기: 시험 내기 다섯 묶음·학년별 3월 장면·새 이벤트 여섯·다른 장면으로 이어지는 연결 (12/8, 사용자 요청 → PR)
+- 사용자: 시험 때마다 같은 아이스크림 내기, 3월 류봉두 선생님 멘트가 매번 같아 질림 → 다양성·새 이벤트. "손볼 곳 늘어나는 건 좋다, 멘트는 잘 다듬어라"
+- 시험 내기(data/events5.js, 이벤트 id 그대로 `teacher_bet_start/win/lose`)
+  - 빈도: 매 시험 앞(3년 10번 가까이) → **학기에 한 번**. 첫 시험 앞 반반(`seed01(createdAt)`, 게임 난수 안 씀), 안 왔으면 두 번째 시험 앞. 중3 2학기는 첫 시험 앞 '마지막 내기'로 반드시. 기록 `flags.betDone["학년-학기"]`
+  - 묶음 `BET`: ice(아이스크림/아침자습) · tteok(떡볶이/교실 청소) · keeper(체육 시간 우리 반 대 선생님 팀, 선생님 골키퍼/시 암송) · picket(다음 경기 응원 피켓/판서 도우미) · letter(중3 마지막, 손편지/졸업 문집 원고). 쓴 묶음은 `flags.betKinds`, 다 쓸 때까지 안 겹침
+  - 제안 내용은 `flags.betOffer`(그 주 turn 붙여 캐시) → 수락하면 `flags.teacherBet.kind`. 예전 저장의 kind 없는 내기는 ice. 결과 선택지 이름은 `{betW0}` 등(eventVars ← `betVars`), 효과·문장은 `resolve`
+  - 목표 문구 '학업 N' → '평균 N점'(실제 판정이 시험 점수라서). 중1 첫 내기는 +2
+  - 피켓 연결: 이기면 `flags.picket{turn,score}` → 다음 고흥FC 경기(소집·소년체전·고교 연습·초등부 제외, 12주 지나면 없던 일) 킥오프 줄(tactics.js, 방학 대회면 "방학인데, 여기까지 오셨다") → 경기 뒤 선생님 문자 '오늘 경기' + 친구 문자 '피켓'(season.js applyResult)
+  - `t_report`(성적표 면담)는 내기가 걸린 주·결과 장면 뒤 2주 안에는 안 나옴 (같은 성적표 이야기 겹침)
+- 3월 (data/school.js + data/calendar.js 숨은 학교 일정)
+  - 중1 3월 2주 `t_diary`: data/events.js → data/school.js 로 옮기고 문장 네 가지(createdAt 으로 하나). '답을 적는다' → `marks.diary_reply`
+  - 중2 3월 2주 `t_diary2`(작년 일기장): diary_reply / 담임 관계 65+ / 시험 평균 55 미만 / 그 밖 순서로 첫마디
+  - 중3 3월 4주 `t_lastyear`(마지막 1년 면담, 3월 2주는 주장 선거): 축구·공부·친구들 → `flags.lastWish` → 졸업 편지 추신(career.js teacherLetter, `lastWishPS`)
+- 새 이벤트(data/school.js, trigger 로 정해진 주 + 밀리면 다음 주 한 번 더, 학년마다 한 번 `flags.schoolDone`)
+  - `diag_test` 중2·중3 3월 1~2주 / `parent_talk` 중1·중2 4월 3~4주(엄마가 전하는 선생님 말씀: 관계·학업에 따라 셋) / `teacher_day1·2·3` 5월 3주(밀리면 4주, '주말이라 월요일로 미룬' 문장) / `teacher_day_late` 소년체전 다녀온 해 5월 4주·6월 1주 / `rainy_pe` 6·9월 무작위(weight 8) / `gongyeol_note` 소년체전 그해 6월 2주·중3 U-15·골든에이지 다녀온 11월 3주 / `poem_class` 중2 9월 2~3주
+  - 시 연결: 관계 65+ 또는 학업 65+면 게시판에 붙음(`flags.poem.posted`) → 그해 봉두예술제(12월 3주) 문장 끝에 한 줄(`festivalPoemLine`)
+  - 그림은 있는 것만: ev_exam·ev_family_table·ev_present·ev_classroom_talk·ev_umbrella·ev_seatmate·ev_classroom·ev_counsel·ev_kids·ev_cafeteria·ev_hallway·ev_note·ev_library
+- CSS: `.ev-text`·`.ev-result`·`.vn-choice`에 `word-break: keep-all` (이벤트 글이 어절 단위로 줄바꿈)
+- 개발 도구: `tools/dev/award-test.html?view=event&ev=이벤트id` (`&bet=keeper` 등으로 내기 결과 장면)
+- 확인: simulate 40판 이벤트 문장 전부 채움 확인(`{`·undefined·NaN 0건), 판당 내기 5번·묶음 안 겹침, 피켓 킥오프 줄·문자, 편지 추신, 예술제 한 줄. 구버전 저장(main 코드로 중1 3월 1주·중2 4월 4주·중2 5월 1주·중3 3월 3주·중3 9월 4주 → 새 코드로 졸업) 모두 OK. index(http·file) 오류 0
