@@ -18,7 +18,7 @@ import { nemesisSummary } from "../engine/nemesis.js";
 import { addHallCard, checkAchievements } from "./hall.js";
 import { finaleSummary } from "../engine/finale.js";
 
-// 중3 겨울 (§140): 엔딩 요약 줄과 이야기 끝 한 단락
+// 중3 겨울 (§141): 엔딩 요약 줄과 이야기 끝 한 단락
 function finaleRecap(state) {
   const f = finaleSummary(state);
   if (!f) return [];
@@ -241,7 +241,7 @@ export function showEnding(app) {
   const story = app.root.querySelector("#story");
   const top = c.awards.find(a => a.kind === "mvp") || c.awards.find(a => a.kind === "scorer" || a.kind === "assist") || c.awards[0];   // 개인상 한 줄 (§135)
   const text = ending.story(c) + (top ? `\n\n${c.awards.length > 1 ? `3년 동안 개인상만 ${c.awards.length}개. ` : ""}${top.name}. 그 트로피는 지금도 고흥FC 사무실 진열장에 있다.` : "");
-  const textAll = text + finaleStory(state, ending.id);   // 중3 겨울 한 줄 (§140)
+  const textAll = text + finaleStory(state, ending.id);   // 중3 겨울 한 줄 (§141)
   const reduce = matchMedia("(prefers-reduced-motion: reduce)").matches;
   let n = 0;
   const finish = () => { story.textContent = textAll; const lt = app.root.querySelector("#later"); if (lt) lt.hidden = false; for (const k of ["#letter", "#recap", "#eb"]) { const el = app.root.querySelector(k); if (el) el.hidden = false; } };   // 엔딩 화면을 떠난 뒤 불려도 오류 없이

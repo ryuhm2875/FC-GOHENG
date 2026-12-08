@@ -2369,7 +2369,17 @@ Firebase 프로젝트 `fcgoheung` (무료 Spark). SDK 없이 REST로 직접 부�
   - `tools/dev/admin-ui-test.mjs`·`notice-test.mjs`: 로케일이 없는 환경에서 한글 CSV 파일 이름이 "download"로 나오던 실패 → 브라우저에 `LANG=C.UTF-8`
   - `tools/dev/match-test.html`: `?star=1` (주전으로 뛰게 능력치를 올려 내 장면까지 시험)
 
-## §140 중3 가을·겨울: 소집 경기·예비 고1·마지막 경기·완장 넘기기 (12/8, 사용자 요청 → PR)
+## §140 드림 프로젝트 새 일러스트 20장 — 자산만 추가 (12/8, 사용자 선택 → PR)
+- 요청: 새 그림 10종 × 시안 3장(30장) 가운데 사용자가 직접 골라 "1,3,3,2,1 순서로 코치 감독 사진 넣고 나머지 아래는 다 좋아서 다 쓰자"
+  - 초상화 5장 — `npc_kfa_coach` v1 · `npc_kfa_assistant` v3 · `npc_golden_coach` v3 · `npc_golden_assistant` v2 · `npc_hs_coach` v1 → `assets/img/{이름}.webp` (`_vN` 꼬리표 없이)
+  - 이벤트 씬 15장 — `ev_u15_prematch`·`ev_golden_camp`·`ev_hs_trial`·`ev_farewell`·`ev_finale_armband` 세 시안 모두 → v1은 `{이름}.webp`, v2·v3은 `{이름}_v2.webp`·`{이름}_v3.webp`
+- 규격: 초상화 768×768(1:1) 5장 380KB, 씬 1376×768(16:9) 15장 3.2MB, 합 3.55MB. PNG 원본은 `downloads/fc-goheng-illustrations/`에 두고 저장소에는 webp만 넣음
+- 아직 코드에서 부르는 곳 없음: 이름이 전부 새것이라 `js/ui/intro.js`의 `BG_STANDIN`, `js/ui/views.js`의 얼굴 map, `js/ui/fx.js`의 `SCENES` 어디에도 없다. 이 장면들(파주 대표팀 라커룸·벌교 골든에이지 캠프·고교 겨울 훈련·3학년 마지막 경기·완장 건네기)과 인물(윤 감독·백 코치·문 코치·조 코치·고교 감독)이 이야기에 아직 없어 붙일 자리가 없다
+  - 나중에 이야기를 넣을 때 `img("npc_kfa_coach")`처럼 이름만 맞추면 그대로 나오고, 씬 변주는 `ev_hs_trial_v2`처럼 `_v2`·`_v3` 이름으로 골라 부르면 된다 (파일만 있으면 되는 구조 — §37·§109와 같음)
+- 번들: `node tools/bundle.mjs` → `offline-files.js` 310 → 330개, `sw.js` BUILD `75552b13d432`. `js/game.bundle.js`는 그대로(js·data·css는 손대지 않음)
+  - 주의: 부르는 코드가 없어도 오프라인 목록에는 들어가므로 다음 접속 기기가 3.55MB를 더 받는다(그림 폴더 20MB → 23.5MB). 이야기를 붙이기 전까지 이 부담을 피하려면 그때까지 bundle을 미루는 방법도 있다
+- 검수: 20장 모두 열어 얼굴·손가락·글자·로고·복제 인물을 확인했다. `npc_kfa_assistant`(v3)는 스톱워치 눈금 숫자가 아주 작게 남아 있지만 게임 표시 크기에서는 거의 보이지 않는다. `npc_kfa_coach`(v1)는 배경 격자가 거의 안 보이고 나머지 네 장은 희미한 격자가 있다
+## §141 중3 가을·겨울: 소집 경기·예비 고1·마지막 경기·완장 넘기기 (12/8, 사용자 요청 → PR)
 - 사용자: 중3 마지막 전국대회·진학 이후가 연습경기만이라 심심함 → 연습경기 세 자리(11월 2주·3주, 12월 1주)를 특별한 경기로. 주 수·일정표·저장 버전 그대로
 - 파일: `data/finale.js`(문구·스태프·팀 이름·일본 U-15 이름·완장 이벤트), `js/engine/finale.js`(선발·선발팀·과제·완장·요약)
 - 시점·흐름
@@ -2388,3 +2398,5 @@ Firebase 프로젝트 `fcgoheung` (무료 Spark). SDK 없이 REST로 직접 부�
 - 마지막 경기: 맞수 학교(리그 팀이면) → 아니면 3년 동안 가장 많이 만난 리그 팀. 킥오프 해설·하프타임 감독 말·종료 줄. 등번호는 `numberSince`로 '3년 동안/2년 동안/올해'
 - 화면: 홈 '나의 목표'에 입학 전 과제, 일정표 중3 칸 이름, 엔딩 요약 '중3 겨울'·'등번호(완장)를 넘긴 후배', 엔딩 이야기 끝 한 단락(대표·국가대표 엔딩이면 태극마크 줄은 뺌)
 - 확인: 중3 11월 1주까지 main 과 기록·능력치·메일 해시가 같음(6판), 구버전 저장(main 코드로 중3 10월 4주·11월 2주·11월 3주·12월 2주 → 새 코드로 졸업) 오류 0, 화면 흐름(중3 11월부터 졸업까지 FW·MF·DF) 오류 0, `tools/dev/award-test.html` view=meeting|match|event|schedule|home|ending (&tier=)
+- 일러스트 연결 (§140 그림, main 을 이 브랜치에 합침): 스태프 얼굴 U-15 `npc_kfa_coach/assistant`, 골든에이지 `npc_golden_coach/assistant`, 고교 `npc_hs_coach`(고교 쪽은 감독님 한 분이 미팅·경기 말을 다 함). 미팅 배경 U-15 `ev_u15_prematch`·골든 `ev_golden_camp`·예비 고1 `ev_hs_trial`(올스타·마지막 경기는 ev_prematch). 완장 이벤트 `ev_finale_armband`, 마지막 경기 주 주간 보고 그림 `ev_farewell`(report.scene → modals.js `.rep-scene`)
+  - 시안 셋(v1·_v2·_v3)은 `data/finale.js sceneOf(state, 이름)`: createdAt 으로 저장 파일마다 하나 (게임 난수 안 씀). 학생마다 다른 그림을 봄

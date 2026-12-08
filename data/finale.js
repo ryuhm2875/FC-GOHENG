@@ -1,11 +1,11 @@
-// 중3 가을·겨울 (§140): 후반기 리그가 끝난 뒤 졸업까지
+// 중3 가을·겨울 (§141): 후반기 리그가 끝난 뒤 졸업까지
 // 11월 2주 소집 경기 (U-15 대표 / 골든에이지 훈련 / 리그 올스타) → 11월 3주 예비 고1 합류 → 12월 1주 고흥FC 마지막 경기 → 완장 넘기기
 // 사람·학교는 모두 가상. 일본 U-15 선수 이름도 지어낸 이름
 
-// 선발팀 스태프 (얼굴 그림이 없는 사람은 실루엣)
+// 선발팀 스태프 (얼굴: assets/img npc_kfa_*·npc_golden_*, §140 일러스트)
 export const SEL_STAFF = {
   u15:     { coach: "윤 감독", assistant: "백 코치", coachFace: "npc_kfa_coach", assistantFace: "npc_kfa_assistant" },
-  golden:  { coach: "문 코치", assistant: "조 코치", coachFace: "npc_kfa_coach", assistantFace: "npc_kfa_assistant" },
+  golden:  { coach: "문 코치", assistant: "조 코치", coachFace: "npc_golden_coach", assistantFace: "npc_golden_assistant" },
   allstar: { coach: "김 감독", assistant: "정 코치", coachFace: "npc_coach", assistantFace: "npc_assistant" },   // 동부 올스타는 고흥FC 김 감독이 맡음
 };
 
@@ -201,8 +201,11 @@ export const FAREWELL = {
 // ── 완장(등번호) 넘기기 이벤트: 마지막 경기 다음 주 시작 때 ─
 // 고른 사람은 marks.heir_a/heir_b/heir_c 로 남김 (engine/finale.js finaleSummary 가 읽음)
 // {armText} {armItem} {heirA} {heirB} {heirC} 는 engine/finale.js finaleVars
+// 그림 시안 셋(ev_xxx, ev_xxx_v2, ev_xxx_v3) 가운데 저장 파일마다 하나 (게임 난수를 안 씀)
+export const sceneOf = (state, base) => base + ["", "_v2", "_v3"][Math.abs(Math.floor((state.meta?.createdAt || 0) / 7)) % 3];
+
 export const FINALE_EVENTS = [
-  { id: "finale_armband", bg: "ev_medal_give", who: "coach", once: true, priority: 9, when: { grades: [3] },
+  { id: "finale_armband", bg: s => sceneOf(s, "ev_finale_armband"), who: "coach", once: true, priority: 9, when: { grades: [3] },
     trigger: s => !!s.finale?.farewell?.played && !s.marks?.heir_a && !s.marks?.heir_b && !s.marks?.heir_c,
     text: "{armText}\n\n\"이건 네가 정해라. 누구한테 넘길래?\"",
     choices: [

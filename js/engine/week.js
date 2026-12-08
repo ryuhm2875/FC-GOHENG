@@ -205,6 +205,9 @@ export function endWeek(state, ctx, matchResult) {
     if (chance(r)) report.injury = injure(state, weighted([["ankle", 0.55], ["hamstring", sprint ? 0.6 : 0.3], ["knee", 0.15]]));
   }
 
+  // 5-0. 고흥FC 마지막 경기를 치른 주: 주간 보고에 그림 (§141)
+  if (state.finale?.farewell?.turn === state.calendar.turn) report.scene = state.finale.farewell.scene;
+
   // 5-1. 개인상 (리그·전국대회가 이번 주에 끝났으면) (§135)
   const awards = settleAwards(state);
   if (awards.length) report.awards = awards;
@@ -220,7 +223,7 @@ export function endWeek(state, ctx, matchResult) {
   state.calendar.turn++;
   const next = turnInfo(state);
   if (!next) {
-    finaleGraduate(state);                          // 입학 전 과제 판정 (§140)
+    finaleGraduate(state);                          // 입학 전 과제 판정 (§141)
     state.finished = true;
     report.graduation = true;
     report.recap = seasonRecap(state, 3);           // 졸업식 전에 중3 시즌 결산
@@ -251,7 +254,7 @@ export function endWeek(state, ctx, matchResult) {
     careerMilestones(state, next);
     const sr = scoutReportWeekly(state, next);     // 고교 스카우트 리포트 (중2 12월·중3 9월) (§135)
     if (sr) report.scoutReport = sr;
-    finaleWeekly(state, next);                      // 중3 11월 소집·예비 고1 소식 (§140)
+    finaleWeekly(state, next);                      // 중3 11월 소집·예비 고1 소식 (§141)
     birthdayWeek(state, next);
     goalsWeekly(state, next);
     rollEvent(state);

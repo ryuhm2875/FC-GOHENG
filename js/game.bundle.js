@@ -1894,14 +1894,14 @@ return { AWARD_LABEL, AWARD_ICON, markAwardsDue, compMatches, compStats, best11S
 // ── data/finale.js
 __m["data/finale.js"] = (function () {
 
-// 중3 가을·겨울 (§140): 후반기 리그가 끝난 뒤 졸업까지
+// 중3 가을·겨울 (§141): 후반기 리그가 끝난 뒤 졸업까지
 // 11월 2주 소집 경기 (U-15 대표 / 골든에이지 훈련 / 리그 올스타) → 11월 3주 예비 고1 합류 → 12월 1주 고흥FC 마지막 경기 → 완장 넘기기
 // 사람·학교는 모두 가상. 일본 U-15 선수 이름도 지어낸 이름
 
-// 선발팀 스태프 (얼굴 그림이 없는 사람은 실루엣)
+// 선발팀 스태프 (얼굴: assets/img npc_kfa_*·npc_golden_*, §140 일러스트)
 const SEL_STAFF = {
   u15:     { coach: "윤 감독", assistant: "백 코치", coachFace: "npc_kfa_coach", assistantFace: "npc_kfa_assistant" },
-  golden:  { coach: "문 코치", assistant: "조 코치", coachFace: "npc_kfa_coach", assistantFace: "npc_kfa_assistant" },
+  golden:  { coach: "문 코치", assistant: "조 코치", coachFace: "npc_golden_coach", assistantFace: "npc_golden_assistant" },
   allstar: { coach: "김 감독", assistant: "정 코치", coachFace: "npc_coach", assistantFace: "npc_assistant" },   // 동부 올스타는 고흥FC 김 감독이 맡음
 };
 
@@ -2097,8 +2097,11 @@ const FAREWELL = {
 // ── 완장(등번호) 넘기기 이벤트: 마지막 경기 다음 주 시작 때 ─
 // 고른 사람은 marks.heir_a/heir_b/heir_c 로 남김 (engine/finale.js finaleSummary 가 읽음)
 // {armText} {armItem} {heirA} {heirB} {heirC} 는 engine/finale.js finaleVars
+// 그림 시안 셋(ev_xxx, ev_xxx_v2, ev_xxx_v3) 가운데 저장 파일마다 하나 (게임 난수를 안 씀)
+const sceneOf = (state, base) => base + ["", "_v2", "_v3"][Math.abs(Math.floor((state.meta?.createdAt || 0) / 7)) % 3];
+
 const FINALE_EVENTS = [
-  { id: "finale_armband", bg: "ev_medal_give", who: "coach", once: true, priority: 9, when: { grades: [3] },
+  { id: "finale_armband", bg: s => sceneOf(s, "ev_finale_armband"), who: "coach", once: true, priority: 9, when: { grades: [3] },
     trigger: s => !!s.finale?.farewell?.played && !s.marks?.heir_a && !s.marks?.heir_b && !s.marks?.heir_c,
     text: "{armText}\n\n\"이건 네가 정해라. 누구한테 넘길래?\"",
     choices: [
@@ -2119,7 +2122,7 @@ const SEL_OPP_INTRO = {
   trial: "한 뼘씩 큰 형들. 몸으로 먼저 오고, 공 받기 전부터 붙는다",
 };
 
-return { SEL_STAFF, SEL_INFO, EAST_TEAMS, WEST_TEAMS, JP_NAMES, JP_GK, CALLUP_MAIL, NEM_NOTE, SEL_MEETING, SEL_ANSWER, SEL_TALK, SEL_INTRO, SEL_CHAT, TRIAL, FAREWELL, FINALE_EVENTS, SEL_OPP_INTRO };
+return { SEL_STAFF, SEL_INFO, EAST_TEAMS, WEST_TEAMS, JP_NAMES, JP_GK, CALLUP_MAIL, NEM_NOTE, SEL_MEETING, SEL_ANSWER, SEL_TALK, SEL_INTRO, SEL_CHAT, TRIAL, FAREWELL, sceneOf, FINALE_EVENTS, SEL_OPP_INTRO };
 })();
 (__fix["data/finale.js"] || []).forEach(f => f());
 
@@ -2762,7 +2765,7 @@ function careerMilestones(state, info) {
     state.pending = { type: "admission" };
     mail(state, "coach", "진학 상담", "상담실로 와라. 네가 갈 수 있는 학교들 정리해 뒀다. 마지막엔 네가 정하는 거다.");
   }
-  if (at(info, MILESTONES.national) && !state.career.national) {   // 11월 2주에 이미 발표했으면 건너뜀 (finale.js, §140). 그 전 저장은 원래대로 12월 2주
+  if (at(info, MILESTONES.national) && !state.career.national) {   // 11월 2주에 이미 발표했으면 건너뜀 (finale.js, §141). 그 전 저장은 원래대로 12월 2주
     const r = nationalSelection(state);
     state.flags.nationalTeam = r.selected;
     state.career.national = r;
@@ -2908,7 +2911,7 @@ function nationalSelection(state) {
   const best = bestTournament(state);
   const mental = (p.stats.mental.focus + p.stats.mental.competitive + p.stats.mental.teamwork + p.stats.mental.confidence) / 4;
   const score = o * 0.6 + (avg - 6.5) * 8 + best * 1.2 + (mental - 50) * 0.15 + (g3.filter(m => m.mom).length) * 0.4;
-  // 상위 약 5% (§140, simulate 150판: 점수 74 + 종합 66 → 7명). 예전 기준(점수 60 + 종합 77)은 종합 77까지 가는 판이 없어 대표 엔딩이 사실상 안 나왔음
+  // 상위 약 5% (§141, simulate 150판: 점수 74 + 종합 66 → 7명). 예전 기준(점수 60 + 종합 77)은 종합 77까지 가는 판이 없어 대표 엔딩이 사실상 안 나왔음
   return { score: Math.round(score * 10) / 10, selected: score >= NAT_NEED && o >= 66, ovr: Math.round(o), avg: Math.round(avg * 100) / 100, best };
 }
 
@@ -2970,7 +2973,7 @@ __m["js/engine/finale.js"] = (function () {
 const {SURNAMES, GIVEN_NAMES, LEAGUE_OPPONENTS, NATIONAL_OPPONENTS, HIGH_SCHOOLS, OPPONENT_STARS} = __m["data/world.js"];
 const {POSITIONS, STAT_LABEL} = __m["data/player.js"];
 const {ACTIONS} = __m["data/actions.js"];
-const {SEL_STAFF, SEL_INFO, EAST_TEAMS, WEST_TEAMS, JP_NAMES, JP_GK, CALLUP_MAIL, NEM_NOTE, TRIAL, FAREWELL, SEL_MEETING, SEL_ANSWER, SEL_CHAT} = __m["data/finale.js"];
+const {SEL_STAFF, SEL_INFO, EAST_TEAMS, WEST_TEAMS, JP_NAMES, JP_GK, CALLUP_MAIL, NEM_NOTE, TRIAL, FAREWELL, SEL_MEETING, SEL_ANSWER, SEL_CHAT, sceneOf} = __m["data/finale.js"];
 const {shuffle, weighted, pick, getPath, clamp} = __m["js/rng.js"];
 const {mail, mailFrom} = __m["js/state.js"];
 const {ovr, mateGrade, activeRoster} = __m["js/engine/team.js"];
@@ -2978,7 +2981,7 @@ const {person} = __m["js/engine/relations.js"];
 const {chatText} = __m["js/engine/life.js"];
 const {compMatches} = __m["js/engine/awards.js"];
 const {nationalSelection} = __m["js/engine/career.js"];
-// 중3 가을·겨울 (§140): 후반기 리그가 끝난 뒤 졸업까지 연습경기 세 자리를 특별한 경기로
+// 중3 가을·겨울 (§141): 후반기 리그가 끝난 뒤 졸업까지 연습경기 세 자리를 특별한 경기로
 // 11월 2주 소집 경기: U-15 대표(상위 5%) / 골든에이지 훈련(그다음) / 리그 올스타(리그에서 뛴 선수) — 못 뽑히면 연습경기
 // 11월 3주 예비 고1 합류: 진학할 고등학교 1학년들과 다른 고교 2학년 팀 상대, 경기 뒤 입학 전 과제
 // 12월 1주 고흥FC 마지막 경기 → 다음 주 완장(등번호) 넘기기
@@ -3100,7 +3103,7 @@ function makeTrial(state) {
   return { tier: "trial", school: { id: school.id, name: school.name, coach: school.coach, color: school.color, color2: school.color2 }, str, squad,
     gk: newName(used), oppSquad: oppSquad.map(x => ({ name: x.name, number: x.number, pos: x.pos })), oppGk: newName(used),
     opp: { id: "SEL_trial", name: `${other.name} 2학년`, strength: Math.round(((other.strength - 1) * 0.6 + 20 + 0.8) * 10) / 10, color: other.color, color2: other.color2 },
-    staff: { coach: school.coach, assistant: `${school.name.replace(/\s*U-18$/, "")} 코치`, coachFace: "npc_hs_coach", assistantFace: "npc_hs_assistant" },
+    staff: { coach: school.coach, assistant: school.coach, coachFace: "npc_hs_coach", assistantFace: "npc_hs_coach" },   // 고교 쪽은 감독님 한 분이 다 말함 (그림 npc_hs_coach)
     turn: state.calendar.turn };
 }
 
@@ -3183,7 +3186,7 @@ function finaleAfter(state, fx, gf, ga, rating, my) {
   const f = finaleOf(state), notes = [];
   const res = gf > ga ? "win" : gf === ga ? "draw" : "lose";
   if (fx.finale === "farewell") {
-    f.farewell = { played: true, gf, ga, opp: fx.opponent.name, rating, turn: state.calendar.turn, heirs: heirsOf(state) };
+    f.farewell = { played: true, gf, ga, opp: fx.opponent.name, rating, turn: state.calendar.turn, heirs: heirsOf(state), scene: sceneOf(state, "ev_farewell") };   // scene: 그 주 주간 보고 그림
     return notes;
   }
   if (fx.sel && fx.finale !== "trial") {
@@ -3317,7 +3320,7 @@ function finaleMeeting(state, fx) {
   const v = { given: gv, nem: cup.nemName || "", school: cup.school?.name || "" };
   if (trial) {
     N(fillF(pick(TRIAL.meetingNar), v));
-    A(pick(TRIAL.assist)); C(pick(TRIAL.coach));
+    C(pick(TRIAL.assist)); C(pick(TRIAL.coach));
   } else {
     const M = SEL_MEETING[cup.tier];
     N(pick(M.nar));
@@ -3339,7 +3342,7 @@ function finaleMeeting(state, fx) {
       : { label: "\"뒤는 제가 받치겠습니다\"", who: "coach", reply: "좋다. 뒤가 든든하면 앞에서 마음껏 뛴다.", buff: { tag: "defend", bonus: 0.025, label: "수비 선택 성공률 +2.5%p" }, fx: { s: { "mental.teamwork": 0.3 } } },
   ];
   return { lines: L, card, choices, coach: cup.staff.coach, assistant: cup.staff.assistant, who: staffWho(cup.staff),
-    scene: cup.tier === "allstar" ? "ev_prematch" : "bg_stadium" };   // 고흥FC 라커룸 그림 대신 경기장 (올스타는 김 감독이라 그대로)
+    scene: trial ? sceneOf(state, "ev_hs_trial") : cup.tier === "u15" ? sceneOf(state, "ev_u15_prematch") : cup.tier === "golden" ? sceneOf(state, "ev_golden_camp") : "ev_prematch" };   // 올스타는 김 감독·고흥 라커룸 그대로
 }
 
 // 경기 뒤 단톡방·감독 한마디 (advice.js matchMails 에서)
@@ -3482,7 +3485,7 @@ function clubFixture(state, info) {
     return { ...base, opponent: opp };
   }
 
-  // 중3 리그가 끝난 뒤 연습경기 자리: 소집 경기·예비 고1·고흥FC 마지막 경기 (§140)
+  // 중3 리그가 끝난 뒤 연습경기 자리: 소집 경기·예비 고1·고흥FC 마지막 경기 (§141)
   if (m.comp === "friendly" && info.grade === 3) { const f = finaleFixture(state, info, base); if (f) return f; }
   // 연습경기 / 진학 연습경기
   let isHs = m.comp === "hs";
@@ -6366,7 +6369,7 @@ function streakOf(state) {
 }
 function meetingScript(state, fx) {
   if (fx.jn) return jnMeetingScript(state, fx);
-  if (fx.finale) { const fm = finaleMeeting(state, fx); if (fm) return fm; }   // 중3 소집 경기·예비 고1·마지막 경기 (§140)
+  if (fx.finale) { const fm = finaleMeeting(state, fx); if (fm) return fm; }   // 중3 소집 경기·예비 고1·마지막 경기 (§141)
   const info = turnInfo(state);
   const p = state.player;
   const style = styleOf(fx.opponent.name);
@@ -6631,7 +6634,7 @@ function matchMails(state, m, res, notes) {
   const nxt = fx.sel ? null : cup ? (cup.alive ? `이틀 뒤 소년체전 ${["1회전", "준결승", "결승"][cup.stage]}` : null) : nextFixtureText(state);
   if (nxt) body.push(`다음 경기: ${nxt}`);
   if (fx.sel) body.push(`${STAFF.assistant}: ${pick(fx.finale === "trial" ? ["고등학교 형들 상대로 수고했다. 이번 주는 다리 풀어 주는 데 신경 써라.", "벌써 고등학생 다 됐네. 다음 주 고흥 훈련엔 나와라."]
-    : ["중계로 봤다. 고흥에서 다 보고 있었다. 돌아오면 얼음찜질부터 해라.", "수고했다. 거기서 배운 거 후배들한테도 좀 나눠 줘라."])}`);   // §140
+    : ["중계로 봤다. 고흥에서 다 보고 있었다. 돌아오면 얼음찜질부터 해라.", "수고했다. 거기서 배운 거 후배들한테도 좀 나눠 줘라."])}`);   // §141
   else if (cup) body.push(`${STAFF.assistant}: ${res.result === "승" ? pick(["중계로 봤다. 거기 코치님 말 잘 듣고, 숙소 들어가면 얼음찜질부터 해라.", "잘했다. 고흥은 다 보고 있다. 오늘 밤엔 휴대폰 보지 말고 일찍 자라."]) : pick(["고개 들어라. 전남에서 뽑힌 것부터가 실력이다. 고흥에서 기다린다.", "버스 타기 전에 같이 뛴 애들한테 인사하고 와라. 고등학교 가면 또 만난다."])}`);
   else body.push(`${STAFF.assistant}: ${res.result === "패" ? pick(["월요일엔 영상 보면서 실점 장면 짚고 간다.", "오늘 진 거 오늘까지만 생각해라. 월요일에 다시 시작한다.", "고개 숙이고 집에 가지 마라. 월요일에 영상 보자."])
     : res.result === "승" ? pick(["월요일은 회복 훈련. 무리하지 마라.", "오늘 잘했다. 월요일엔 가볍게 몸만 푼다.", "이긴 날일수록 일찍 자라. 월요일 회복 훈련 빠지지 말고."])
@@ -6735,7 +6738,7 @@ function matchMails(state, m, res, notes) {
   if (fx.round === "결승" && res.result !== "승" && !(res.shootout?.win)) fb.push("결승까지 온 것도 실력이다. 은메달 걸고 다녀도 된다. 다음엔 그 한 골을 우리가 넣자.");
   const lastOfAll = res.grade === 3 && noFixtureLeft(state);
   if (lastOfAll) fb.push("중학교에서 뛰는 마지막 경기였다. 3년 동안 고흥FC 유니폼 입어 줘서 고맙다.");
-  if (fb.length && fx.sel && fx.staff && fx.finale !== "allstar") mailFrom(state, fx.staff.coach, "coach", `경기 후 한마디: vs ${fx.opponent.name}`, fb.filter(t => !/고흥FC 유니폼|단체훈련 때|중학교에서 뛰는 마지막/.test(t)).join("\n\n"));   // 선발팀 지도자 (§140)
+  if (fb.length && fx.sel && fx.staff && fx.finale !== "allstar") mailFrom(state, fx.staff.coach, "coach", `경기 후 한마디: vs ${fx.opponent.name}`, fb.filter(t => !/고흥FC 유니폼|단체훈련 때|중학교에서 뛰는 마지막/.test(t)).join("\n\n"));   // 선발팀 지도자 (§141)
   else if (fb.length) { if (fx.jn) mailFrom(state, JN_STAFF.coach, "coach", `경기 후 한마디: vs ${fx.opponent.name}`, fb.filter(t => !/고흥FC 유니폼|단체훈련 때/.test(t)).join("\n\n")); else mail(state, "coach", `경기 후 면담: vs ${fx.opponent.name}`, fb.join("\n\n")); }   // 소년체전은 전남 대표 감독이 (§83)
   if (res.goals > 0 && res.minutes > 0 && state.record.matches.slice(0, -1).every(x => !x.goals))
     mail(state, "mom", "첫 골 축하해!", "아빠가 단톡방 보고 거실에서 소리를 질렀어. 오늘 저녁은 네가 먹고 싶은 걸로 하자.");
@@ -7008,7 +7011,7 @@ const {styleOf} = __m["js/engine/advice.js"];
 
 
 // 벤치 사람 이름: 전남 대표 경기면 서 감독·한 코치
-const staffOf = (m, who) => (m?.fx?.staff || (m?.fx?.jn ? JN_STAFF : STAFF))[who === "coach" ? "coach" : "assistant"];   // 선발팀 경기는 fx.staff (§140)
+const staffOf = (m, who) => (m?.fx?.staff || (m?.fx?.jn ? JN_STAFF : STAFF))[who === "coach" ? "coach" : "assistant"];   // 선발팀 경기는 fx.staff (§141)
 
 const LENGTH = 70;
 const MY_SLOT = { FW: 0, MF: 1, DF: 1 };        // 경기장에서 내가 서는 자리 (포지션 안 순서). 세부 포지션이 정해지면 그 자리
@@ -7102,7 +7105,7 @@ function pickTalk(state, fx, status, star) {
     if (star >= 1) keys.push("star");
   }
   if (!keys.length) return null;
-  if (fx.sel && status === "start") return pick(SEL_TALK.start.filter(t => !t.tag || tagFit(p.position, t.tag) >= 0.18));   // 소집 경기·예비 고1 (§140)
+  if (fx.sel && status === "start") return pick(SEL_TALK.start.filter(t => !t.tag || tagFit(p.position, t.tag) >= 0.18));   // 소집 경기·예비 고1 (§141)
   if (fx.jn && status === "start") { const twice = (state.jnHistory || []).length > 0;
     return pick(JN_TALK.start.filter(t => (!t.tag || tagFit(p.position, t.tag) >= 0.18) && !(t.first && twice) && !(t.again && !twice))); }
   if (status === "start" && !(state.record.starts > 0))
@@ -11285,11 +11288,11 @@ function finishStaging(state, m) {
 function kickoffLines(state, m) {
   const out = [], L = (t, k = "info", extra = {}) => out.push({ t, k, minute: 0, ts: m.sim.t, ...extra });
   const intro = STYLE_INTRO[styleOf(m.fx.opponent.name).key];
-  if (m.fx.sel && SEL_OPP_INTRO[m.fx.finale]) L(`오늘 상대 · ${m.fx.opponent.name} — ${SEL_OPP_INTRO[m.fx.finale]}.`, "info");   // 소집 경기·예비 고1 (§140)
+  if (m.fx.sel && SEL_OPP_INTRO[m.fx.finale]) L(`오늘 상대 · ${m.fx.opponent.name} — ${SEL_OPP_INTRO[m.fx.finale]}.`, "info");   // 소집 경기·예비 고1 (§141)
   else if (intro && !m.fx.elementary) L(`오늘 상대 · ${m.fx.opponent.name} — ${intro[0]}. ${intro[1]}`, "info");
   if (m.gkStyle?.them && GK_INTRO[m.gkStyle.them] && !m.fx.elementary) L(`상대 골키퍼 · ${m.gk.them} — ${GK_INTRO[m.gkStyle.them]}`, "info");   // §132
   L(say(LINES.kickoff, { us: m.fx.usName || TEAM_NAME }), "whistle");
-  if (m.fx.finale === "farewell") {                                                  // 고흥FC 마지막 경기 (§140)
+  if (m.fx.finale === "farewell") {                                                  // 고흥FC 마지막 경기 (§141)
     L(fill(FAREWELL.kickoff, { num: state.player.number, name: state.player.name, since: { 1: "중1 때부터", 2: "중2 때부터", 3: "올해" }[numberSince(state)] }), "info");
     if (m.nemesisOn) L(fill(FAREWELL.kickoffNem, { team: m.fx.opponent.name, nem: m.nemesisOn }), "info");
   }
@@ -11755,7 +11758,7 @@ function next(state, m) {
     const mood = a > b ? "winning" : a === b ? "drawing" : "losing";
     L(`전반 종료. ${m.fx.usName || TEAM_NAME} ${a} : ${b} ${m.fx.opponent.name}`, "whistle", { poss: null, htWhistle: true });
     L(statLine(m), "stat");
-    const htSay = m.fx.finale === "farewell" ? FAREWELL.half : pick(m.fx.jn ? JN_TALK.team[mood] : m.fx.sel ? SEL_TALK.team[mood] : HALFTIME_TALK[mood]);   // §140
+    const htSay = m.fx.finale === "farewell" ? FAREWELL.half : pick(m.fx.jn ? JN_TALK.team[mood] : m.fx.sel ? SEL_TALK.team[mood] : HALFTIME_TALK[mood]);   // §141
     L(`${staffOf(m, "coach")}: "${htSay}"`, "coach");
     m.htOrder = HT_ORDER[htSay] || null;
     // 전반 내 경기 평가 → 라커룸에서 따로 하는 이야기. 전반이 많이 아쉬우면 교체
@@ -11781,7 +11784,7 @@ function next(state, m) {
     m.minute = LENGTH;
     L(say(LINES.fulltime, {}), "whistle", { poss: null });
     L(statLine(m), "stat");
-    if (m.fx.finale === "farewell") L(pick(FAREWELL.end), "info");   // 고흥FC 마지막 경기 (§140)
+    if (m.fx.finale === "farewell") L(pick(FAREWELL.end), "info");   // 고흥FC 마지막 경기 (§141)
     if (m.fx.ko && m.score[0] === m.score[1]) { soStart(state, m, L); kind = "line"; }   // 토너먼트 무승부: 경기장에서 승부차기
     else m.done = true;
   }
@@ -12961,7 +12964,7 @@ function prepareMatch(state, info, fx) {
   }
   let restNote = null;
   const cup = fx.jn ? state.jnCup                    // 전남 대표 경기: 뽑힌 선수라 늘 선발
-    : fx.sel ? (fx.finale === "trial" ? state.finale?.trial?.cup : state.finale?.call?.cup) || null : null;   // 중3 소집 경기·예비 고1 (§140)
+    : fx.sel ? (fx.finale === "trial" ? state.finale?.trial?.cup : state.finale?.call?.cup) || null : null;   // 중3 소집 경기·예비 고1 (§141)
   if (cup) { status = elig.ok ? "start" : "out"; minIn = 0; }
   if (status === "start" && fx.official && !fx.ko && p.condition.fatigue >= 85) {
     status = "sub"; minIn = int(40, 50);
@@ -12997,7 +13000,7 @@ function prepareMatch(state, info, fx) {
   const usedNames = new Set([p.name, ...roster.map(r => r.name), ...GOALKEEPERS.map(g => g.name)]);
   // 핵심 선수가 있는 팀은 그 판에서 고정된 선수단으로 (data/world.js의 OPPONENT_STARS)
   const nem = nemesisOf(state, fx.opponent.name);
-  const known = cup?.oppSquad ? { lineup: cup.oppSquad, ace: null, absent: null } : oppLineup(state, fx.opponent.name, info.turn, nem?.name);   // 소집 경기는 정해 둔 상대 명단 (§140)
+  const known = cup?.oppSquad ? { lineup: cup.oppSquad, ace: null, absent: null } : oppLineup(state, fx.opponent.name, info.turn, nem?.name);   // 소집 경기는 정해 둔 상대 명단 (§141)
   let oppPlayers;
   if (split) {                                        // 청백전: 상대는 B조 (우리 축구부 선수들)
     split.b.forEach(x => usedNames.add(x.name));
@@ -13082,11 +13085,11 @@ function prepareMatch(state, info, fx) {
     bond: (() => {                                   // 복선 회수: 정해진 기간 안의 선발 경기 한 번
       const b = state.flags.bond; if (!b) return null;
       if (b.until != null && info.turn > b.until) { state.flags.bond = null; return null; }
-      if (status !== "start" || fx.sel) return null;   // 고흥FC 동료 이야기라 선발팀 경기에선 아껴 둠 (§140)
+      if (status !== "start" || fx.sel) return null;   // 고흥FC 동료 이야기라 선발팀 경기에선 아껴 둠 (§141)
       state.flags.bond = null; return b;
     })(),
     lineupStart: lineup.map(x => ({ ...x })),
-    ours, theirs, lineup, oppPlayers, oppAce, oppAceAbsent: known?.absent?.name || null, bench, nemesisOn: nem && oppPlayers.some(x => x.name === nem.name) ? nem.name : cup?.nemSide === "foe" && oppPlayers.some(x => x.name === cup.nemName) ? cup.nemName : null, talk: pickTalk(state, fx, status, star),   // nemesisOn: 소집 경기 상대 편 맞수도 (§140)
+    ours, theirs, lineup, oppPlayers, oppAce, oppAceAbsent: known?.absent?.name || null, bench, nemesisOn: nem && oppPlayers.some(x => x.name === nem.name) ? nem.name : cup?.nemSide === "foe" && oppPlayers.some(x => x.name === cup.nemName) ? cup.nemName : null, talk: pickTalk(state, fx, status, star),   // nemesisOn: 소집 경기 상대 편 맞수도 (§141)
     gk: { us: cup ? cup.gk : ourKeeper(state), them: cup?.oppGk || split?.gkB || (() => { let n; do { n = randomName(); } while (usedNames.has(n)); usedNames.add(n); return n; })() }, myNumber: p.number,
     timed, momentQ, minute: 0, score: [0, 0],
     stats: { us: { shots: 0, on: 0, corners: 0, cards: 0 }, them: { shots: 0, on: 0, corners: 0, cards: 0 }, poss: 50 },
@@ -15372,7 +15375,7 @@ const EVENTS = [
   ...EVENTS_STORY,
   ...EVENTS_ORIGIN,
   ...EVENTS_NEW,          // 새 이벤트 3종 (data/events5.js)
-  ...FINALE_EVENTS,       // 중3 마지막 경기 뒤 완장 넘기기 (data/finale.js, §140)
+  ...FINALE_EVENTS,       // 중3 마지막 경기 뒤 완장 넘기기 (data/finale.js, §141)
 ];
 
 // 주장 선거 (중3 3월 2주차에 반드시 일어남). 결과는 엔진이 계산합니다.
@@ -15590,7 +15593,7 @@ function eventVars(state) {
     friend: person(state, "friend")?.name || "친구", rival: person(state, "rival")?.name || "동기",
     mentor: person(state, "mentor")?.name || "선배", junior: person(state, "junior")?.name || "후배",
     mom: "엄마",
-    ...finaleVars(state),                 // 완장 넘기기 (§140)
+    ...finaleVars(state),                 // 완장 넘기기 (§141)
   };
 }
 
@@ -16307,6 +16310,9 @@ function endWeek(state, ctx, matchResult) {
     if (chance(r)) report.injury = injure(state, weighted([["ankle", 0.55], ["hamstring", sprint ? 0.6 : 0.3], ["knee", 0.15]]));
   }
 
+  // 5-0. 고흥FC 마지막 경기를 치른 주: 주간 보고에 그림 (§141)
+  if (state.finale?.farewell?.turn === state.calendar.turn) report.scene = state.finale.farewell.scene;
+
   // 5-1. 개인상 (리그·전국대회가 이번 주에 끝났으면) (§135)
   const awards = settleAwards(state);
   if (awards.length) report.awards = awards;
@@ -16322,7 +16328,7 @@ function endWeek(state, ctx, matchResult) {
   state.calendar.turn++;
   const next = turnInfo(state);
   if (!next) {
-    finaleGraduate(state);                          // 입학 전 과제 판정 (§140)
+    finaleGraduate(state);                          // 입학 전 과제 판정 (§141)
     state.finished = true;
     report.graduation = true;
     report.recap = seasonRecap(state, 3);           // 졸업식 전에 중3 시즌 결산
@@ -16353,7 +16359,7 @@ function endWeek(state, ctx, matchResult) {
     careerMilestones(state, next);
     const sr = scoutReportWeekly(state, next);     // 고교 스카우트 리포트 (중2 12월·중3 9월) (§135)
     if (sr) report.scoutReport = sr;
-    finaleWeekly(state, next);                      // 중3 11월 소집·예비 고1 소식 (§140)
+    finaleWeekly(state, next);                      // 중3 11월 소집·예비 고1 소식 (§141)
     birthdayWeek(state, next);
     goalsWeekly(state, next);
     rollEvent(state);
@@ -17984,7 +17990,8 @@ function weekReport(app, rep, done) {
     ${rep.recovered ? `<div class="alert gold">💪 부상에서 회복했습니다.</div>` : ""}
     ${rep.order ? `<div class="alert ${rep.order.ok ? "gold" : ""}">${esc(rep.order.text)}</div>` : ""}
     ${rep.camp ? `<div class="alert gold">⛺ 합숙 훈련 주간: 훈련 효과 1.2배</div>` : ""}
-    ${(rep.traits || []).some(t => t.id === "lateBloom") ? `<div class="rep-scene" aria-hidden="true"><img src="assets/img/ev_measure.webp" alt="" onerror="this.parentNode.remove()"></div>` : ""}
+    ${rep.scene ? `<div class="rep-scene" aria-hidden="true"><img src="assets/img/${esc(rep.scene)}.webp" alt="" onerror="this.parentNode.remove()"></div>`
+      : (rep.traits || []).some(t => t.id === "lateBloom") ? `<div class="rep-scene" aria-hidden="true"><img src="assets/img/ev_measure.webp" alt="" onerror="this.parentNode.remove()"></div>` : ""}
     ${(rep.traits || []).map(t => `<div class="alert gold trait-new">✨ 새 특성 <b>${esc(t.label)}</b>: ${esc(t.desc)}</div>`).join("")}
     ${rep.body ? `<div class="alert gold">📏 신체 측정: 키가 ${rep.body.cm}cm 자랐습니다.</div>` : ""}
     ${[...new Set((rep.awards || []).map(a => a.label))].map(lb => `<div class="alert gold award-new">🏅 ${esc(lb)} 개인상<br>${rep.awards.filter(a => a.label === lb).map(a =>
@@ -21000,7 +21007,7 @@ function buildPlayers(m) {
     x: m.sim.P[i].x, y: m.sim.P[i].y }));
 }
 
-// 말하는 사람 얼굴: 선발팀 경기는 fx.staff (§140), 소년체전은 전남 대표 스태프, 평소엔 고흥FC
+// 말하는 사람 얼굴: 선발팀 경기는 fx.staff (§141), 소년체전은 전남 대표 스태프, 평소엔 고흥FC
 function staffFace(m, who) {
   const s = m.fx?.staff;
   if (s) return who === "coach" ? s.coachFace : s.assistantFace;
@@ -21009,7 +21016,7 @@ function staffFace(m, who) {
 }
 // 우리 팀 유니폼: 평소엔 고흥FC 주황(css 기본값). 소년체전은 전남 대표 노랑·남색, 상대가 노란색이면 남색 원정 유니폼 (§83)
 function usKitOf(fx) {
-  if (fx?.usKit) return fx.usKit;                  // 소집 경기·예비 고1 유니폼 (§140)
+  if (fx?.usKit) return fx.usKit;                  // 소집 경기·예비 고1 유니폼 (§141)
   if (!fx?.jn) return null;
   const o = String(fx.opponent?.color || "").toUpperCase(), n = parseInt(o.slice(1) || "0", 16);
   const yellowish = o && ((n >> 16) > 200 && ((n >> 8) & 255) > 170 && (n & 255) < 120);
@@ -22471,7 +22478,7 @@ function reportGoalItem(state) {
     <div class="gs mute">${esc(g.label)} ${fl(g.from)} → <b>${fl(g.now)}</b> / ${fl(g.target)} (중3 9월 최종 리포트 때 확인)</div></div></li>`;
 }
 
-// 중3 리그 뒤 연습경기 자리의 이름 (§140). 해당 없으면 null → 평소 '연습경기'
+// 중3 리그 뒤 연습경기 자리의 이름 (§141). 해당 없으면 null → 평소 '연습경기'
 function finaleLabel(state, t) {
   const fin = state.finale || {}, k = `${t.month}-${t.week}`;
   if (k === "11-2") return fin.call ? ({ u15: "U-15 한일 교류전", golden: "골든에이지 훈련", allstar: "리그 올스타전" }[fin.call.tier] || null) : "대표·골든에이지·올스타 발표";
@@ -22479,7 +22486,7 @@ function finaleLabel(state, t) {
   if (k === "12-1") return "고흥FC 마지막 경기";
   return null;
 }
-// 진학할 고등학교 감독님의 입학 전 과제 (§140)
+// 진학할 고등학교 감독님의 입학 전 과제 (§141)
 function hsTaskItem(state) {
   const t = taskStatus(state);
   if (!t) return "";
@@ -22743,7 +22750,7 @@ function scheduleView(state, grade = state.calendar.grade) {
         const info = turnInfo({ calendar: { turn: t.turn } });
         const cls = t.turn === now ? "now" : t.turn < now ? "past" : "";
         const items = [];
-        const finLab = grade === 3 && info.match?.comp === "friendly" ? finaleLabel(state, t) : null;   // 중3 리그 뒤 특별한 경기 (§140)
+        const finLab = grade === 3 && info.match?.comp === "friendly" ? finaleLabel(state, t) : null;   // 중3 리그 뒤 특별한 경기 (§141)
         if (finLab) items.push(`<span class="chip kit">중3</span>${finLab}`);
         else if (info.match) items.push(`<span class="chip ${info.comp.tournament ? "kit" : info.match.comp === "hs" ? "gold" : "turf"}">${info.comp.label}</span>${info.match.round || (info.leagueRound != null ? `${info.leagueRound + 1}라운드` : info.match.hsChance?.[grade] ? (info.match.elemChance?.[grade] ? "고교·초등 팀일 수도" : "고교 팀일 수도") : "")}`);
         if (state.jnCup?.grade === grade && t.month === JN_WEEK.month && t.week === JN_WEEK.week && (state.jnCup.alive || state.jnCup.medal)) items.push(`<span class="chip kit">전국소년체전</span>전남 대표${state.jnCup.medal ? ` (${{ gold: "금메달", silver: "은메달", bronze: "동메달", first: "1회전" }[state.jnCup.medal]})` : ""}`);
@@ -23054,7 +23061,7 @@ const turnMonth = state => turnInfo(state)?.month;
 
 
 
-// 중3 겨울 (§140): 엔딩 요약 줄과 이야기 끝 한 단락
+// 중3 겨울 (§141): 엔딩 요약 줄과 이야기 끝 한 단락
 function finaleRecap(state) {
   const f = finaleSummary(state);
   if (!f) return [];
@@ -23277,7 +23284,7 @@ function showEnding(app) {
   const story = app.root.querySelector("#story");
   const top = c.awards.find(a => a.kind === "mvp") || c.awards.find(a => a.kind === "scorer" || a.kind === "assist") || c.awards[0];   // 개인상 한 줄 (§135)
   const text = ending.story(c) + (top ? `\n\n${c.awards.length > 1 ? `3년 동안 개인상만 ${c.awards.length}개. ` : ""}${top.name}. 그 트로피는 지금도 고흥FC 사무실 진열장에 있다.` : "");
-  const textAll = text + finaleStory(state, ending.id);   // 중3 겨울 한 줄 (§140)
+  const textAll = text + finaleStory(state, ending.id);   // 중3 겨울 한 줄 (§141)
   const reduce = matchMedia("(prefers-reduced-motion: reduce)").matches;
   let n = 0;
   const finish = () => { story.textContent = textAll; const lt = app.root.querySelector("#later"); if (lt) lt.hidden = false; for (const k of ["#letter", "#recap", "#eb"]) { const el = app.root.querySelector(k); if (el) el.hidden = false; } };   // 엔딩 화면을 떠난 뒤 불려도 오류 없이

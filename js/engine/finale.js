@@ -1,4 +1,4 @@
-// 중3 가을·겨울 (§140): 후반기 리그가 끝난 뒤 졸업까지 연습경기 세 자리를 특별한 경기로
+// 중3 가을·겨울 (§141): 후반기 리그가 끝난 뒤 졸업까지 연습경기 세 자리를 특별한 경기로
 // 11월 2주 소집 경기: U-15 대표(상위 5%) / 골든에이지 훈련(그다음) / 리그 올스타(리그에서 뛴 선수) — 못 뽑히면 연습경기
 // 11월 3주 예비 고1 합류: 진학할 고등학교 1학년들과 다른 고교 2학년 팀 상대, 경기 뒤 입학 전 과제
 // 12월 1주 고흥FC 마지막 경기 → 다음 주 완장(등번호) 넘기기
@@ -7,7 +7,7 @@
 import { SURNAMES, GIVEN_NAMES, LEAGUE_OPPONENTS, NATIONAL_OPPONENTS, HIGH_SCHOOLS, OPPONENT_STARS } from "../../data/world.js";
 import { POSITIONS, STAT_LABEL } from "../../data/player.js";
 import { ACTIONS } from "../../data/actions.js";
-import { SEL_STAFF, SEL_INFO, EAST_TEAMS, WEST_TEAMS, JP_NAMES, JP_GK, CALLUP_MAIL, NEM_NOTE, TRIAL, FAREWELL, SEL_MEETING, SEL_ANSWER, SEL_CHAT } from "../../data/finale.js";
+import { SEL_STAFF, SEL_INFO, EAST_TEAMS, WEST_TEAMS, JP_NAMES, JP_GK, CALLUP_MAIL, NEM_NOTE, TRIAL, FAREWELL, SEL_MEETING, SEL_ANSWER, SEL_CHAT, sceneOf } from "../../data/finale.js";
 import { shuffle, weighted, pick, getPath, clamp } from "../rng.js";
 import { mail, mailFrom } from "../state.js";
 import { ovr, mateGrade, activeRoster } from "./team.js";
@@ -121,7 +121,7 @@ function makeTrial(state) {
   return { tier: "trial", school: { id: school.id, name: school.name, coach: school.coach, color: school.color, color2: school.color2 }, str, squad,
     gk: newName(used), oppSquad: oppSquad.map(x => ({ name: x.name, number: x.number, pos: x.pos })), oppGk: newName(used),
     opp: { id: "SEL_trial", name: `${other.name} 2학년`, strength: Math.round(((other.strength - 1) * 0.6 + 20 + 0.8) * 10) / 10, color: other.color, color2: other.color2 },
-    staff: { coach: school.coach, assistant: `${school.name.replace(/\s*U-18$/, "")} 코치`, coachFace: "npc_hs_coach", assistantFace: "npc_hs_assistant" },
+    staff: { coach: school.coach, assistant: school.coach, coachFace: "npc_hs_coach", assistantFace: "npc_hs_coach" },   // 고교 쪽은 감독님 한 분이 다 말함 (그림 npc_hs_coach)
     turn: state.calendar.turn };
 }
 
@@ -204,7 +204,7 @@ export function finaleAfter(state, fx, gf, ga, rating, my) {
   const f = finaleOf(state), notes = [];
   const res = gf > ga ? "win" : gf === ga ? "draw" : "lose";
   if (fx.finale === "farewell") {
-    f.farewell = { played: true, gf, ga, opp: fx.opponent.name, rating, turn: state.calendar.turn, heirs: heirsOf(state) };
+    f.farewell = { played: true, gf, ga, opp: fx.opponent.name, rating, turn: state.calendar.turn, heirs: heirsOf(state), scene: sceneOf(state, "ev_farewell") };   // scene: 그 주 주간 보고 그림
     return notes;
   }
   if (fx.sel && fx.finale !== "trial") {
@@ -339,7 +339,7 @@ export function finaleMeeting(state, fx) {
   const v = { given: gv, nem: cup.nemName || "", school: cup.school?.name || "" };
   if (trial) {
     N(fillF(pick(TRIAL.meetingNar), v));
-    A(pick(TRIAL.assist)); C(pick(TRIAL.coach));
+    C(pick(TRIAL.assist)); C(pick(TRIAL.coach));
   } else {
     const M = SEL_MEETING[cup.tier];
     N(pick(M.nar));
@@ -361,7 +361,7 @@ export function finaleMeeting(state, fx) {
       : { label: "\"뒤는 제가 받치겠습니다\"", who: "coach", reply: "좋다. 뒤가 든든하면 앞에서 마음껏 뛴다.", buff: { tag: "defend", bonus: 0.025, label: "수비 선택 성공률 +2.5%p" }, fx: { s: { "mental.teamwork": 0.3 } } },
   ];
   return { lines: L, card, choices, coach: cup.staff.coach, assistant: cup.staff.assistant, who: staffWho(cup.staff),
-    scene: cup.tier === "allstar" ? "ev_prematch" : "bg_stadium" };   // 고흥FC 라커룸 그림 대신 경기장 (올스타는 김 감독이라 그대로)
+    scene: trial ? sceneOf(state, "ev_hs_trial") : cup.tier === "u15" ? sceneOf(state, "ev_u15_prematch") : cup.tier === "golden" ? sceneOf(state, "ev_golden_camp") : "ev_prematch" };   // 올스타는 김 감독·고흥 라커룸 그대로
 }
 
 // 경기 뒤 단톡방·감독 한마디 (advice.js matchMails 에서)

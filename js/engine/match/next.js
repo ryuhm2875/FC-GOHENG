@@ -152,7 +152,7 @@ export function next(state, m) {
     const mood = a > b ? "winning" : a === b ? "drawing" : "losing";
     L(`전반 종료. ${m.fx.usName || TEAM_NAME} ${a} : ${b} ${m.fx.opponent.name}`, "whistle", { poss: null, htWhistle: true });
     L(statLine(m), "stat");
-    const htSay = m.fx.finale === "farewell" ? FAREWELL.half : pick(m.fx.jn ? JN_TALK.team[mood] : m.fx.sel ? SEL_TALK.team[mood] : HALFTIME_TALK[mood]);   // §140
+    const htSay = m.fx.finale === "farewell" ? FAREWELL.half : pick(m.fx.jn ? JN_TALK.team[mood] : m.fx.sel ? SEL_TALK.team[mood] : HALFTIME_TALK[mood]);   // §141
     L(`${staffOf(m, "coach")}: "${htSay}"`, "coach");
     m.htOrder = HT_ORDER[htSay] || null;
     // 전반 내 경기 평가 → 라커룸에서 따로 하는 이야기. 전반이 많이 아쉬우면 교체
@@ -178,7 +178,7 @@ export function next(state, m) {
     m.minute = LENGTH;
     L(say(LINES.fulltime, {}), "whistle", { poss: null });
     L(statLine(m), "stat");
-    if (m.fx.finale === "farewell") L(pick(FAREWELL.end), "info");   // 고흥FC 마지막 경기 (§140)
+    if (m.fx.finale === "farewell") L(pick(FAREWELL.end), "info");   // 고흥FC 마지막 경기 (§141)
     if (m.fx.ko && m.score[0] === m.score[1]) { soStart(state, m, L); kind = "line"; }   // 토너먼트 무승부: 경기장에서 승부차기
     else m.done = true;
   }

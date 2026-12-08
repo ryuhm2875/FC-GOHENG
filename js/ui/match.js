@@ -40,7 +40,7 @@ function buildPlayers(m) {
     x: m.sim.P[i].x, y: m.sim.P[i].y }));
 }
 
-// 말하는 사람 얼굴: 선발팀 경기는 fx.staff (§140), 소년체전은 전남 대표 스태프, 평소엔 고흥FC
+// 말하는 사람 얼굴: 선발팀 경기는 fx.staff (§141), 소년체전은 전남 대표 스태프, 평소엔 고흥FC
 function staffFace(m, who) {
   const s = m.fx?.staff;
   if (s) return who === "coach" ? s.coachFace : s.assistantFace;
@@ -49,7 +49,7 @@ function staffFace(m, who) {
 }
 // 우리 팀 유니폼: 평소엔 고흥FC 주황(css 기본값). 소년체전은 전남 대표 노랑·남색, 상대가 노란색이면 남색 원정 유니폼 (§83)
 function usKitOf(fx) {
-  if (fx?.usKit) return fx.usKit;                  // 소집 경기·예비 고1 유니폼 (§140)
+  if (fx?.usKit) return fx.usKit;                  // 소집 경기·예비 고1 유니폼 (§141)
   if (!fx?.jn) return null;
   const o = String(fx.opponent?.color || "").toUpperCase(), n = parseInt(o.slice(1) || "0", 16);
   const yellowish = o && ((n >> 16) > 200 && ((n >> 8) & 255) > 170 && (n & 255) < 120);

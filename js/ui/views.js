@@ -313,7 +313,7 @@ function reportGoalItem(state) {
     <div class="gs mute">${esc(g.label)} ${fl(g.from)} → <b>${fl(g.now)}</b> / ${fl(g.target)} (중3 9월 최종 리포트 때 확인)</div></div></li>`;
 }
 
-// 중3 리그 뒤 연습경기 자리의 이름 (§140). 해당 없으면 null → 평소 '연습경기'
+// 중3 리그 뒤 연습경기 자리의 이름 (§141). 해당 없으면 null → 평소 '연습경기'
 function finaleLabel(state, t) {
   const fin = state.finale || {}, k = `${t.month}-${t.week}`;
   if (k === "11-2") return fin.call ? ({ u15: "U-15 한일 교류전", golden: "골든에이지 훈련", allstar: "리그 올스타전" }[fin.call.tier] || null) : "대표·골든에이지·올스타 발표";
@@ -321,7 +321,7 @@ function finaleLabel(state, t) {
   if (k === "12-1") return "고흥FC 마지막 경기";
   return null;
 }
-// 진학할 고등학교 감독님의 입학 전 과제 (§140)
+// 진학할 고등학교 감독님의 입학 전 과제 (§141)
 function hsTaskItem(state) {
   const t = taskStatus(state);
   if (!t) return "";
@@ -585,7 +585,7 @@ export function scheduleView(state, grade = state.calendar.grade) {
         const info = turnInfo({ calendar: { turn: t.turn } });
         const cls = t.turn === now ? "now" : t.turn < now ? "past" : "";
         const items = [];
-        const finLab = grade === 3 && info.match?.comp === "friendly" ? finaleLabel(state, t) : null;   // 중3 리그 뒤 특별한 경기 (§140)
+        const finLab = grade === 3 && info.match?.comp === "friendly" ? finaleLabel(state, t) : null;   // 중3 리그 뒤 특별한 경기 (§141)
         if (finLab) items.push(`<span class="chip kit">중3</span>${finLab}`);
         else if (info.match) items.push(`<span class="chip ${info.comp.tournament ? "kit" : info.match.comp === "hs" ? "gold" : "turf"}">${info.comp.label}</span>${info.match.round || (info.leagueRound != null ? `${info.leagueRound + 1}라운드` : info.match.hsChance?.[grade] ? (info.match.elemChance?.[grade] ? "고교·초등 팀일 수도" : "고교 팀일 수도") : "")}`);
         if (state.jnCup?.grade === grade && t.month === JN_WEEK.month && t.week === JN_WEEK.week && (state.jnCup.alive || state.jnCup.medal)) items.push(`<span class="chip kit">전국소년체전</span>전남 대표${state.jnCup.medal ? ` (${{ gold: "금메달", silver: "은메달", bronze: "동메달", first: "1회전" }[state.jnCup.medal]})` : ""}`);

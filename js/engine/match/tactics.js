@@ -143,11 +143,11 @@ export function finishStaging(state, m) {
 export function kickoffLines(state, m) {
   const out = [], L = (t, k = "info", extra = {}) => out.push({ t, k, minute: 0, ts: m.sim.t, ...extra });
   const intro = STYLE_INTRO[styleOf(m.fx.opponent.name).key];
-  if (m.fx.sel && SEL_OPP_INTRO[m.fx.finale]) L(`오늘 상대 · ${m.fx.opponent.name} — ${SEL_OPP_INTRO[m.fx.finale]}.`, "info");   // 소집 경기·예비 고1 (§140)
+  if (m.fx.sel && SEL_OPP_INTRO[m.fx.finale]) L(`오늘 상대 · ${m.fx.opponent.name} — ${SEL_OPP_INTRO[m.fx.finale]}.`, "info");   // 소집 경기·예비 고1 (§141)
   else if (intro && !m.fx.elementary) L(`오늘 상대 · ${m.fx.opponent.name} — ${intro[0]}. ${intro[1]}`, "info");
   if (m.gkStyle?.them && GK_INTRO[m.gkStyle.them] && !m.fx.elementary) L(`상대 골키퍼 · ${m.gk.them} — ${GK_INTRO[m.gkStyle.them]}`, "info");   // §132
   L(say(LINES.kickoff, { us: m.fx.usName || TEAM_NAME }), "whistle");
-  if (m.fx.finale === "farewell") {                                                  // 고흥FC 마지막 경기 (§140)
+  if (m.fx.finale === "farewell") {                                                  // 고흥FC 마지막 경기 (§141)
     L(fill(FAREWELL.kickoff, { num: state.player.number, name: state.player.name, since: { 1: "중1 때부터", 2: "중2 때부터", 3: "올해" }[numberSince(state)] }), "info");
     if (m.nemesisOn) L(fill(FAREWELL.kickoffNem, { team: m.fx.opponent.name, nem: m.nemesisOn }), "info");
   }

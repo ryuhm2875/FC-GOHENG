@@ -118,7 +118,7 @@ export function clubFixture(state, info) {
     return { ...base, opponent: opp };
   }
 
-  // 중3 리그가 끝난 뒤 연습경기 자리: 소집 경기·예비 고1·고흥FC 마지막 경기 (§140)
+  // 중3 리그가 끝난 뒤 연습경기 자리: 소집 경기·예비 고1·고흥FC 마지막 경기 (§141)
   if (m.comp === "friendly" && info.grade === 3) { const f = finaleFixture(state, info, base); if (f) return f; }
   // 연습경기 / 진학 연습경기
   let isHs = m.comp === "hs";

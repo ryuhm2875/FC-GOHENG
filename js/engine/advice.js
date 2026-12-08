@@ -126,7 +126,7 @@ function streakOf(state) {
 }
 export function meetingScript(state, fx) {
   if (fx.jn) return jnMeetingScript(state, fx);
-  if (fx.finale) { const fm = finaleMeeting(state, fx); if (fm) return fm; }   // 중3 소집 경기·예비 고1·마지막 경기 (§140)
+  if (fx.finale) { const fm = finaleMeeting(state, fx); if (fm) return fm; }   // 중3 소집 경기·예비 고1·마지막 경기 (§141)
   const info = turnInfo(state);
   const p = state.player;
   const style = styleOf(fx.opponent.name);
@@ -391,7 +391,7 @@ export function matchMails(state, m, res, notes) {
   const nxt = fx.sel ? null : cup ? (cup.alive ? `이틀 뒤 소년체전 ${["1회전", "준결승", "결승"][cup.stage]}` : null) : nextFixtureText(state);
   if (nxt) body.push(`다음 경기: ${nxt}`);
   if (fx.sel) body.push(`${STAFF.assistant}: ${pick(fx.finale === "trial" ? ["고등학교 형들 상대로 수고했다. 이번 주는 다리 풀어 주는 데 신경 써라.", "벌써 고등학생 다 됐네. 다음 주 고흥 훈련엔 나와라."]
-    : ["중계로 봤다. 고흥에서 다 보고 있었다. 돌아오면 얼음찜질부터 해라.", "수고했다. 거기서 배운 거 후배들한테도 좀 나눠 줘라."])}`);   // §140
+    : ["중계로 봤다. 고흥에서 다 보고 있었다. 돌아오면 얼음찜질부터 해라.", "수고했다. 거기서 배운 거 후배들한테도 좀 나눠 줘라."])}`);   // §141
   else if (cup) body.push(`${STAFF.assistant}: ${res.result === "승" ? pick(["중계로 봤다. 거기 코치님 말 잘 듣고, 숙소 들어가면 얼음찜질부터 해라.", "잘했다. 고흥은 다 보고 있다. 오늘 밤엔 휴대폰 보지 말고 일찍 자라."]) : pick(["고개 들어라. 전남에서 뽑힌 것부터가 실력이다. 고흥에서 기다린다.", "버스 타기 전에 같이 뛴 애들한테 인사하고 와라. 고등학교 가면 또 만난다."])}`);
   else body.push(`${STAFF.assistant}: ${res.result === "패" ? pick(["월요일엔 영상 보면서 실점 장면 짚고 간다.", "오늘 진 거 오늘까지만 생각해라. 월요일에 다시 시작한다.", "고개 숙이고 집에 가지 마라. 월요일에 영상 보자."])
     : res.result === "승" ? pick(["월요일은 회복 훈련. 무리하지 마라.", "오늘 잘했다. 월요일엔 가볍게 몸만 푼다.", "이긴 날일수록 일찍 자라. 월요일 회복 훈련 빠지지 말고."])
@@ -495,7 +495,7 @@ export function matchMails(state, m, res, notes) {
   if (fx.round === "결승" && res.result !== "승" && !(res.shootout?.win)) fb.push("결승까지 온 것도 실력이다. 은메달 걸고 다녀도 된다. 다음엔 그 한 골을 우리가 넣자.");
   const lastOfAll = res.grade === 3 && noFixtureLeft(state);
   if (lastOfAll) fb.push("중학교에서 뛰는 마지막 경기였다. 3년 동안 고흥FC 유니폼 입어 줘서 고맙다.");
-  if (fb.length && fx.sel && fx.staff && fx.finale !== "allstar") mailFrom(state, fx.staff.coach, "coach", `경기 후 한마디: vs ${fx.opponent.name}`, fb.filter(t => !/고흥FC 유니폼|단체훈련 때|중학교에서 뛰는 마지막/.test(t)).join("\n\n"));   // 선발팀 지도자 (§140)
+  if (fb.length && fx.sel && fx.staff && fx.finale !== "allstar") mailFrom(state, fx.staff.coach, "coach", `경기 후 한마디: vs ${fx.opponent.name}`, fb.filter(t => !/고흥FC 유니폼|단체훈련 때|중학교에서 뛰는 마지막/.test(t)).join("\n\n"));   // 선발팀 지도자 (§141)
   else if (fb.length) { if (fx.jn) mailFrom(state, JN_STAFF.coach, "coach", `경기 후 한마디: vs ${fx.opponent.name}`, fb.filter(t => !/고흥FC 유니폼|단체훈련 때/.test(t)).join("\n\n")); else mail(state, "coach", `경기 후 면담: vs ${fx.opponent.name}`, fb.join("\n\n")); }   // 소년체전은 전남 대표 감독이 (§83)
   if (res.goals > 0 && res.minutes > 0 && state.record.matches.slice(0, -1).every(x => !x.goals))
     mail(state, "mom", "첫 골 축하해!", "아빠가 단톡방 보고 거실에서 소리를 질렀어. 오늘 저녁은 네가 먹고 싶은 걸로 하자.");

@@ -152,7 +152,7 @@ export function eventVars(state) {
     friend: person(state, "friend")?.name || "친구", rival: person(state, "rival")?.name || "동기",
     mentor: person(state, "mentor")?.name || "선배", junior: person(state, "junior")?.name || "후배",
     mom: "엄마",
-    ...finaleVars(state),                 // 완장 넘기기 (§140)
+    ...finaleVars(state),                 // 완장 넘기기 (§141)
   };
 }
 
