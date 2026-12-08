@@ -1,6 +1,6 @@
 <!doctype html><html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <!-- 개인상·스카우트 리포트·중3 겨울 화면 시험 (§135·§140, 로그인 없이): 엔진으로 원하는 달까지 자동 진행한 뒤 화면을 띄움.
-     ?view=player|league|scout|home|report|week|schedule|meeting|match|event|national|ending  (&until=3-11 등, &week=2 그 달 몇 주까지, &tier=u15|golden|allstar 소집 단계 바꿔 보기) -->
+     ?view=player|league|scout|home|report|week|schedule|meeting|match|event|national|ending  (&ev=t_diary2 이벤트 골라 보기, &until=3-11 등, &week=2 그 달 몇 주까지, &tier=u15|golden|allstar 소집 단계 바꿔 보기) -->
 <link rel="stylesheet" href="../../css/style.css"><link rel="stylesheet" href="../../css/fc.css"><link rel="stylesheet" href="../../css/polish.css"><link rel="stylesheet" href="../../css/fc26.css">
 </head><body><div id="app" style="padding:12px"></div><div id="modal-root"></div><div id="toast"></div>
 <script type="module">
@@ -50,7 +50,11 @@ if (view === "meeting" || view === "match") {
   if (view === "meeting") meetingModal(app, ctx.fx, () => {});
   else showMatch(app, prepareMatch(s, ctx.info, ctx.fx), r => { window.done = r; });
 }
-if (view === "event") { s.pendingEvent ||= { id: "finale_armband" }; eventModal(app, () => {}); }
+if (view === "event") {                     // &ev=이벤트id (&bet=ice|tteok|keeper|picket|letter 내기 결과 장면)
+  if (q.get("bet")) s.flags.teacherBet = { kind: q.get("bet"), target: 60, examTurn: s.calendar.turn - 1 };
+  if (q.get("ev")) s.pendingEvent = { id: q.get("ev") };
+  s.pendingEvent ||= { id: "finale_armband" }; eventModal(app, () => {});
+}
 if (view === "national") { s.career.national ||= { selected: true }; nationalModal(app, () => {}); }
 if (view === "ending") { while (!s.finished) { if (s.pending) s.pending = null; runWeek(s); while (s.pendingEvent) { const ev = findEvent(s.pendingEvent.id); chooseEvent(s, 0); } } showEnding(app); }
 window.info = { finale: s.finale && JSON.stringify({ call: s.finale.call?.tier, trial: !!s.finale.trial, fare: !!s.finale.farewell }), awards: (s.record.awards || []).map(a => a.name + " " + a.stat), reports: (s.career.scoutReports || []).length, turn: turnInfo(s) };

@@ -3,6 +3,7 @@
 import { GK_INTRO, LINES, SIGNATURE, ME_IN_PLAY, FLOW } from "../../../data/match.js";
 import { SEL_OPP_INTRO, FAREWELL } from "../../../data/finale.js";
 import { numberSince } from "../finale.js";
+import { picketOn, PICKET } from "../../../data/events5.js";
 import { pick, clamp, getPath } from "../../rng.js";
 import { depthChart } from "../team.js";
 import { TEAM_NAME } from "../season.js";
@@ -150,6 +151,12 @@ export function kickoffLines(state, m) {
   if (m.fx.finale === "farewell") {                                                  // 고흥FC 마지막 경기 (§141)
     L(fill(FAREWELL.kickoff, { num: state.player.number, name: state.player.name, since: { 1: "중1 때부터", 2: "중2 때부터", 3: "올해" }[numberSince(state)] }), "info");
     if (m.nemesisOn) L(fill(FAREWELL.kickoffNem, { team: m.fx.opponent.name, nem: m.nemesisOn }), "info");
+  }
+  const pk = picketOn(state, m.fx);                                                  // 시험 내기에 이겨서 선생님이 피켓 들고 오신 경기 (§142)
+  if (pk) {
+    pk.shown = m.turn ?? state.calendar.turn;
+    L(PICKET.line(state.player.number, state.player.name.length === 3 ? state.player.name.slice(1) : state.player.name, pk.score, ["summer", "winter"].includes(m.fx.comp)), "me");
+    if (m.status !== "start") L(PICKET.bench, "me");
   }
   if (m.fx.sel && m.status === "start") {                                            // 선발팀에서 맞수와 같은 편
     const mate = m.lineup.find(x => x.name === state.finale?.call?.cup?.nemName && m.fx.finale !== "trial");
