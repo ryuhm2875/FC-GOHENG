@@ -16,6 +16,7 @@ import { sfx } from "./sfx.js";
 import { bgm } from "./bgm.js";
 import { createPitch } from "./pitch.js";
 import { assignLooks, figSvg } from "./looks.js";
+import { SEL_INTRO } from "../../data/finale.js";
 
 const TS_EPS = 0.01;                               // 중계 줄 시각과 경기장 시각 비교 여유 (초)
 
@@ -39,8 +40,16 @@ function buildPlayers(m) {
     x: m.sim.P[i].x, y: m.sim.P[i].y }));
 }
 
+// 말하는 사람 얼굴: 선발팀 경기는 fx.staff (§141), 소년체전은 전남 대표 스태프, 평소엔 고흥FC
+function staffFace(m, who) {
+  const s = m.fx?.staff;
+  if (s) return who === "coach" ? s.coachFace : s.assistantFace;
+  if (m.fx?.jn) return who === "coach" ? "npc_jn_coach" : "npc_jn_assistant";
+  return who === "coach" ? "npc_coach" : "npc_assistant";
+}
 // 우리 팀 유니폼: 평소엔 고흥FC 주황(css 기본값). 소년체전은 전남 대표 노랑·남색, 상대가 노란색이면 남색 원정 유니폼 (§83)
 function usKitOf(fx) {
+  if (fx?.usKit) return fx.usKit;                  // 소집 경기·예비 고1 유니폼 (§141)
   if (!fx?.jn) return null;
   const o = String(fx.opponent?.color || "").toUpperCase(), n = parseInt(o.slice(1) || "0", 16);
   const yellowish = o && ((n >> 16) > 200 && ((n >> 8) & 255) > 170 && (n & 255) < 120);
@@ -141,7 +150,7 @@ export function showMatch(app, m, onDone) {
     <header class="board">
       <div class="comp">${esc(fx.compLabel)}${fx.round ? ` ${esc(fx.round)}` : ""}</div>
       <div class="teams">
-        <span class="tm home">${fx.jn ? `${crest(fx.usName, { size: 26, cls: "bcrest" })}${esc(fx.usName)}` : `<img src="assets/img/logo.png" alt="">${esc(fx.usName || TEAM_NAME)}`}</span>
+        <span class="tm home">${fx.jn || fx.sel ? `${crest(fx.usName, { size: 26, cls: "bcrest" })}${esc(fx.usName)}` : `<img src="assets/img/logo.png" alt="">${esc(fx.usName || TEAM_NAME)}`}</span>
         <span class="sc num" id="sc">0 : 0</span>
         <span class="tm away">${crest(fx.opponent.name, { size: 26, cls: "bcrest" })}${esc(fx.opponent.name)}</span>
       </div>
@@ -149,7 +158,7 @@ export function showMatch(app, m, onDone) {
       <div class="clock num" id="clock">경기 전</div>
     </header>
     <div class="match-body">
-      <div class="pitch-wrap sky-${m.sky || "day"} wx-${m.weather || "clear"}" id="pitch">${pitchSvg(players, kitOf(fx.opponent), usKitOf(fx), assignLooks(players, { grade: state.calendar.grade, myFace: p.face, captainMe: !!state.flags.captain, jn: !!fx.jn }))}${m.weather && m.weather !== "clear" ? `<div class="wx-layer" aria-hidden="true"></div>` : ""}<div class="goal-flash" id="flash" hidden>GOAL</div><div class="atk-dir" id="atk">공격 방향 ▶</div></div>
+      <div class="pitch-wrap sky-${m.sky || "day"} wx-${m.weather || "clear"}" id="pitch">${pitchSvg(players, kitOf(fx.opponent), usKitOf(fx), assignLooks(players, { grade: state.calendar.grade, myFace: p.face, captainMe: !!state.flags.captain && !fx.sel, jn: !!(fx.jn || fx.sel) }))}${m.weather && m.weather !== "clear" ? `<div class="wx-layer" aria-hidden="true"></div>` : ""}<div class="goal-flash" id="flash" hidden>GOAL</div><div class="atk-dir" id="atk">공격 방향 ▶</div></div>
       <ol class="feed" id="feed" aria-live="polite"></ol>
     </div>
     <footer class="ctl" id="ctl"></footer>
@@ -433,15 +442,15 @@ export function showMatch(app, m, onDone) {
       const sk = { night: "🌙 조명 경기", dusk: "🌇 해 질 녘" }[m.sky];
       return `<div class="pm-tags"><span class="cond ${c.cls}">컨디션 ${c.label}</span><span class="mute">선택 성공률 ${mp > 0 ? "+" : ""}${mp}%p</span>
         ${wx ? `<span class="chip wx">${wx}</span>` : ""}${sk ? `<span class="chip wx">${sk}</span>` : ""}
-        ${m.status === "start" && kickerBadges(state).length ? `<span class="chip kit" title="세트피스 전담">세트피스 ${kickerBadges(state).map(x => x.badge).join("·")}</span>` : ""}
+        ${m.status === "start" && !fx.sel && kickerBadges(state).length ? `<span class="chip kit" title="세트피스 전담">세트피스 ${kickerBadges(state).map(x => x.badge).join("·")}</span>` : ""}
         ${role ? `<span class="chip ${m.star >= 1 ? "kit" : ""}">영향력: ${role}</span>` : ""}</div>`; })()}
     ${m.talk ? `<div class="talk">
-      <div class="talk-face">${img(m.fx.jn ? (m.talk.who === "coach" ? "npc_jn_coach" : "npc_jn_assistant") : m.talk.who === "coach" ? "npc_coach" : "npc_assistant", "")}</div>
+      <div class="talk-face">${img(staffFace(m, m.talk.who), "")}</div>
       <div><div class="talk-who">${esc(staffOf(m, m.talk.who))}</div>
         <p>"${esc(m.talk.text)}"</p>
         ${m.talk.tag ? `<span class="chip kit">지시: ${TAG_LABEL[m.talk.tag]}</span> <span class="mute" style="font-size:12px">같은 종류를 고르면 성공률 +4%p</span>` : ""}</div></div>` : ""}
     ${voiceOn ? `<div class="tac-pick" id="tacPick">
-      <div class="tac-talk"><div class="talk-face">${img(m.fx.jn ? "npc_jn_coach" : "npc_coach", "")}</div>
+      <div class="tac-talk"><div class="talk-face">${img(staffFace(m, "coach"), "")}</div>
         <div><div class="talk-who">${esc(staffOf(m, "coach"))}</div>
         <p>"오늘은 어떻게 풀어가면 좋겠나? 상대는 ${esc(styleOf(m.fx.opponent.name).label)}. 네가 보기에 맞는 걸 골라 봐라."</p></div></div>
       <div class="tac-opts">${PRE_TACTICS.map(t => `<button class="tac-btn" data-tac="${t.k}"><b>${esc(t.label)}</b><small>${esc(t.desc)}</small></button>`).join("")}</div>
@@ -450,6 +459,8 @@ export function showMatch(app, m, onDone) {
     ${fx.school ? `<div class="alert gold">🎓 오늘 ${esc(fx.school.name)}(${tierLabel(fx.school.tier)}) ${esc(fx.school.coach)}님이 직접 보러 오셨습니다. 상대는 고등학생이라 몸싸움이 버겁습니다.</div>` : ""}
     ${m.oppAce ? `<div class="alert">👀 주목할 상대: ${m.oppAce.pos} ${m.oppAce.number}번 ${esc(m.oppAce.name)} (${m.oppAce.grade}학년${m.oppAce.trait ? `, ${esc(m.oppAce.trait)}` : ""})</div>`
       : m.oppAceAbsent ? `<div class="alert">${esc(fillText("상대 에이스 {a|이/가} 오늘은 나오지 않습니다.", { a: m.oppAceAbsent }))}</div>` : ""}
+    ${fx.sel && SEL_INTRO[fx.finale] ? `<div class="alert gold">${esc(fillText(SEL_INTRO[fx.finale], { coach: staffOf({ fx }, "coach"), school: fx.usName.replace(/ 1학년$/, ""), opp: fx.opponent.name.replace(/ 2학년$/, "") }))}</div>` : ""}
+    ${fx.finale === "farewell" ? `<div class="alert gold">🧡 고흥FC 유니폼을 입는 마지막 경기. 관중석에 후배들과 부모님들이 와 있습니다.</div>` : ""}
     ${fx.jn ? `<div class="alert gold">🎽 전남 대표로 나선 전국소년체전 ${esc(fx.round)}. 도내 여러 학교에서 뽑힌 선수들과 함께 뜁니다. 감독은 ${esc(staffOf({ fx }, "coach"))}님이 맡으셨습니다.</div>` : ""}
     ${fx.ko ? `<div class="alert gold">지면 탈락입니다. 비기면 승부차기.</div>` : ""}
     ${fx.elementary ? `<div class="alert gold">🧒 오늘은 초등학교 팀과의 연습경기. 이겨야 본전, 지면 한동안 놀림감이다.</div>` : ""}
@@ -570,7 +581,7 @@ export function showMatch(app, m, onDone) {
     const lead = Math.sign(m.score[0] - m.score[1]);
     const htImg = m.fx.jn ? ["ev_jn_halftime_lose", "ev_jn_halftime", "ev_jn_halftime_win"][lead + 1] : ["ev_halftime", "ev_halftime_draw", "ev_halftime_win"][lead + 1];
     root.querySelector("#pitch").insertAdjacentHTML("beforeend", `<div class="ht-scene" aria-hidden="true"><img src="assets/img/${htImg}.webp" data-name="${htImg}" alt="" onerror="__bgFallback(this)"></div>`);
-    const face = `<div class="talk-face">${img(m.fx.jn ? "npc_jn_coach" : "npc_coach", "")}</div>`;
+    const face = `<div class="talk-face">${img(staffFace(m, "coach"), "")}</div>`;
     ctl.innerHTML = `<div class="ht-talk ${t.mood}">
       <div class="ht-tag">${{ praise: "하프타임 · 칭찬", scold: "하프타임 · 쓴소리", calm: "하프타임 · 주문", off: "하프타임 · 교체" }[t.mood]}</div>
       <div class="talk">${face}<div><div class="talk-who">${esc(staffOf(m, "coach"))}</div><p>"${esc(t.text)}"</p></div></div>
@@ -656,7 +667,7 @@ export function showMatch(app, m, onDone) {
       <div class="pm-hero">
         <div class="pm-comp">${esc([res.comp, res.round].filter(Boolean).join(" · "))}</div>
         <div class="pm-score">
-          <div class="pm-tm">${fx.jn ? crest(us, { size: 44 }) : `<img class="pm-logo" src="assets/img/logo.png" alt="">`}<span>${esc(us)}</span></div>
+          <div class="pm-tm">${fx.jn || fx.sel ? crest(us, { size: 44 }) : `<img class="pm-logo" src="assets/img/logo.png" alt="">`}<span>${esc(us)}</span></div>
           <div class="pm-big num"><span class="a">${res.gf}</span><i>:</i><span class="b">${res.ga}</span></div>
           <div class="pm-tm">${crest(res.opponent, { size: 44 })}<span>${esc(res.opponent)}</span></div>
         </div>

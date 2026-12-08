@@ -16,6 +16,31 @@ import { esc, img, faceOf, fillText } from "./util.js";
 import { crest as teamCrest } from "./crest.js";
 import { nemesisSummary } from "../engine/nemesis.js";
 import { addHallCard, checkAchievements } from "./hall.js";
+import { finaleSummary } from "../engine/finale.js";
+
+// 중3 겨울 (§141): 엔딩 요약 줄과 이야기 끝 한 단락
+function finaleRecap(state) {
+  const f = finaleSummary(state);
+  if (!f) return [];
+  const parts = [];
+  if (f.callLabel) parts.push(f.callPlayed ? `${f.callLabel} ${f.callResult}` : `${f.callLabel} (부상으로 불참)`);
+  if (f.school) parts.push(`예비 고1 합류${f.task ? `, 과제 ${f.task.done ? "달성" : "미달"}` : ""}`);
+  if (f.farewell) parts.push(`마지막 경기 ${f.farewell.gf}:${f.farewell.ga}`);
+  const rows = parts.length ? [["중3 겨울", parts.join(" · ")]] : [];
+  if (f.heir) rows.push([f.heir.item.startsWith("주장") ? "완장을 넘긴 후배" : "등번호를 넘긴 후배", `${f.heir.name} (${f.heir.item})`]);
+  return rows;
+}
+function finaleStory(state, endingId) {
+  const f = finaleSummary(state), p = state.player;
+  if (!f) return "";
+  const out = [];
+  if (f.call === "u15" && f.callPlayed && !["national", "legend"].includes(endingId)) out.push("중3 11월, 한일 교류전에서 태극마크를 달고 뛰었다.");
+  else if (f.call === "golden" && f.callPlayed) out.push("중3 11월에는 벌교축구센터에서 골든에이지 훈련을 받았다. 처음 보는 호남 아이들과 사흘 만에 한 팀이 됐다.");
+  else if (f.call === "allstar" && f.callPlayed) out.push("리그 올스타전에서는 1년 내내 맞붙던 아이들과 같은 남색 유니폼을 입었다.");
+  if (f.heir) out.push(fillText("고흥FC에서의 마지막 경기가 끝나고, {item|은/는} 후배 {h}에게 넘어갔다.", { item: f.heir.item, h: f.heir.name }));
+  if (f.task?.done) out.push(fillText("{s} 감독님이 낸 입학 전 과제도 지켰다. 입학 첫 주부터 명단에 {n} 이름이 있었다.", { s: f.school, n: p.name }));
+  return out.length ? `\n\n${out.join(" ")}` : "";
+}
 
 // 학교 엠블럼 (그림 없이 이름 첫 글자로)
 export function crest(name, tier) {
@@ -190,6 +215,7 @@ export function showEnding(app) {
     ["진학", c.schoolName], ["최종 능력치", c.ovr], ["키", `${c.height.toFixed(1)}cm`],
     ["통산", `${c.apps}경기 ${c.goals}골 ${c.assists}도움`], ["등번호", p.numberHistory.map(h => h.number).join(" → ")],
     ["우승", c.titles.length ? c.titles.map(t => t.name).join(", ") : "없음"],
+    ...finaleRecap(state),
     ...(c.awards.length ? [["개인상", `${c.awards.length}개 · ${c.awards.slice(-3).map(a => a.name).join(", ")}${c.awards.length > 3 ? " 외" : ""}`]] : []),
     ...(ns && ns.games ? [["맞수", `${ns.name} (${ns.team}) ${ns.games}전 ${ns.W}승 ${ns.D}무 ${ns.L}패`]] : []),
   ];
@@ -215,10 +241,11 @@ export function showEnding(app) {
   const story = app.root.querySelector("#story");
   const top = c.awards.find(a => a.kind === "mvp") || c.awards.find(a => a.kind === "scorer" || a.kind === "assist") || c.awards[0];   // 개인상 한 줄 (§135)
   const text = ending.story(c) + (top ? `\n\n${c.awards.length > 1 ? `3년 동안 개인상만 ${c.awards.length}개. ` : ""}${top.name}. 그 트로피는 지금도 고흥FC 사무실 진열장에 있다.` : "");
+  const textAll = text + finaleStory(state, ending.id);   // 중3 겨울 한 줄 (§141)
   const reduce = matchMedia("(prefers-reduced-motion: reduce)").matches;
   let n = 0;
-  const finish = () => { story.textContent = text; const lt = app.root.querySelector("#later"); if (lt) lt.hidden = false; for (const k of ["#letter", "#recap", "#eb"]) { const el = app.root.querySelector(k); if (el) el.hidden = false; } };   // 엔딩 화면을 떠난 뒤 불려도 오류 없이
-  const t = setInterval(() => { n += 2; story.textContent = text.slice(0, n); if (n >= text.length) { clearInterval(t); finish(); } }, reduce ? 1 : 32);
+  const finish = () => { story.textContent = textAll; const lt = app.root.querySelector("#later"); if (lt) lt.hidden = false; for (const k of ["#letter", "#recap", "#eb"]) { const el = app.root.querySelector(k); if (el) el.hidden = false; } };   // 엔딩 화면을 떠난 뒤 불려도 오류 없이
+  const t = setInterval(() => { n += 2; story.textContent = textAll.slice(0, n); if (n >= textAll.length) { clearInterval(t); finish(); } }, reduce ? 1 : 32);
   app.root.querySelector(".ending").addEventListener("click", e => { if (!e.target.closest("button")) { clearInterval(t); finish(); } });
   app.root.querySelector("[data-gallery]").addEventListener("click", () => galleryModal());
   app.root.querySelector("[data-title]").addEventListener("click", () => showFinale(app));

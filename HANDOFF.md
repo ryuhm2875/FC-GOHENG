@@ -2379,3 +2379,24 @@ Firebase 프로젝트 `fcgoheung` (무료 Spark). SDK 없이 REST로 직접 부�
 - 번들: `node tools/bundle.mjs` → `offline-files.js` 310 → 330개, `sw.js` BUILD `75552b13d432`. `js/game.bundle.js`는 그대로(js·data·css는 손대지 않음)
   - 주의: 부르는 코드가 없어도 오프라인 목록에는 들어가므로 다음 접속 기기가 3.55MB를 더 받는다(그림 폴더 20MB → 23.5MB). 이야기를 붙이기 전까지 이 부담을 피하려면 그때까지 bundle을 미루는 방법도 있다
 - 검수: 20장 모두 열어 얼굴·손가락·글자·로고·복제 인물을 확인했다. `npc_kfa_assistant`(v3)는 스톱워치 눈금 숫자가 아주 작게 남아 있지만 게임 표시 크기에서는 거의 보이지 않는다. `npc_kfa_coach`(v1)는 배경 격자가 거의 안 보이고 나머지 네 장은 희미한 격자가 있다
+## §141 중3 가을·겨울: 소집 경기·예비 고1·마지막 경기·완장 넘기기 (12/8, 사용자 요청 → PR)
+- 사용자: 중3 마지막 전국대회·진학 이후가 연습경기만이라 심심함 → 연습경기 세 자리(11월 2주·3주, 12월 1주)를 특별한 경기로. 주 수·일정표·저장 버전 그대로
+- 파일: `data/finale.js`(문구·스태프·팀 이름·일본 U-15 이름·완장 이벤트), `js/engine/finale.js`(선발·선발팀·과제·완장·요약)
+- 시점·흐름
+  - `finaleWeekly`(week.js, 다음 주 info): 11월 2주 시작에 소집 결정·메일, 11월 3주 시작에 예비 고1 연락
+  - `finaleFixture`(season.js clubFixture 의 연습경기 자리, 중3만): 모두 `comp: "friendly"` + `fx.finale`(u15/golden/allstar/trial/farewell). 선발팀은 `fx.sel` + `fx.staff` + `fx.usKit`. 다쳤으면 null → 평소 연습경기
+  - `finaleAfter`(season.js applyResult): 결과 저장, 예비 고1 뒤 입학 전 과제 메일
+  - `finaleGraduate`(week.js, 졸업 직전): 과제 판정 메일
+  - 완장 이벤트 `finale_armband`(data/finale.js FINALE_EVENTS → data/events.js): 마지막 경기 다음 주. 고른 후배는 `marks.heir_a/b/c`
+- U-15 대표: **원래 있던 대표 선발(career.js nationalSelection, 엔딩 '청소년 국가대표'·업적 '태극마크')을 12월 2주 → 11월 2주로 당겨 씀**. 그 주 시작에 nationalModal(명단 발표) → 뽑히면 그 주 한일 교류전. careerMilestones 12월 2주는 이미 발표했으면 건너뜀 (그 전 저장은 원래대로)
+  - 선발 기준: 예전 `점수 ≥ 60 && 종합 ≥ 77`은 simulate 150판에서 0명(종합이 77까지 안 감)이라 대표 엔딩이 사실상 안 나왔음 → `점수 ≥ NAT_NEED(74) && 종합 ≥ 66` (simulate 150판에서 7명 ≈ 상위 5%)
+- 골든에이지 훈련: `callScore`(종합 + 중3 전국대회 개인상 1.5·리그 0.5 각 최대 2개 + 소년체전 메달 3/2/1 + 중3 하계대회 성적) ≥ 72 (약 35%). 올스타: 나머지 중 후반기 리그 3경기 넘게 뛴 선수
+- 선발팀 장치(전남 대표 것을 일반화): prepare.js `cup`(squad·str·gk·oppSquad·oppGk), base.js `staffOf`(fx.staff)·`pickTalk`(SEL_TALK)·mateStyle 제외, next.js 하프타임 말, narrate.js 홈 관중 문장 제외, tactics.js 상대 소개·맞수 같은 편 한 줄·주장 줄 제외, orders.js 상대 맞춤 지시 제외, advice.js 미팅(finaleMeeting)·경기 뒤 메일(finaleChat, 선발팀 지도자 한마디), ui/match.js 유니폼·얼굴(staffFace)·안내·세트피스 칩 제외, modals.js 미팅 창 `sc.who`·`sc.scene`
+  - 얼굴 그림이 없는 스태프(윤 감독·백 코치·문 코치·조 코치·고교 감독)는 실루엣. 미팅 배경은 bg_stadium (올스타는 김 감독이라 ev_prematch)
+  - 상대 전력: `str*0.6+20+edge` (U-15 +1, 골든 +0.5, 올스타 0). 우리 전력 `str` = 종합+1(최소 70)/종합−1(최소 62)/종합−2(최소 60), 예비 고1은 고교 전력−3
+- 입학 전 과제: 최종 리포트 보완점 + 포지션 핵심 능력치 중 한 가지 훈련(gains ≥ 1.5)으로 올릴 수 있는 가장 낮은 것, +3(60 미만)/+2(72 미만)/+1. 그 훈련을 꾸준히 넣으면 6판 중 5판 달성, 아무렇게나 하면 거의 못 함
+- 마지막 경기: 맞수 학교(리그 팀이면) → 아니면 3년 동안 가장 많이 만난 리그 팀. 킥오프 해설·하프타임 감독 말·종료 줄. 등번호는 `numberSince`로 '3년 동안/2년 동안/올해'
+- 화면: 홈 '나의 목표'에 입학 전 과제, 일정표 중3 칸 이름, 엔딩 요약 '중3 겨울'·'등번호(완장)를 넘긴 후배', 엔딩 이야기 끝 한 단락(대표·국가대표 엔딩이면 태극마크 줄은 뺌)
+- 확인: 중3 11월 1주까지 main 과 기록·능력치·메일 해시가 같음(6판), 구버전 저장(main 코드로 중3 10월 4주·11월 2주·11월 3주·12월 2주 → 새 코드로 졸업) 오류 0, 화면 흐름(중3 11월부터 졸업까지 FW·MF·DF) 오류 0, `tools/dev/award-test.html` view=meeting|match|event|schedule|home|ending (&tier=)
+- 일러스트 연결 (§140 그림, main 을 이 브랜치에 합침): 스태프 얼굴 U-15 `npc_kfa_coach/assistant`, 골든에이지 `npc_golden_coach/assistant`, 고교 `npc_hs_coach`(고교 쪽은 감독님 한 분이 미팅·경기 말을 다 함). 미팅 배경 U-15 `ev_u15_prematch`·골든 `ev_golden_camp`·예비 고1 `ev_hs_trial`(올스타·마지막 경기는 ev_prematch). 완장 이벤트 `ev_finale_armband`, 마지막 경기 주 주간 보고 그림 `ev_farewell`(report.scene → modals.js `.rep-scene`)
+  - 시안 셋(v1·_v2·_v3)은 `data/finale.js sceneOf(state, 이름)`: createdAt 으로 저장 파일마다 하나 (게임 난수 안 씀). 학생마다 다른 그림을 봄

@@ -26,6 +26,7 @@ import { goalProgress } from "../engine/goals.js";
 import { jnFixture, JN_WEEK } from "../engine/jn.js";
 import { leagueRace, cardHonor, AWARD_ICON } from "../engine/awards.js";
 import { reportsOf, goalStatus } from "../engine/scoutReport.js";
+import { taskStatus } from "../engine/finale.js";
 
 const ACADEMIC_ALERT = [
   null,
@@ -300,7 +301,7 @@ function goalsPanel(state) {
     <ul class="goal-list">${list.map(g => `<li class="${g.state} ${g.main ? "is-main" : ""}">
       <span class="gi" aria-hidden="true">${g.icon}</span>
       <div class="gb"><div class="gt">${esc(g.label)}${g.main ? ` <span class="chip kit">목표</span>` : ""}${g.state === "done" ? ` <span class="chip ok">달성</span>` : g.state === "fail" ? ` <span class="chip">아쉽게 실패</span>` : ""}</div>
-      <div class="gs mute">${g.state === "done" ? esc(g.desc) : esc(g.text)}</div></div></li>`).join("")}${reportGoalItem(state)}</ul></section>`;
+      <div class="gs mute">${g.state === "done" ? esc(g.desc) : esc(g.text)}</div></div></li>`).join("")}${reportGoalItem(state)}${hsTaskItem(state)}</ul></section>`;
 }
 // 스카우트 리포트에서 고른 보완 목표 (§135)
 function reportGoalItem(state) {
@@ -310,6 +311,24 @@ function reportGoalItem(state) {
   return `<li class="${st}"><span class="gi" aria-hidden="true">📋</span>
     <div class="gb"><div class="gt">리포트 보완 목표: ${esc(g.label)}${st === "done" ? ` <span class="chip ok">달성</span>` : st === "fail" ? ` <span class="chip">아쉽게 실패</span>` : ""}</div>
     <div class="gs mute">${esc(g.label)} ${fl(g.from)} → <b>${fl(g.now)}</b> / ${fl(g.target)} (중3 9월 최종 리포트 때 확인)</div></div></li>`;
+}
+
+// 중3 리그 뒤 연습경기 자리의 이름 (§141). 해당 없으면 null → 평소 '연습경기'
+function finaleLabel(state, t) {
+  const fin = state.finale || {}, k = `${t.month}-${t.week}`;
+  if (k === "11-2") return fin.call ? ({ u15: "U-15 한일 교류전", golden: "골든에이지 훈련", allstar: "리그 올스타전" }[fin.call.tier] || null) : "대표·골든에이지·올스타 발표";
+  if (k === "11-3") return fin.trial?.none ? null : "예비 고1 합류";
+  if (k === "12-1") return "고흥FC 마지막 경기";
+  return null;
+}
+// 진학할 고등학교 감독님의 입학 전 과제 (§141)
+function hsTaskItem(state) {
+  const t = taskStatus(state);
+  if (!t) return "";
+  const st = t.closed ? (t.done ? "done" : "fail") : t.done ? "done" : "open";
+  return `<li class="${st}"><span class="gi" aria-hidden="true">🎒</span>
+    <div class="gb"><div class="gt">입학 전 과제: ${esc(t.label)}${st === "done" ? ` <span class="chip ok">달성</span>` : st === "fail" ? ` <span class="chip">입학하고 같이</span>` : ""}</div>
+    <div class="gs mute">${esc(t.school)} ${esc(t.coach)} · ${esc(t.label)} ${t.from} → <b>${t.now}</b> / ${t.target} (졸업식 날 확인)</div></div></li>`;
 }
 
 // 리그 득점·도움 순위 (§135)
@@ -566,7 +585,9 @@ export function scheduleView(state, grade = state.calendar.grade) {
         const info = turnInfo({ calendar: { turn: t.turn } });
         const cls = t.turn === now ? "now" : t.turn < now ? "past" : "";
         const items = [];
-        if (info.match) items.push(`<span class="chip ${info.comp.tournament ? "kit" : info.match.comp === "hs" ? "gold" : "turf"}">${info.comp.label}</span>${info.match.round || (info.leagueRound != null ? `${info.leagueRound + 1}라운드` : info.match.hsChance?.[grade] ? (info.match.elemChance?.[grade] ? "고교·초등 팀일 수도" : "고교 팀일 수도") : "")}`);
+        const finLab = grade === 3 && info.match?.comp === "friendly" ? finaleLabel(state, t) : null;   // 중3 리그 뒤 특별한 경기 (§141)
+        if (finLab) items.push(`<span class="chip kit">중3</span>${finLab}`);
+        else if (info.match) items.push(`<span class="chip ${info.comp.tournament ? "kit" : info.match.comp === "hs" ? "gold" : "turf"}">${info.comp.label}</span>${info.match.round || (info.leagueRound != null ? `${info.leagueRound + 1}라운드` : info.match.hsChance?.[grade] ? (info.match.elemChance?.[grade] ? "고교·초등 팀일 수도" : "고교 팀일 수도") : "")}`);
         if (state.jnCup?.grade === grade && t.month === JN_WEEK.month && t.week === JN_WEEK.week && (state.jnCup.alive || state.jnCup.medal)) items.push(`<span class="chip kit">전국소년체전</span>전남 대표${state.jnCup.medal ? ` (${{ gold: "금메달", silver: "은메달", bronze: "동메달", first: "1회전" }[state.jnCup.medal]})` : ""}`);
         if (info.exam) items.push(`<span class="chip gold">시험</span>${info.exam.name}`);
         if (t.week === 1 && (t.month === 3 || t.month === 9)) items.push(`<span class="chip">측정</span>신체 측정`);
