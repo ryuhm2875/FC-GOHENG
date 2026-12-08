@@ -2368,3 +2368,14 @@ Firebase 프로젝트 `fcgoheung` (무료 Spark). SDK 없이 REST로 직접 부�
   - `tools/dev/audit.mjs`: 전·후반 종료 휘슬과 같은 시각의 줄은 공 자리 점검에서 뺌 (휘슬 때 공이 가운데로 돌아가 있어 '옆그물' 줄이 '공격 진영 밖'으로 잡히던 착시)
   - `tools/dev/admin-ui-test.mjs`·`notice-test.mjs`: 로케일이 없는 환경에서 한글 CSV 파일 이름이 "download"로 나오던 실패 → 브라우저에 `LANG=C.UTF-8`
   - `tools/dev/match-test.html`: `?star=1` (주전으로 뛰게 능력치를 올려 내 장면까지 시험)
+
+## §140 드림 프로젝트 새 일러스트 20장 — 자산만 추가 (12/8, 사용자 선택 → PR)
+- 요청: 새 그림 10종 × 시안 3장(30장) 가운데 사용자가 직접 골라 "1,3,3,2,1 순서로 코치 감독 사진 넣고 나머지 아래는 다 좋아서 다 쓰자"
+  - 초상화 5장 — `npc_kfa_coach` v1 · `npc_kfa_assistant` v3 · `npc_golden_coach` v3 · `npc_golden_assistant` v2 · `npc_hs_coach` v1 → `assets/img/{이름}.webp` (`_vN` 꼬리표 없이)
+  - 이벤트 씬 15장 — `ev_u15_prematch`·`ev_golden_camp`·`ev_hs_trial`·`ev_farewell`·`ev_finale_armband` 세 시안 모두 → v1은 `{이름}.webp`, v2·v3은 `{이름}_v2.webp`·`{이름}_v3.webp`
+- 규격: 초상화 768×768(1:1) 5장 380KB, 씬 1376×768(16:9) 15장 3.2MB, 합 3.55MB. PNG 원본은 `downloads/fc-goheng-illustrations/`에 두고 저장소에는 webp만 넣음
+- 아직 코드에서 부르는 곳 없음: 이름이 전부 새것이라 `js/ui/intro.js`의 `BG_STANDIN`, `js/ui/views.js`의 얼굴 map, `js/ui/fx.js`의 `SCENES` 어디에도 없다. 이 장면들(파주 대표팀 라커룸·벌교 골든에이지 캠프·고교 겨울 훈련·3학년 마지막 경기·완장 건네기)과 인물(윤 감독·백 코치·문 코치·조 코치·고교 감독)이 이야기에 아직 없어 붙일 자리가 없다
+  - 나중에 이야기를 넣을 때 `img("npc_kfa_coach")`처럼 이름만 맞추면 그대로 나오고, 씬 변주는 `ev_hs_trial_v2`처럼 `_v2`·`_v3` 이름으로 골라 부르면 된다 (파일만 있으면 되는 구조 — §37·§109와 같음)
+- 번들: `node tools/bundle.mjs` → `offline-files.js` 310 → 330개, `sw.js` BUILD `75552b13d432`. `js/game.bundle.js`는 그대로(js·data·css는 손대지 않음)
+  - 주의: 부르는 코드가 없어도 오프라인 목록에는 들어가므로 다음 접속 기기가 3.55MB를 더 받는다(그림 폴더 20MB → 23.5MB). 이야기를 붙이기 전까지 이 부담을 피하려면 그때까지 bundle을 미루는 방법도 있다
+- 검수: 20장 모두 열어 얼굴·손가락·글자·로고·복제 인물을 확인했다. `npc_kfa_assistant`(v3)는 스톱워치 눈금 숫자가 아주 작게 남아 있지만 게임 표시 크기에서는 거의 보이지 않는다. `npc_kfa_coach`(v1)는 배경 격자가 거의 안 보이고 나머지 네 장은 희미한 격자가 있다
