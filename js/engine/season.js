@@ -5,6 +5,7 @@ import { rand, normal, shuffle, chance, weighted, pick, int } from "../rng.js";
 import { ovr } from "./team.js";
 import { jnFixture, jnAfter } from "./jn.js";
 import { markAwardsDue } from "./awards.js";
+import { finaleFixture, finaleAfter } from "./finale.js";
 
 export const US = "us";
 export const TEAM_NAME = "고흥FC";
@@ -117,6 +118,8 @@ export function clubFixture(state, info) {
     return { ...base, opponent: opp };
   }
 
+  // 중3 리그가 끝난 뒤 연습경기 자리: 소집 경기·예비 고1·고흥FC 마지막 경기 (§140)
+  if (m.comp === "friendly" && info.grade === 3) { const f = finaleFixture(state, info, base); if (f) return f; }
   // 연습경기 / 진학 연습경기
   let isHs = m.comp === "hs";
   if (m.comp === "friendly" && m.hsChance) {
@@ -216,6 +219,7 @@ export function applyResult(state, fx, gf, ga, { shootoutWin = null, rating = nu
   if (fx.comp === "jn") notes.push(...jnAfter(state, fx, gf, ga, shootoutWin, rating));
   if (fx.comp === "hs") notes.push(...scoutAfter(state, fx, rating, my, gf, ga));
   if (fx.elementary) notes.push(...elementaryAfter(state, fx, rating, my, gf, ga));
+  if (fx.finale) notes.push(...finaleAfter(state, fx, gf, ga, rating, my));
   return notes;
 }
 

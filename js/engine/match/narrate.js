@@ -57,7 +57,7 @@ const PLAN_LINE = {
   recycleSwitch:["앞이 막히면 뒤로 한 번 물린다. 그리고 반대편으로 크게 돌린다.", "서두르지 않는다. 한 번 돌려 반대쪽 빈 측면을 연다."],
 };
 const FIN_KIND = { shot: "shot", head: "header", long: "long", fk: "fk", pk: "pk", chip: "chip" };
-const ambFor = (m, ev) => AMBIENT.filter(a => a.ev === ev && !(m.fx.jn && a.home) && (!a.wx || a.wx.includes(m.weather || "clear")) && (m.tplUse?.[a.t] || 0) < 2
+const ambFor = (m, ev) => AMBIENT.filter(a => a.ev === ev && !((m.fx.jn || m.fx.sel) && a.home) && (!a.wx || a.wx.includes(m.weather || "clear")) && (m.tplUse?.[a.t] || 0) < 2
   && m.sim.t - (m.tplT?.[a.t] ?? -99) > 40);                     // 같은 경기에서 두 번까지, 그것도 한참 떨어져서
 // 문장 고르기: 같은 묶음에서 이번 경기에 덜 쓴 문장부터 (같은 문장이 되풀이되지 않게)
 export function fresh(m, arr) {
@@ -360,7 +360,7 @@ export function timedEvent(state, m, ev, ts) {
   const L = (t, k = "info", extra = {}) => out.push({ t, k, minute: min, ts, ...extra });
   if (ev.type === "ambient") {
     const dead = S.phase === "dead", recycle = S.poss === "them" && S.ball.x > 60;
-    const fit = AMBIENT.filter(x => !(m.fx.jn && x.home) && (!x.ev || (x.ev === "dead" && dead) || (x.ev === "themRecycle" && recycle)) && !x.card
+    const fit = AMBIENT.filter(x => !((m.fx.jn || m.fx.sel) && x.home) && (!x.ev || (x.ev === "dead" && dead) || (x.ev === "themRecycle" && recycle)) && !x.card
       && (!x.wx || x.wx.includes(m.weather || "clear")) && (!x.sky || x.sky === m.sky) && (!x.early || min < 15) && (!x.late || min >= 58) && (!x.min || min >= x.min) && !m.used[`amb${AMBIENT.indexOf(x)}`]
       && (!x.after || AMBIENT.some((y, i) => y.t.startsWith(x.after) && m.used[`amb${i}`])));
     if (!fit.length) return out;

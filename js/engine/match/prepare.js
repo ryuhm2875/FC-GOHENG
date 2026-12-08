@@ -28,7 +28,8 @@ export function prepareMatch(state, info, fx) {
     else if (depth.rank <= depth.slots + 3) status = "bench";
   }
   let restNote = null;
-  const cup = fx.jn ? state.jnCup : null;           // 전남 대표 경기: 뽑힌 선수라 늘 선발
+  const cup = fx.jn ? state.jnCup                    // 전남 대표 경기: 뽑힌 선수라 늘 선발
+    : fx.sel ? (fx.finale === "trial" ? state.finale?.trial?.cup : state.finale?.call?.cup) || null : null;   // 중3 소집 경기·예비 고1 (§140)
   if (cup) { status = elig.ok ? "start" : "out"; minIn = 0; }
   if (status === "start" && fx.official && !fx.ko && p.condition.fatigue >= 85) {
     status = "sub"; minIn = int(40, 50);
@@ -64,7 +65,7 @@ export function prepareMatch(state, info, fx) {
   const usedNames = new Set([p.name, ...roster.map(r => r.name), ...GOALKEEPERS.map(g => g.name)]);
   // 핵심 선수가 있는 팀은 그 판에서 고정된 선수단으로 (data/world.js의 OPPONENT_STARS)
   const nem = nemesisOf(state, fx.opponent.name);
-  const known = oppLineup(state, fx.opponent.name, info.turn, nem?.name);
+  const known = cup?.oppSquad ? { lineup: cup.oppSquad, ace: null, absent: null } : oppLineup(state, fx.opponent.name, info.turn, nem?.name);   // 소집 경기는 정해 둔 상대 명단 (§140)
   let oppPlayers;
   if (split) {                                        // 청백전: 상대는 B조 (우리 축구부 선수들)
     split.b.forEach(x => usedNames.add(x.name));
@@ -149,12 +150,12 @@ export function prepareMatch(state, info, fx) {
     bond: (() => {                                   // 복선 회수: 정해진 기간 안의 선발 경기 한 번
       const b = state.flags.bond; if (!b) return null;
       if (b.until != null && info.turn > b.until) { state.flags.bond = null; return null; }
-      if (status !== "start") return null;
+      if (status !== "start" || fx.sel) return null;   // 고흥FC 동료 이야기라 선발팀 경기에선 아껴 둠 (§140)
       state.flags.bond = null; return b;
     })(),
     lineupStart: lineup.map(x => ({ ...x })),
-    ours, theirs, lineup, oppPlayers, oppAce, oppAceAbsent: known?.absent?.name || null, bench, nemesisOn: nem && oppPlayers.some(x => x.name === nem.name) ? nem.name : null, talk: pickTalk(state, fx, status, star),
-    gk: { us: cup ? cup.gk : ourKeeper(state), them: split?.gkB || (() => { let n; do { n = randomName(); } while (usedNames.has(n)); usedNames.add(n); return n; })() }, myNumber: p.number,
+    ours, theirs, lineup, oppPlayers, oppAce, oppAceAbsent: known?.absent?.name || null, bench, nemesisOn: nem && oppPlayers.some(x => x.name === nem.name) ? nem.name : cup?.nemSide === "foe" && oppPlayers.some(x => x.name === cup.nemName) ? cup.nemName : null, talk: pickTalk(state, fx, status, star),   // nemesisOn: 소집 경기 상대 편 맞수도 (§140)
+    gk: { us: cup ? cup.gk : ourKeeper(state), them: cup?.oppGk || split?.gkB || (() => { let n; do { n = randomName(); } while (usedNames.has(n)); usedNames.add(n); return n; })() }, myNumber: p.number,
     timed, momentQ, minute: 0, score: [0, 0],
     stats: { us: { shots: 0, on: 0, corners: 0, cards: 0 }, them: { shots: 0, on: 0, corners: 0, cards: 0 }, poss: 50 },
     goalsLog: [],

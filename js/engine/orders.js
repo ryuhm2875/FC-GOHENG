@@ -56,7 +56,7 @@ function build(state, allowed, fx) {
   if (info.exam && !info.exam.free && p.stats.student.academic < 75)
     return mk("study", "student.academic", doable(state, allowed, "student.academic"),
       pick(["시험 주다. 하루는 책 펴라. 성적 떨어지면 나도 못 데려간다.", "이번 주 시험이지? 담임 선생님께 연락 오는 일 없게 해라."]));
-  if (fx?.opponent && !fx.jn && fx.comp !== "hs") {
+  if (fx?.opponent && !fx.jn && !fx.sel && fx.comp !== "hs") {
     const st = styleOf(fx.opponent.name);
     const acts = doable(state, allowed, st.stat);
     if (acts.length && VS_STYLE[st.stat]) return mk("vs", st.stat, acts, pick(VS_STYLE[st.stat]));

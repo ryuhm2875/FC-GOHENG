@@ -1,6 +1,7 @@
 // 다음 줄(next) — 사건을 해설로 바꾸고 장면을 띄움
 // 경기 해설·장면 선택(match.js)에서 역할별로 나눈 모듈
 import { JN_TALK, SITUATIONS, LINES, HALFTIME_TALK, HT_TALK } from "../../../data/match.js";
+import { SEL_TALK, FAREWELL } from "../../../data/finale.js";
 import { chance, pick, clamp } from "../../rng.js";
 import { TEAM_NAME } from "../season.js";
 import { SCENES } from "../../../data/scenes.js";
@@ -151,7 +152,7 @@ export function next(state, m) {
     const mood = a > b ? "winning" : a === b ? "drawing" : "losing";
     L(`전반 종료. ${m.fx.usName || TEAM_NAME} ${a} : ${b} ${m.fx.opponent.name}`, "whistle", { poss: null, htWhistle: true });
     L(statLine(m), "stat");
-    const htSay = pick(m.fx.jn ? JN_TALK.team[mood] : HALFTIME_TALK[mood]);
+    const htSay = m.fx.finale === "farewell" ? FAREWELL.half : pick(m.fx.jn ? JN_TALK.team[mood] : m.fx.sel ? SEL_TALK.team[mood] : HALFTIME_TALK[mood]);   // §140
     L(`${staffOf(m, "coach")}: "${htSay}"`, "coach");
     m.htOrder = HT_ORDER[htSay] || null;
     // 전반 내 경기 평가 → 라커룸에서 따로 하는 이야기. 전반이 많이 아쉬우면 교체
@@ -163,7 +164,7 @@ export function next(state, m) {
       const off = poor && rep && chance((m.fx.ko ? 0.35 : 0.6) * (m.star >= 1 ? 0.5 : 1));
       const md = off ? "off" : good ? "praise" : poor ? "scold" : "calm";
       const T = HT_TALK[md];
-      m.htTalk = { mood: md, text: fill(pick(m.fx.jn ? JN_TALK.halftime[md] : T.text), { me: state.player.name.length === 3 ? state.player.name.slice(1) : state.player.name }), choices: T.choices };
+      m.htTalk = { mood: md, text: fill(pick(m.fx.jn ? JN_TALK.halftime[md] : m.fx.sel ? SEL_TALK.halftime[md] : T.text), { me: state.player.name.length === 3 ? state.player.name.slice(1) : state.player.name }), choices: T.choices };
       if (off) {
         m.onPitch = false; m.subbedOff = { minute: HALF };
         m.lineup.push({ name: rep.name, number: rep.number, pos: m.myPos });
@@ -177,6 +178,7 @@ export function next(state, m) {
     m.minute = LENGTH;
     L(say(LINES.fulltime, {}), "whistle", { poss: null });
     L(statLine(m), "stat");
+    if (m.fx.finale === "farewell") L(pick(FAREWELL.end), "info");   // 고흥FC 마지막 경기 (§140)
     if (m.fx.ko && m.score[0] === m.score[1]) { soStart(state, m, L); kind = "line"; }   // 토너먼트 무승부: 경기장에서 승부차기
     else m.done = true;
   }

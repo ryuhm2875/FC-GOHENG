@@ -1891,6 +1891,1469 @@ return { AWARD_LABEL, AWARD_ICON, markAwardsDue, compMatches, compStats, best11S
 })();
 (__fix["js/engine/awards.js"] || []).forEach(f => f());
 
+// ── data/finale.js
+__m["data/finale.js"] = (function () {
+
+// 중3 가을·겨울 (§140): 후반기 리그가 끝난 뒤 졸업까지
+// 11월 2주 소집 경기 (U-15 대표 / 골든에이지 훈련 / 리그 올스타) → 11월 3주 예비 고1 합류 → 12월 1주 고흥FC 마지막 경기 → 완장 넘기기
+// 사람·학교는 모두 가상. 일본 U-15 선수 이름도 지어낸 이름
+
+// 선발팀 스태프 (얼굴 그림이 없는 사람은 실루엣)
+const SEL_STAFF = {
+  u15:     { coach: "윤 감독", assistant: "백 코치", coachFace: "npc_kfa_coach", assistantFace: "npc_kfa_assistant" },
+  golden:  { coach: "문 코치", assistant: "조 코치", coachFace: "npc_kfa_coach", assistantFace: "npc_kfa_assistant" },
+  allstar: { coach: "김 감독", assistant: "정 코치", coachFace: "npc_coach", assistantFace: "npc_assistant" },   // 동부 올스타는 고흥FC 김 감독이 맡음
+};
+
+// 경기 이름·팀 이름·유니폼
+const SEL_INFO = {
+  u15:     { compLabel: "U-15 한일 교류전", usName: "대한민국 U-15", oppName: "일본 U-15",
+             kit: { fill: "#C8102E", stroke: "#FFFFFF", text: "#FFFFFF", gk: "#1B1B1B", gkText: "#FFFFFF" }, opp: { color: "#1A3A8F", color2: "#FFFFFF" } },
+  golden:  { compLabel: "골든에이지 훈련", usName: "골든에이지 호남", oppName: "골든에이지 영남",
+             kit: { fill: "#F5F5F5", stroke: "#1565C0", text: "#1565C0", gk: "#43A047", gkText: "#FFFFFF" }, opp: { color: "#6A1B9A", color2: "#FFFFFF" } },
+  allstar: { compLabel: "리그 올스타전", usName: "동부 올스타", oppName: "서부 올스타",
+             kit: { fill: "#283593", stroke: "#FFFFFF", text: "#FFFFFF", gk: "#43A047", gkText: "#FFFFFF" }, opp: { color: "#FFFFFF", color2: "#C62828" } },
+};
+
+// 리그 올스타: 학교 위치로 동부·서부 (고흥은 동부)
+const EAST_TEAMS = ["순천 새벽별중", "광양 쇠울중", "여수 바다솔중", "장흥 정남진중"];
+const WEST_TEAMS = ["목포 갈매기FC U-15", "목포 유달중", "해남 땅끝중", "영광 칠산중", "광주 빛고을중"];
+
+// 일본 U-15 (지어낸 이름)
+const JP_NAMES = ["사토 하루토", "스즈키 렌", "다카하시 소타", "다나카 유토", "와타나베 하야토", "이토 리쿠", "야마모토 소마",
+  "나카무라 가이토", "고바야시 하루키", "가토 다이키", "요시다 겐토", "야마다 유마", "사사키 슌", "마쓰모토 리오", "이노우에 쇼타"];
+const JP_GK = ["오카다 다이치", "모리 고헤이", "후지타 류세이"];
+
+// ── 명단 발표 (11월 2주 시작) ─
+const CALLUP_MAIL = {
+  u15: {
+    from: "coach", title: "U-15 대표팀 소집",
+    body: "대한축구협회에서 공문이 왔다. U-15 대표팀 소집 명단에 {name} 이름이 있다.\n\n이번 주 파주에서 모이고, 주말에 일본 U-15랑 교류전을 한다.\n\n"
+      + "고흥에서 대표팀이 나온 건 내가 여기 온 뒤로 처음이다. 가서 주눅 들지 마라. 거기 있는 애들도 다 너처럼 시골 운동장에서 시작했다.",
+    chat: "{friend}: 야 이거 실화냐 ㅋㅋㅋㅋ U-15 대표??\n\n{junior}: 형 태극마크 사진 꼭 보내 주세요!!\n\n{mentor}: 고흥 맛 제대로 보여 주고 와라. 다들 중계 본다",
+  },
+  golden: {
+    from: "coach", title: "골든에이지 훈련 선발",
+    body: "축구협회 골든에이지 훈련에 {name|이/가} 뽑혔다. 이번 주 벌교축구센터에서 호남 쪽 선수들이랑 사흘 훈련하고, 마지막 날 영남 쪽이랑 평가전을 한다.\n\n"
+      + "협회 지도자들이 직접 보는 자리다. 잘하는 애들 사이에서 네가 어떤 선수인지 확인하고 와라.",
+    chat: "{friend}: 골든에이지 뽑혔다며? ㅋㅋ 벌교면 거의 동네네\n\n{junior}: 형 거기 잘하는 사람들 많아요? 나중에 얘기 해 주세요\n\n{mentor}: 거기서 배운 거 하나라도 가져와라",
+  },
+  allstar: {
+    from: "coach", title: "리그 올스타전",
+    body: "이번 주말 리그 올스타전이다. 동부 팀 명단에 {name|이/가} 들어갔다. 동부는 내가 맡는다.\n\n"
+      + "올스타전이라고 대충 뛰는 놈은 바로 뺀다. 1년 동안 붙었던 애들이랑 한 팀으로 뛰는 거다. 그것도 실력이다.",
+    chat: "{friend}: 올스타전 명단 봤냐 ㅋㅋ 동부 팀 유니폼 남색이래\n\n{mate}: 리그 끝나고 이런 것도 하네\n\n{junior}: 형 응원 갈게요!",
+  },
+  // 다쳐서 못 감
+  injured: {
+    u15: "U-15 대표팀 소집 명단에 이름이 있었다. 하지만 다친 몸으로는 파주에 갈 수 없었다. 대표팀 의무 담당자에게서 \"회복 잘하라\"는 짧은 문자가 왔다.",
+    golden: "골든에이지 훈련에 뽑혔지만, 다친 몸으로는 벌교에 갈 수 없었다. 협회 코치님이 \"다음 기회에 꼭 보자\"고 하셨다.",
+    allstar: "올스타전 명단에 이름이 있었지만 다쳐서 관중석에서 봤다. 동부 팀 벤치에서 김 감독님이 나를 향해 손을 한 번 드셨다.",
+  },
+};
+
+// 맞수가 같은 팀이거나 상대 팀일 때 (명단 발표에 붙음)
+const NEM_NOTE = {
+  mate: "{nem}도 같은 명단에 있다. 늘 반대편에 서 있던 녀석이다.",
+  foe: "{nem|은/는} 상대 팀에 있다. 중학교 마지막 맞대결이다.",
+};
+
+// ── 경기 전 미팅 (선발팀) ─
+const SEL_MEETING = {
+  u15: {
+    nar: ["파주 축구센터 라커룸. 사물함마다 빨간 유니폼이 걸려 있다. 가슴의 호랑이 엠블럼이 생각보다 무겁다.",
+      "파주의 아침 공기가 차다. 다들 자기 팀 트레이닝복 위에 대표팀 패딩을 걸쳤다. 이름표가 아직 어색하다."],
+    nem: "옆 사물함에 {nem}. 리그에선 늘 상대였던 얼굴이 오늘은 같은 호랑이 엠블럼을 달았다.",
+    assist: ["일본은 공을 쉽게 안 잃는다. 짧게 주고 또 움직인다. 쫓아다니다 지치면 끝이다. 길목을 막아라.",
+      "일본 U-15는 첫 터치가 정확하다. 공 받기 전에 붙어라. 돌아서게 두면 우리만 뛰게 된다."],
+    me: ["{given}, 전남에서 온 건 너 하나다. 그거 신경 쓰지 마라. 여기선 다 처음 보는 사이다.",
+      "고흥에서 왔다고 했지. 공 잡으면 겁먹지 말고 앞을 봐라. 그거 보려고 불렀다."],
+    coach: ["대표팀 유니폼은 연습경기라도 연습경기가 아니다. 저쪽도 똑같이 생각한다.",
+      "오늘 결과보다 너희가 서로 뭘 말하는지 본다. 이름 부르고, 손 들고, 먼저 말해라."],
+    card: { sub: "U-15 한일 교류전", us: "대한민국 U-15 · 전국에서 모인 선수들" },
+  },
+  golden: {
+    nar: ["벌교축구센터 라커룸. 고흥에서 버스로 한 시간도 안 걸리는 곳인데, 오늘은 낯설다. 호남 각지에서 온 얼굴들이다.",
+      "사흘 훈련의 마지막 날. 다리가 무겁다. 그래도 다들 오늘 평가전을 기다렸다."],
+    nem: "{nem}도 같은 호남 팀이다. 사흘 동안 같은 방을 썼다. 생각보다 코를 심하게 곤다.",
+    assist: ["영남 쪽은 몸싸움이 세다. 첫 경합에서 밀리지 마라. 대신 반칙은 하지 말고.",
+      "사흘 동안 배운 거 하나만 해 봐라. 받기 전에 고개 들기. 그거 하나면 된다."],
+    me: ["{given}, 훈련 때 보니까 공 잡기 전에 주변을 안 보더라. 오늘은 한 번만 더 봐라.",
+      "고흥에서 왔지? 훈련 때 네 움직임 좋았다. 평가전에서도 그대로 해라."],
+    coach: ["평가전이라고 이기는 게 다가 아니다. 사흘 동안 바뀐 걸 보여 주는 자리다.",
+      "여기 있는 지도자들이 다 수첩 들고 있다. 그렇다고 겁먹지 마라. 수첩엔 좋은 것도 적힌다."],
+    card: { sub: "골든에이지 훈련 평가전", us: "골든에이지 호남 · 사흘 같이 훈련한 선수들" },
+  },
+  allstar: {
+    nar: ["올스타전 경기장 라커룸. 남색 동부 유니폼 사이로 낯익은 얼굴들이 보인다. 지난달까지 나를 마크하던 애들이다.",
+      "리그 올스타전. 관중석엔 각 학교 후배들이 응원 걸개를 들고 왔다. 고흥FC 걸개도 보인다."],
+    nem: "{nem|이/가} 먼저 다가왔다. \"오늘은 네 패스 받아 줄게.\" 그 녀석한테서 처음 들어 보는 말이다.",
+    nemFoe: "서부 팀 벤치에 {nem|이/가} 앉아 있다. 눈이 마주쳤다. 둘 다 웃지는 않았다.",
+    assist: ["서부는 목포 애들이 중심이다. 압박이 빠르다. 공 오래 끌지 마라.",
+      "올스타전이라 다들 개인기 보여 주려고 할 거다. 그럴 때 공은 빈 데로 간다. 빈 데로 가라."],
+    me: ["{given}, 오늘은 1년 동안 네가 상대한 애들한테 네가 누군지 보여 주는 날이다.",
+      "고흥 대표로 나가는 거다. 동부 팀이어도 우리 학교 이름 달고 뛰는 거 잊지 마라."],
+    coach: ["올스타전이라고 장난치는 놈은 바로 뺀다. 즐기는 거랑 대충 하는 건 다르다.",
+      "다른 학교 애들이랑 하루 만에 맞추는 거다. 그러니까 말 많이 해라."],
+    card: { sub: "리그 올스타전", us: "동부 올스타 · 고흥·순천·광양·여수·장흥" },
+  },
+};
+
+// 미팅 대답 (선발팀 공통 + 종류별)
+const SEL_ANSWER = {
+  pride: { u15: "\"전남 이름 걸고 뛰겠습니다\"", golden: "\"사흘 배운 거 보여 드리겠습니다\"", allstar: "\"고흥 이름 걸고 뛰겠습니다\"" },
+  prideReply: { u15: "좋다. 오늘은 전남이 아니라 대한민국이다. 그래도 그 마음은 들고 가라.", golden: "그거면 된다. 수첩엔 그런 선수가 남는다.", allstar: "고흥 이름 거는 건 좋은데, 오늘은 동부 이름도 같이 걸어라." },
+  talk: "옆자리 선수에게 먼저 말을 건다",
+  talkReply: { u15: "그거다. 대표팀은 처음 만난 애랑 한 몸처럼 뛰는 데다.", golden: "좋다. 사흘 동안 그걸 제일 먼저 했어야 했다.", allstar: "1년 동안 싸우던 애들이다. 먼저 말 거는 쪽이 이긴다." },
+};
+
+// ── 경기 중 말 (전남 대표 JN_TALK 와 같은 틀) ─
+const SEL_TALK = {
+  start: [
+    { who: "coach", text: "공 잡으면 두 번 넘게 만지지 마라. 처음 맞춰 보는 팀은 짧게 주는 게 제일 빠르다.", tag: "pass" },
+    { who: "assistant", text: "첫 10분은 몸으로 부딪혀 본다. 거기서 물러서면 경기 내내 밀린다.", tag: "physical" },
+    { who: "coach", text: "옆 사람 이름부터 외워라. 그게 첫 번째 패스다.", tag: null },
+    { who: "assistant", text: "뺏기면 바로 다시 붙어라. 그거 하나만 해도 여기서 살아남는다.", tag: "defend" },
+  ],
+  team: {
+    winning: ["앞서고 있다고 각자 하고 싶은 거 하지 마라. 지금처럼 짧게, 빠르게.", "잘하고 있다. 상대가 후반에 바꿀 거다. 미리 준비해."],
+    drawing: ["급하게 하지 마라. 한 번만 더 돌리면 열린다.", "전반은 서로 눈치만 봤다. 후반엔 먼저 말해라."],
+    losing: ["지는 건 괜찮다. 서로 탓하는 건 안 괜찮다.", "한 골이다. 측면으로 넓게 벌려라. 가운데는 저쪽이 다 막고 있다."],
+  },
+  halftime: {
+    praise: ["좋다. 처음 맞춰 본 팀에서 이 정도면 된 거다. 너는 특히.", "{me}, 전반은 네가 제일 편해 보였다. 후반도 그대로."],
+    calm: ["괜찮다. 한 번만 더 짧게 주고 움직여라. 그럼 열린다.", "공 받기 전에 한 번 더 봐라. 그거면 된다."],
+    scold: ["혼자 다 하려고 하지 마라. 여기엔 너만큼 하는 애들이 많다.", "공 끌지 마라. 받기 전에 다음 사람을 봐 둬라."],
+    off: ["오늘은 여기까지다. 벤치에서 상대 움직임 계속 봐라. 그것도 공부다."],
+  },
+};
+
+// 경기 소개 (경기 화면 위 알림)
+const SEL_INTRO = {
+  u15: "🇰🇷 대한민국 U-15 유니폼을 입고 나선 한일 교류전. 전국에서 모인 선수들과 함께 뜁니다. 감독은 {coach}.",
+  golden: "⚽ 골든에이지 훈련 마지막 날 평가전. 사흘 동안 같이 훈련한 호남 선수들과 뜁니다. 지도자는 {coach}.",
+  allstar: "⭐ 리그 올스타전. 1년 동안 맞붙던 동부 학교 선수들과 한 팀입니다. 동부 감독은 고흥FC {coach}.",
+  trial: "🎒 {school} 동계훈련에 예비 1학년으로 합류했습니다. 오늘은 {opp} 형들과 연습경기입니다.",
+};
+
+// 경기 후 단톡방 (결과별)
+const SEL_CHAT = {
+  u15: {
+    win: "{friend}: 일본 이겼다고??? 중계 보면서 소리 질렀다 ㅋㅋㅋ\n\n{junior}: 형 이제 진짜 국가대표네요\n\n{mentor}: 호랑이 엠블럼 잘 어울리더라",
+    draw: "{friend}: 일본이랑 비김 ㄷㄷ 중계 봤는데 {name} 나올 때마다 떨렸다\n\n{junior}: 형 유니폼 진짜 멋있었어요",
+    lose: "{friend}: 일본 진짜 잘하더라… 그래도 {name} 태극마크 단 거 평생 자랑해라\n\n{mentor}: 거기서 진 건 진 게 아니다. 배운 거다",
+  },
+  golden: {
+    win: "{friend}: 평가전 이겼다며? 벌교에서 사흘 굴렀으면 이 정도는 해야지 ㅋㅋ\n\n{junior}: 형 거기서 뭐 배웠어요? 저도 알려 주세요",
+    draw: "{friend}: 골든에이지 어땠냐? 잘하는 애들 많았지?\n\n{junior}: 형 다녀와서 얘기 꼭 해 주세요",
+    lose: "{friend}: 졌어도 거기 뽑힌 게 어디냐\n\n{mentor}: 거기서 배운 거 하나만 들고 오면 된다",
+  },
+  allstar: {
+    win: "{friend}: 동부 이겼다!! 서부 애들 표정 봤냐 ㅋㅋㅋ\n\n{junior}: 형 올스타전 하이라이트 저장해 놨어요",
+    draw: "{friend}: 올스타전 비김 ㅋㅋ 이게 제일 올스타전 같다\n\n{mate}: 서부 애들도 잘하더라",
+    lose: "{friend}: 서부한테 졌네 ㅠ 그래도 재밌었다\n\n{junior}: 형 내년엔 저도 나가고 싶어요",
+  },
+};
+
+// ── 11월 3주: 예비 고1 합류 ─
+const TRIAL = {
+  mail: {
+    title: "{school}에서 연락이 왔습니다",
+    body: "{coach}입니다. 이번 주 우리 학교 동계훈련에 예비 1학년으로 합류해라. 주말엔 {opp} 2학년 팀이랑 연습경기가 있다.\n\n"
+      + "중학교에서 잘했다는 건 다 안다. 여기선 다시 시작이다. 형들이 세게 붙을 거다. 그게 환영 인사다.",
+  },
+  meetingNar: ["{school} 라커룸. 사물함 이름표에 '예비 1학년'이라고 적혀 있다. 형들 키가 한 뼘씩 크다.",
+    "고등학교 운동장은 중학교보다 넓어 보인다. 그냥 기분 탓이다. 크기는 똑같다."],
+  assist: ["형들은 몸으로 먼저 온다. 피하지 말고 버텨라. 한 번 버티면 다음부터 안 온다.",
+    "공 받기 전에 붙는 속도가 중학교랑 다르다. 받기 전에 다음 패스를 정해 둬라."],
+  coach: ["오늘 잘해도 입학하면 다시 처음부터다. 못해도 마찬가지다. 그러니까 편하게 해라.",
+    "중학교 에이스는 여기 다 있다. 오늘 네가 뭘 할 수 있는지만 보여 줘라."],
+  card: { sub: "예비 고1 연습경기", us: "{school} 1학년 + 예비 1학년" },
+  // 경기 뒤 입학 전 과제
+  task: "오늘 잘 봤다. {good}\n\n입학 전까지 과제 하나 준다. {label} {target}까지 만들어 와라. 지금 {from}이다. 1월에 첫 훈련 때 확인한다.\n\n중학교 졸업할 때까지 시간 충분하다. 핑계 대지 마라.",
+  good: { great: "형들 상대로 그 정도면 바로 써도 되겠다.", good: "형들 상대로 안 밀렸다. 그거면 됐다.", ok: "처음이니까 이 정도면 된다.", low: "오늘 많이 놀랐지? 그게 고등학교다." },
+  done: "과제 확인했다. {label} {now}. 약속 지켰네.\n\n입학 첫 주부터 명단에 넣는다. 1월에 보자.",
+  miss: "{label} {now}. 목표까지 아직 모자라다.\n\n괜찮다. 입학하고 같이 만들면 된다. 대신 첫 주 명단은 다른 애들이랑 똑같이 경쟁이다.",
+  chat: "{friend}: 고등학교 형들 어땠냐? 덩치 장난 아니지 ㅋㅋ\n\n{junior}: 형 벌써 고등학생 같아요\n\n{mentor}: 거기 감독님 무서운 걸로 유명하다. 잘 버텨라",
+};
+
+// ── 12월 1주: 고흥FC 마지막 경기 ─
+const FAREWELL = {
+  meetingNar: ["라커룸. 3년 동안 쓴 사물함 이름표가 조금 바랬다. 내일부터는 후배 이름이 붙는다.",
+    "고흥FC 운동장. 1학년 때 처음 등번호를 받던 날도 이렇게 추웠다."],
+  assist: ["상대는 {opp}. 3년 동안 가장 많이 붙은 팀이다. 서로 다 안다. 그러니까 하던 대로 해라.",
+    "오늘 분석은 짧게 한다. 3년 동안 다 해 봤다. 너희가 제일 잘 안다."],
+  coach: ["결과는 신경 쓰지 마라. 오늘은 3년 동안 어떻게 뛰었는지 후배들한테 보여 주는 날이다.",
+    "오늘이 마지막이라고 울 생각 하지 마라. 우는 건 끝나고 해라. 뛸 땐 뛰어라."],
+  card: { sub: "고흥FC 마지막 경기", us: "고흥FC · 중3 마지막 경기" },
+  kickoff: "해설: {since} 등번호 {num}번을 달고 뛴 {name}. 오늘이 고흥FC 유니폼을 입는 마지막 경기입니다.",
+  kickoffNem: "해설: 상대는 {team}. 맞수 {nem|과/와}의 중학교 마지막 맞대결입니다.",
+  half: "후배들이 관중석에서 다 보고 있다. 나머지 35분, 3년 동안 배운 거 다 써라.",   // 하프타임 감독님 말 (이름은 경기 화면이 붙임)
+  end: ["종료 휘슬. 중3 선수들이 하나둘 운동장 가운데에 주저앉는다. 관중석의 후배들이 박수를 친다.",
+    "경기가 끝났다. 아무도 바로 라커룸으로 가지 않는다. 다들 운동장을 한 번 더 돌아본다."],
+  chat: "{friend}: 끝났다… 3년 진짜 빨리 갔다\n\n{junior}: 형들 진짜 고생 많으셨어요 ㅠㅠ\n\n{mentor}: 졸업 축하한다. 고등학교 가서도 연락해라",
+};
+
+// ── 완장(등번호) 넘기기 이벤트: 마지막 경기 다음 주 시작 때 ─
+// 고른 사람은 marks.heir_a/heir_b/heir_c 로 남김 (engine/finale.js finaleSummary 가 읽음)
+// {armText} {armItem} {heirA} {heirB} {heirC} 는 engine/finale.js finaleVars
+const FINALE_EVENTS = [
+  { id: "finale_armband", bg: "ev_medal_give", who: "coach", once: true, priority: 9, when: { grades: [3] },
+    trigger: s => !!s.finale?.farewell?.played && !s.marks?.heir_a && !s.marks?.heir_b && !s.marks?.heir_c,
+    text: "{armText}\n\n\"이건 네가 정해라. 누구한테 넘길래?\"",
+    choices: [
+      { mark: "heir_a", label: "{heirA}에게 (가장 아끼는 후배)", fx: { rel: { junior: 12 }, morale: 4 },
+        result: "{heirA|을/를} 불렀다. 받아 든 손이 떨린다. \"형… 이거 진짜 제가 해도 돼요?\" 고개만 끄덕였다. 말을 하면 목이 멜 것 같았다." },
+      { mark: "heir_b", label: "{heirB}에게 (같은 자리 후배)", fx: { s: { "mental.teamwork": 0.5 }, coach: 2 },
+        result: "{heirB|은/는} 내 자리를 이어받을 후배다. \"내 자리 잘 부탁한다.\" {heirB|이/가} 대답 대신 허리를 숙였다." },
+      { mark: "heir_c", label: "\"감독님이 정해 주세요\"", fx: { coach: 4 },
+        result: "감독님이 잠깐 웃으셨다. \"그럼 {heirC}다. 네가 1학년 때 하던 거랑 똑같이 하더라.\" 감독님이 {armItem|을/를} {heirC}에게 건넸다." },
+    ] },
+];
+
+// 경기 시작 때 상대 소개 (평소 '오늘 상대 · …' 줄 대신)
+const SEL_OPP_INTRO = {
+  u15: "짧은 패스로 공을 오래 가진다. 첫 터치가 정확해서 붙는 순간이 늦으면 바로 돌아선다",
+  golden: "영남 쪽 선수들. 몸싸움이 세고 측면 돌파가 빠르다",
+  allstar: "목포 학교들이 중심. 압박이 빠르고 공을 뺏으면 바로 앞으로 찬다",
+  trial: "한 뼘씩 큰 형들. 몸으로 먼저 오고, 공 받기 전부터 붙는다",
+};
+
+return { SEL_STAFF, SEL_INFO, EAST_TEAMS, WEST_TEAMS, JP_NAMES, JP_GK, CALLUP_MAIL, NEM_NOTE, SEL_MEETING, SEL_ANSWER, SEL_TALK, SEL_INTRO, SEL_CHAT, TRIAL, FAREWELL, FINALE_EVENTS, SEL_OPP_INTRO };
+})();
+(__fix["data/finale.js"] || []).forEach(f => f());
+
+// ── data/messages.js
+__m["data/messages.js"] = (function () {
+const {turnInfo} = __m["js/engine/calendar.js"];
+// 일상 메시지. 한 주가 끝나면 가끔 하나씩 옵니다. 자유롭게 고치거나 더하셔도 됩니다.
+//
+// from : mom 엄마, dad 아빠, teacher 담임, coach 감독, assist 코치, group 단톡방, news 고흥 소식,
+//        friend 단짝 친구, rival 라이벌, mentor 멘토 선배, junior 후배
+// when : months 달 / grades 학년 (없으면 언제나)
+// cond : 게임 상태를 보고 true일 때만
+// school: true면 학기 중에만 (방학에는 숙제·급식·수업 이야기가 오지 않음)
+// body 안의 {name} 나, {friend} {rival} {mentor} {junior} {mate} 동료, {coach} {assistant} {teacher}
+// {name|이/가} 처럼 쓰면 받침에 맞는 조사가 붙습니다.
+
+
+// 이번 주에 경기가 있는지 / 이번 주가 시험 주간인지 / 시험이 막 끝났는지
+const matchWeek = s => !!turnInfo(s)?.match;
+const examWeek = s => { const n = turnInfo(s); return !!n?.exam && !n.exam.free; };
+const afterExam = s => !!s.lastExam && s.calendar.turn - s.lastExam.turn <= 1;
+// 지난주에 치른 경기 (없거나 오래됐으면 null)
+const last = s => { const m = s.record.matches.at(-1); return m && m.turn >= s.calendar.turn - 1 ? m : null; };
+
+const LIFE = [
+  // ── 엄마 ──
+  { id: "mom_food", from: "mom", title: "냉장고 열어 봐", body: "닭가슴살 삶아 놨어\n컵라면 먹지 말고잉\n\n밥 두 공기. 꼭." },
+  { id: "mom_rain", from: "mom", when: { months: [6, 7, 8] }, title: "우산 챙겼어?", body: "오후에 비 온단다 ☔\n젖은 채로 버스 타지 말고 엄마 불러잉" },
+  { id: "mom_cold", from: "mom", when: { months: [12, 1, 2] }, title: "목도리", body: "현관에 목도리 걸어 놨어\n운동장 바람 장난 아니랑께\n감기 걸리면 너만 손해야" },
+  { id: "mom_laundry", from: "mom", title: "유니폼", body: "주황색 유니폼 흙물이 안 빠져 😅\n벗자마자 물에 담가 놔\n엄마 손목 나간다잉" },
+  { id: "mom_proud", from: "mom", cond: s => (s.record.goals || 0) >= 3, title: "아빠가 자랑하더라", body: "아빠가 회사에서 니 골 영상 보여 주고 다닌대\n모른 척해 줘\n엄청 좋아하셔 ㅎㅎ" },
+  { id: "mom_sleep", from: "mom", cond: s => s.player.condition.fatigue >= 50, title: "불 끄고 자", body: "새벽 1시에 방에 불 켜져 있던디\n폰 보는 거 다 알아\n키는 잘 때 크는 거여" },
+  { id: "mom_exam", from: "mom", cond: examWeek, title: "시험 기간이지?", body: "시험 끝나면 먹고 싶은 거 말해\n고기든 회든\n\n대신 이번 주는 폰 엄마한테 맡기자잉" },
+  // ── 아빠 ──
+  { id: "dad_watch", from: "dad", cond: matchWeek, title: "이번 주 경기", body: "이번 주는 아빠가 꼭 보러 간다.\n관중석에서 소리 지르는 아재 있으면 아빠다.\n창피해하지 말고잉." },
+  { id: "dad_boots", from: "dad", cond: s => s.calendar.turn > 10, title: "축구화", body: "축구화 밑창 다 닳았드라.\n주말에 순천 가서 하나 보자.\n…너무 비싼 건 안 된다." },
+  { id: "dad_fish", from: "dad", when: { months: [9, 10] }, title: "녹동항", body: "주말에 녹동항 가서 전어 먹자.\n가을 전어는 집 나간 며느리도 돌아온다 안 하드냐.\n훈련 끝나고 와라." },
+  { id: "dad_talk", from: "dad", cond: s => s.player.condition.morale < 45, title: "아빠도 그랬다", body: "아빠도 회사 처음 들어가서 2년 동안 일다운 일 하나 못 맡았다.\n그때 그만뒀으면 지금 니한테 할 말도 없었것제.\n\n밥 먹고 산책이나 하자." },
+  // ── 친구 ──
+  { id: "fr_pcroom", from: "friend", title: "ㅋㅋㅋ", body: "야\n훈련끝나고 pc방ㄱ?\n1시간만\n너 피파는 실제랑 다른지 보자 ㅋㅋ" },
+  { id: "fr_homework", from: "friend", school: true, title: "수학 숙제 몇 쪽까지야", body: "야야\n숙제 62쪽까지임 64쪽까지임??\n진짜 몰라서 그럼\n빨리 ㅠㅠ" },
+  { id: "fr_goal", from: "friend", cond: s => last(s)?.goals > 0, title: "야 미쳤다", body: "야 니 골 영상 단톡에 돌고있음 ㅋㅋㅋ\n반애들 다봄\n내일 사인해줘라 ㄹㅇ" },
+  { id: "fr_bench", from: "friend", cond: s => last(s)?.status === "bench", title: "괜찮냐", body: "오늘 못뛰어서 속상하지\n다음엔 뛰겠지 뭐\n떡볶이 ㄱ 내가쏨" },
+  { id: "fr_crush", from: "friend", school: true, title: "비밀인데", body: "야\n도서부 걔 있잖아\n걔가 너 축구하는거 보러 운동장 왔었대\nㄹㅇ임\n나한테 들었다고 하지마라 ㅋㅋ" },
+  { id: "fr_cafe", from: "friend", when: { months: [7, 8] }, title: "덥다", body: "더워 죽겠다 진짜\n훈련끝나고 편의점앞 ㄱ\n아이스크림 먹으면서 바닷바람 맞자" },
+  // ── 라이벌 ──
+  { id: "rv_challenge", from: "rival", title: "내일 일찍 나와", body: "내일 7시 운동장.\n슈팅 100개. 지는 사람 음료수.\n안 오면 진 걸로 한다 ㅋ" },
+  { id: "rv_respect", from: "rival", cond: s => last(s)?.rating >= 7.5, title: "…", body: "오늘 좀 하더라.\n인정은 오늘만." },
+  { id: "rv_number", from: "rival", when: { grades: [2] }, title: "내년에", body: "내년 10번 내 거다.\n미리 말해 둠 ㅋ" },
+  // ── 멘토 선배 ──
+  { id: "mt_tip_first", from: "mentor", title: "첫 터치", body: "공 받기 전에 어깨 너머로 한 번 봐라. 받고 나서 보면 늦다. 이것만 고쳐도 반은 간다." },
+  { id: "mt_tip_rest", from: "mentor", cond: s => s.player.condition.fatigue >= 60, title: "형 말 들어", body: "나도 1학년 때 매일 개인훈련 했다가 발목 나갔다. 쉬는 것도 훈련이다. 이번 주 하루는 그냥 자라." },
+  { id: "mt_shoes", from: "mentor", title: "축구화 끈", body: "경기 전에 축구화 끈 두 번 묶어라. 나 작년 결승에서 끈이 풀려서 결정적인 찬스를 놓쳤다. 아직도 생각난다." },
+  { id: "mt_exam", from: "mentor", cond: afterExam, title: "성적표 나왔냐", body: "형 작년에 공부 안 해서 대회 하나 못 나갔다. 너는 그러지 마라. 진짜 후회한다." },
+  // ── 후배 ──
+  { id: "jr_thanks", from: "junior", title: "형!!", body: "형 오늘 알려 주신 대로 해 봤는데 코치님이 잘했다고 하셨어요!! 감사합니다 ㅠㅠ" },
+  { id: "jr_ask", from: "junior", title: "질문 있어요", body: "형 혹시 왼발 연습 어떻게 하셨어요? 저 왼발로 차면 공이 자꾸 옆으로 가요…" },
+  { id: "jr_scared", from: "junior", title: "형 저 이번 주 선발이래요", body: "떨려서 잠이 안 와요. 형은 처음 선발 때 어땠어요?" },
+  // ── 담임 선생님 ──
+  { id: "tc_notice", from: "teacher", title: "가정통신문", body: "내일까지 가정통신문 회신서 가져오기. 축구부라고 안 봐준다. 부모님 서명 꼭 받아 오고." },
+  { id: "tc_cleaning", from: "teacher", title: "청소 당번", body: "이번 주 교실 청소 당번이다. 훈련 때문에 바쁜 건 아는데, 반 친구들이 대신하면 서운하겠지?" },
+  { id: "tc_book", from: "teacher", title: "이번 주 한 문장", body: "\"넘어지는 건 실패가 아니다. 그대로 누워 있는 게 실패다.\"\n\n국어 시간에 읽은 문장인데, 너 생각나서 보낸다." },
+  { id: "tc_good", from: "teacher", cond: s => (s.relations.teacher ?? 50) >= 65, title: "수업 시간에", body: "요즘 수업 시간에 눈빛이 달라졌더라. 피곤할 텐데 대단하다. 선생님이 다 보고 있어." },
+  { id: "tc_seat", from: "teacher", when: { months: [3, 9] }, title: "자리 바꾸기", body: "이번 달 자리 바꾼다. 창가 자리 원하면 일찍 와. 운동장 보이는 자리 좋아하잖아." },
+  // ── 친구 (추가) ──
+  { id: "fr_lunch", from: "friend", school: true, title: "급식 뭐 나와?", body: "내일 급식 돈까스임!!!\n아침훈련땜에 늦으면 내가 니꺼까지 챙겨둠 ㅋㅋ" },
+  { id: "fr_game", from: "friend", cond: s => last(s)?.result === "승", title: "이겼다 ㅋㅋ", body: "반단톡에 벌써 결과 올라옴 ㅋㅋ\n다들 니얘기중\n내일 학교오면 좀 으쓱해도 됨" },
+  { id: "fr_loss", from: "friend", cond: s => last(s)?.result === "패", title: "괜찮아?", body: "오늘 진거 너무 오래 생각하지마\n니 이럴때 말 안하는거 앎\n그냥 편의점앞으로 나와\n말 안해도 됨" },
+  { id: "fr_exam_after", from: "friend", cond: afterExam, title: "시험 끝!!!", body: "시험 끝!!!!!\n오늘은 축구얘기 금지 공부얘기도 금지\n노래방 ㄱㄱ" },
+  { id: "fr_sleepy", from: "friend", school: true, cond: s => s.player.condition.fatigue >= 55, title: "야 너 수업 시간에", body: "니 오늘 3교시에 졸다가 이름 불렸잖아 ㅋㅋㅋㅋ\n훈련 너무 빡센거 아님?" },
+  // ── 라이벌 (추가) ──
+  { id: "rv_loss", from: "rival", cond: s => last(s)?.rating != null && last(s).rating < 6, title: "오늘", body: "오늘… 나도 별로였다.\n다음 주는 둘 다 잘하자.\n이런 말 처음이니까 캡처하지 마라." },
+  { id: "rv_extra", from: "rival", title: "봤냐", body: "나 어제 혼자 남아서 프리킥 50개 찼다.\n너는 뭐 했냐 ㅋ" },
+  { id: "rv_start", from: "rival", cond: s => last(s)?.status === "start", title: "선발", body: "이번엔 니가 선발이네.\n다음엔 내 차례다." },
+  // ── 멘토 선배 (추가) ──
+  { id: "mt_bus", from: "mentor", title: "원정 버스", body: "원정 가는 버스에서는 자라. 휴대폰 보지 말고. 경기 전 30분이 그날 다리를 정한다." },
+  { id: "mt_bench", from: "mentor", cond: s => ["bench", "sub"].includes(last(s)?.status), title: "형도 그랬다", body: "형도 1학년 땐 물병만 날랐다. 근데 벤치에서 본 게 나중에 다 쓸모 있더라. 형들 움직임 하나만 훔쳐 와라." },
+  { id: "mt_goal", from: "mentor", cond: s => last(s)?.goals > 0, title: "골 축하한다", body: "골 넣은 날일수록 집에 가서 잘 자라. 들뜬 채로 다음 경기 가면 꼭 탈 난다. 축하는 오늘까지만." },
+  { id: "mt_tour", from: "mentor", when: { months: [7, 1] }, title: "대회 전에", body: "대회는 조별리그 첫 경기가 반이다. 첫 경기에서 몸이 풀리면 끝까지 간다. 긴장되면 형한테 와라." },
+  // ── 후배 (추가) ──
+  { id: "jr_snack", from: "junior", title: "형 간식", body: "형! 저희 엄마가 훈련 끝나고 다 같이 먹으라고 바나나 한 박스 보내셨어요!! 형이 나눠 주세요 ㅎㅎ" },
+  { id: "jr_goal", from: "junior", cond: s => last(s)?.goals > 0, title: "형 골 미쳤어요", body: "형 골 장면 벤치에서 봤는데 소리 질렀어요 ㅠㅠ 저도 그렇게 차 보고 싶어요. 다음에 알려 주세요!!" },
+  { id: "jr_lost", from: "junior", cond: s => last(s)?.result === "패", title: "형…", body: "오늘 진 거 제 실수 때문인 것 같아서 잠이 안 와요. 형은 이럴 때 어떻게 해요?" },
+  { id: "jr_number", from: "junior", when: { grades: [3] }, title: "형 등번호", body: "형 졸업하면 형 등번호 제가 달아도 돼요? 아직 아무한테도 말 안 했어요 ㅎㅎ" },
+  // ── 선생님·가족 (추가) ──
+  { id: "tc_praise_exam", from: "teacher", cond: s => s.lastExam && s.lastExam.score >= 70 && s.calendar.turn - s.lastExam.turn <= 2, title: "시험 잘 봤더라", body: "이번 시험 생각보다 잘 봤더라. 훈련하면서 공부한 거 다 보인다. 감독님께 자랑해도 되겠다." },
+  { id: "tc_tired", from: "teacher", cond: s => s.player.condition.fatigue >= 65, title: "보건실 다녀와", body: "얼굴이 많이 안 좋다. 5교시 체육은 빠지고 보건실 가서 좀 쉬어라. 체육 선생님께는 말해 둘게." },
+  { id: "dad_away", from: "dad", when: { months: [7, 8, 1, 2] }, title: "대회 응원", body: "대회 기간에 맞춰 휴가 냈다.\n관중석에 있을 거다.\n…다치지만 마라잉." },
+  // ── 감독·코치 ──
+  { id: "co_video", from: "assist", cond: s => last(s)?.minutes > 0, title: "영상 보내 줌", body: "지난 경기에서 네가 나온 장면만 잘라서 보냈다. 공 받기 전 위치를 봐라. 반 발짝만 앞에 있었으면 됐다." },
+  { id: "co_early", from: "coach", cond: s => s.relations.coach >= 65, title: "내일 15분 일찍", body: "내일 훈련 15분 일찍 나와라. 따로 할 얘기 있다. 혼나는 거 아니다." },
+  { id: "co_diet", from: "assist", title: "음료수 그만", body: "운동장 옆 자판기 탄산 그만 마셔라. 다 보인다. 물 마셔라 물." },
+  { id: "co_weather", from: "assist", when: { months: [7, 8] }, title: "폭염 주의", body: "낮 훈련은 4시 이후로 미룬다. 물병 두 개 챙겨라. 어지러우면 바로 말하고." },
+  { id: "co_quote", from: "coach", title: "한마디", body: "잘하는 선수는 많다. 끝까지 하는 선수는 적다. 오늘 훈련에서 끝까지 뛴 사람이 누군지 나는 안다." },
+  // ── 단톡방 ──
+  { id: "gp_bus", from: "group", cond: matchWeek, title: "버스 시간 공지", body: "{assistant}: 이번 주 원정 버스 7시 30분 학교 정문 출발. 늦으면 놓고 간다. 진짜로.\n\n{mate}: 넵!!\n\n{mate2}: 7시 30분 실화냐…" },
+  { id: "gp_birthday", from: "group", cond: s => !!s.relations.people?.mentor, title: "생일 축하 🎂", body: "{mate}: 오늘 {mate2} 생일임!!\n\n{assistant}: 축하한다. 내일 훈련 끝나고 초코우유 돌린다.\n\n{mate2}: 코치님 감사합니다 ㅠㅠ" },
+  { id: "gp_meme", from: "group", title: "ㅋㅋㅋㅋ", body: "{mate}: (어제 연습경기에서 헛발질하는 {mate2} 사진)\n\n{mate2}: 야 지워라\n\n{mate}: 이미 프사함 ㅋㅋ" },
+  { id: "gp_lost", from: "group", title: "분실물", body: "{assistant}: 운동장에 정강이 보호대 한 짝 떨어져 있었다. 이름 없음. 주인 찾아가라.\n\n{mate}: 저거 {mate2} 거 같은데요" },
+  { id: "gp_rain", from: "group", when: { months: [6, 7, 8, 9] }, title: "우천 훈련", body: "{assistant}: 오늘 비 와서 체육관에서 한다. 실내화 챙겨.\n\n{mate}: 풋살 하나요?!\n\n{assistant}: 체력이다." },
+  // ── 고흥 소식 ──
+  { id: "nw_yuja", from: "news", when: { months: [11, 12] }, title: "고흥 유자 수확철", body: "고흥 유자 수확이 한창이다. 엄마가 유자차 담근다고 주말에 손 좀 보태라고 하셨다." },
+  { id: "nw_rocket", from: "news", title: "나로우주센터 소식", body: "나로우주센터에서 발사 준비 소식이 들려왔다. 반 아이들이 그날 운동장에서 하늘을 보자고 난리다." },
+  { id: "nw_palyeong", from: "news", when: { months: [4, 5, 10] }, title: "팔영산 산행", body: "주말에 팔영산 등산하는 사람들이 많다. 감독님이 '다음 체력 훈련은 저기다'라고 하셨다는 소문이 돈다." },
+  { id: "nw_fest", from: "news", when: { months: [10] }, title: "지역 축제", body: "읍내에서 축제가 열린다. 단톡방이 '훈련 몇 시에 끝나요'로 도배됐다." },
+  { id: "nw_sunset", from: "news", when: { months: [9, 10, 11] }, title: "고흥만 노을", body: "고흥만 방조제에 노을 보러 오는 사람이 많아졌다. 훈련 끝나고 돌아오는 버스 창밖이 온통 주황색이다.\n\n우리 유니폼 색이랑 똑같다고 누가 그랬다." },
+  { id: "nw_ssukseom", from: "news", when: { months: [4, 5] }, title: "쑥섬에 꽃이 폈다", body: "쑥섬 꽃길이 한창이라고 동네가 들썩인다. 엄마가 주말에 배 타고 들어가 보자고 하신다. 훈련 없는 날이면." },
+  { id: "nw_bridge", from: "news", when: { months: [5, 6, 9] }, title: "거금대교 자전거길", body: "거금대교 자전거길을 새로 단장했다는 소식. 체력 훈련 삼아 다리 건너 보자는 말이 단톡방에 올라왔다." },
+  // ── 친구 (더) ──
+  { id: "fr_test", from: "friend", school: true, cond: examWeek, title: "범위 어디까지?", body: "국어 범위 소설 두편 맞지?\n나 하나만 읽음 ㅋㅋ\n줄거리 요약해줄사람 구함" },
+  { id: "fr_rain", from: "friend", when: { months: [6, 7] }, title: "비 오는데 훈련함?", body: "이 비에 훈련이라니…\n끝나고 분식집 ㄱ\n어묵국물로 몸 녹이자" },
+  { id: "fr_tv", from: "friend", title: "어제 경기 봤냐", body: "어제 국대경기 마지막골 봤냐 ㄷㄷ\n너도 언젠가 저런거 넣어라\n그럼 니 초딩때 사진 팔거임 ㅋㅋ" },
+  { id: "fr_bday_plan", from: "friend", school: true, title: "체육 시간", body: "체육시간 축구 우리팀 하자\n너 있으면 무조건 이김\n대신 살살해라 애들 운다 ㅋㅋ" },
+  { id: "fr_future", from: "friend", when: { grades: [3] }, title: "진로 상담 했냐", body: "나 오늘 진로상담했는데\n아직도 뭐할지 모르겠음\n너는 하고싶은게 확실해서 좋겠다\n…진심임" },
+  // ── 멘토 선배 ──
+  { id: "mt_examtip", from: "mentor", cond: examWeek, title: "시험 기간 팁", body: "시험 기간엔 저녁 훈련 끝나고 바로 씻고 한 시간만 책 봐라. 두 시간 하려다 0시간 한다. 경험담이다." },
+  { id: "mt_hs", from: "mentor", when: { grades: [2, 3] }, title: "고등학생 형들이랑 해 보니까", body: "고등학교 형들이랑 연습경기 해 보니까 기본기 안 다진 애들이 제일 먼저 밀리더라.\n\n화려한 거 말고 패스, 퍼스트 터치. 그게 다다." },
+  { id: "mt_food", from: "mentor", title: "편의점 말고", body: "훈련 끝나고 편의점 컵라면 그만 먹어라. 나도 그러다 2학년 때 체력 바닥났다. 집밥이 최고다." },
+  // ── 후배 ──
+  { id: "jr_pass", from: "junior", when: { grades: [2, 3] }, title: "형!", body: "형 저 오늘 패스 연습 같이 해 주실 수 있어요? 코치님이 형한테 배우라고 하셨어요!!" },
+  { id: "jr_water", from: "junior", when: { grades: [2, 3] }, title: "물통 당번", body: "형, 내일 물통 당번 저인데 몇 개 챙겨야 돼요? 지난번에 모자라서 혼났어요 ㅠ" },
+  { id: "jr_fear", from: "junior", when: { grades: [2, 3] }, title: "감독님 무서워요", body: "형도 1학년 때 감독님 무서웠어요? 저 오늘 혼나서 아직도 심장 뛰어요…" },
+  // ── 라이벌 ──
+  { id: "rv_hello", from: "rival", title: "{rival}", body: "다음 주 청백전 너랑 반대편이더라.\n안 봐준다.\n원래도 안 봐줬지만 ㅋ" },
+  { id: "rv_goal", from: "rival", cond: s => last(s)?.goals > 0, title: "봤다", body: "오늘 골 운 좋았네 ㅋ\n…솔직히 잘 찼다. 비밀이다." },
+  { id: "rv_injury", from: "rival", cond: s => !!s.player.condition.injury, title: "발목은", body: "다친 데 어떠냐.\n빨리 와라.\n너 없이 주전 경쟁하면 재미없다." },
+  // ── 출신마다 (HANDOFF 29절) ──
+  { id: "o_rk_mom", from: "mom", when: { grades: [1] }, cond: s => s.player.growthType === "rookie" && s.player.condition.morale < 65, title: "처음엔 다 그래",
+    body: "저녁 먹다가 한숨을 세 번 쉬더라\n축구 시작한 지 몇 달 됐다고 그래\n엄마도 운전 처음 배울 때 주차만 한 달 했어\n\n내일 아침엔 계란말이 해 줄게 🍳" },
+  { id: "o_rk_friend", from: "friend", when: { grades: [1, 2] }, cond: s => s.player.growthType === "rookie", title: "리프팅 몇 개 됨?",
+    body: "니 요즘 쉬는시간마다 복도에서 공 튀기더라 ㅋㅋ\n몇개됨?\n나 어제 12개함\n지는사람 아이스크림 쏘기 ㄱ" },
+  { id: "o_ace_dad", from: "dad", when: { grades: [1, 2] }, cond: s => s.player.growthType === "ace", title: "초등학교 감독님",
+    body: "마트에서 초등학교 감독님 만났다.\n중학교 가서 고생한다 했드니 웃으시면서 '걔는 원래 늦게 웃는다' 하시드라.\n\n뭔 뜻인지는 모르것는디, 아빠는 쪼까 좋드라." },
+  { id: "o_ace_junior", from: "junior", when: { grades: [2, 3] }, cond: s => s.player.growthType === "ace", title: "형 진짜예요?",
+    body: "형 초등학교 때 득점왕이었다는 거 진짜예요? 저희 초등학교 복도에 아직 형 사진 붙어 있어요 ㅋㅋ 다음에 슈팅 좀 알려 주세요!" },
+  { id: "o_jg_friend", from: "friend", school: true, cond: s => s.player.growthType === "jokgu", title: "점심때 한 판?",
+    body: "체육쌤이 니 족구하는거 보고 '쟤는 축구부가 아니라 족구부'래 ㅋㅋㅋ\n점심때 한판ㄱ?\n네트 내가 쳐놓음" },
+  { id: "o_jg_mom", from: "mom", when: { grades: [1] }, cond: s => s.player.growthType === "jokgu", title: "거실 사진",
+    body: "거실에 걸린 족구부 단체 사진 있지\n그 옆에 자리 하나 비워 놨어\n\n축구부 사진 나오면 꼭 한 장 받아 와잉" },
+  { id: "o_cl_dad", from: "dad", when: { grades: [1] }, cond: s => s.player.growthType === "club", title: "광주 갈 일",
+    body: "다음 달에 아빠 광주 갈 일 있는디 같이 갈래.\n싫으면 안 가도 된다.\n…그냥 물어본 거다." },
+  { id: "o_cl_mentor", from: "mentor", cond: s => s.player.growthType === "club", title: "첫 터치",
+    body: "너 패스 받는 거 보니까 어디서 제대로 배운 티 나더라. 클럽 출신이라며? 첫 터치 좀 알려 줘라. 대신 몸싸움은 내가 알려 줌 ㅋㅋ" },
+  // ── 늦게 피는 꽃이 드러난 뒤 ──
+  { id: "o_bloom_friend", from: "friend", when: { grades: [3] }, cond: s => s.player.traits.includes("lateBloom"), title: "너 키 뭐임",
+    body: "방학 끝나고 보니까 니 나보다 커졌더라 ㅋㅋ\n뭐 먹었냐 진짜\n반애들 전학생인줄 알았대" },
+  { id: "o_bloom_mom", from: "mom", when: { grades: [3] }, cond: s => s.player.traits.includes("lateBloom"), title: "바지가 또",
+    body: "교복 바지가 또 짧아졌네\n작년에 산 건디\n이번 주에 수선 맡길게\n\n밥 더 먹어. 크는 데 다 들어가는 갑다" },
+  // ── 단톡방 ──
+  { id: "gr_photo", from: "group", title: "단체 사진", body: "{mate}: 오늘 훈련 끝나고 찍은 단체 사진 올림\n\n{mate2}: 나 눈 감음 ㅡㅡ 다시 찍자\n\n{assistant}: 다시 안 찍는다" },
+  { id: "gr_late", from: "group", title: "누가 지각함", body: "{assistant}: 오늘 지각한 사람 운동장 다섯 바퀴. 본인은 알 거다\n\n{mate}: …\n\n{mate2}: ㅋㅋㅋㅋ" },
+  { id: "gr_rain", from: "group", when: { months: [6, 7, 8] }, title: "훈련 취소?", body: "{mate}: 비 오는데 훈련 함?\n\n{assistant}: 한다. 비 온다고 경기 취소 안 된다\n\n{mate2}: ㅠㅠ" },
+  { id: "gr_snack", from: "group", title: "간식", body: "{assistant}: 오늘 감독님이 통닭 쏘신다. 훈련 끝나고 다 남아라\n\n{mate}: 감독님 사랑합니다\n\n{mentor}: 1학년들 먼저 먹어라" },
+  { id: "gr_cold", from: "group", when: { months: [12, 1, 2] }, title: "핫팩", body: "{mate2}: 핫팩 남는 사람?\n\n{mate}: 나 세 개 있음\n\n{assistant}: 핫팩 붙이고 뛰다 화상 입는다. 주머니에만 넣어라" },
+  { id: "gr_bus", from: "group", title: "원정 버스", body: "{assistant}: 내일 원정 버스 7시 출발. 7시 1분에 오면 걸어서 와라\n\n{mate}: 넵!!\n\n{mate2}: 알람 세 개 맞춤" },
+  // ── 담임 선생님 ──
+  { id: "tc_note", from: "teacher", school: true, title: "알림장", body: "이번 주 금요일까지 진로 희망 조사서 제출입니다. 축구부 친구들은 훈련 일정 때문에 조금 늦어도 괜찮으니 꼭 내 주세요." },
+  { id: "tc_book2", from: "teacher", school: true, title: "책 한 권", body: "운동하느라 바쁘겠지만, 한 달에 책 한 권은 읽자. 선생님이 교실 뒤에 몇 권 꽂아 놨다. 빌려 가도 된다." },
+  { id: "tc_cheer", from: "teacher", cond: matchWeek, title: "주말 경기", body: "이번 주말 경기 있다면서? 반 친구들이랑 응원 메시지 모아 봤다. 다치지만 말고 와." },
+  // ── 부모님 (더) ──
+  { id: "mom_lunchbox", from: "mom", cond: matchWeek, title: "도시락", body: "이번 주말 경기라며\n엄마가 새벽에 김밥 쌀게 🍙\n시금치 빼 달라는 말은 못 들은 걸로 한다" },
+  { id: "dad_car", from: "dad", title: "데리러 간다", body: "오늘 훈련 끝나면 아빠가 데리러 간다.\n차에서 할 말 있으면 하고, 없으면 그냥 자도 된다." },
+  { id: "dad_hurt", from: "dad", cond: s => !!s.player.condition.injury, title: "아픈 데는", body: "다친 데는 좀 어떠냐.\n아빠는 축구는 잘 모른다만, 아픈 거 참는 게 용기는 아니여.\n병원 가자 하면 바로 말해라잉." },
+];
+
+// 경기 뒤 단톡방 대화 (결과와 내 활약에 따라)
+const AFTER_MATCH = {
+  // 단톡 말버릇: {mate} 들뜨고 ㅋㅋ 많음 · {mate2} 차분하고 맞춤법 꼬박 · {mentor} 짧은 선배 말 · {assistant} 코치 그대로
+  win: [
+    "{mate}: 이겼다아아아 😆😆\n\n{mate2}: 오늘 수비 진짜 좋았다.\n\n{mate}: ㄹㅇ 미쳤음",
+    "{mate}: 3점 챙김 ㅋㅋㅋ\n\n{mentor}: 들뜨지 마라. 다음 경기 준비",
+    "{mate2}: 버스에서 노래 틀어도 돼요?\n\n{assistant}: 한 곡만.\n\n{mate}: 한곡 ㅋㅋㅋ 아 뭐 틀지",
+    "{mate}: 편의점 들렀다가자 ㅋㅋ\n\n{mentor}: 탄산은 안 된다\n\n{mate}: 넵… 이온음료요",
+    "{mate2}: 오늘 골 장면 다시 보고 싶다.\n\n{mate}: 코치님이 찍으셨대 월요일에 보여주신대",
+  ],
+  draw: [
+    "{mate}: 아 아깝다 진짜ㅠㅠㅠ\n\n{mate2}: 마지막 그거 들어갔어야 했는데.",
+    "{mentor}: 비긴 경기는 진 경기라고 생각해라. 월요일에 보자",
+    "{mate2}: 승점 1점이라도 챙긴 게 어디야.\n\n{mentor}: 그 1점이 나중에 순위 가른다",
+    "{mate}: 골대 두번 맞힘 ㅋㅋ ㅠ\n\n{mate2}: 운이 다음 경기로 미뤄진 거지 뭐.",
+    "{assistant}: 오늘 비긴 거 아무도 탓하지 마라. 수요일에 영상 미팅 있다",
+  ],
+  loss: [
+    "{mate}: …\n\n{mentor}: 다들 고개 들어. 아직 안 끝났다",
+    "{mate2}: 오늘 내 실수 때문이다. 미안.\n\n{mate}: 아니거든 다 같이 진거임",
+    "{mate}: 버스 왜케 조용함\n\n{assistant}: 오늘은 그냥 쉬어라. 월요일에 다시 한다",
+    "{mentor}: 오늘 진 거 기억해 둬라. 다음에 똑같이 갚으면 된다",
+    "{mate2}: 배고픈데 밥이 안 넘어간다.\n\n{mate}: 그래도 먹어 내일 회복훈련임",
+  ],
+  myGoal: [
+    "{mate}: {name} 골 뭐냐 ㅋㅋㅋㅋㅋ 영상 있는사람\n\n{mate2}: 내가 찍었어. 올릴게.",
+    "{mentor}: {name} 오늘 잘했다. 근데 세리머니는 연습 좀 해라",
+    "{mate}: {name} 골넣고 어디로 뛰어간거임 ㅋㅋㅋ\n\n{mate2}: 관중석에 어머니 계셨대.",
+    "{assistant}: {name}, 골 장면 위치 선정 좋았다. 다음에도 그 자리에 서 있어라",
+  ],
+  // ── 대회·특별 경기 (결과와 진행 상황에 맞춰 먼저 나옴) ──
+  groupWin: [
+    "{mate}: 조별리그 승점 3점 챙겼다!!\n\n{mentor}: 아직 안 끝났다. 숙소 가서 바로 씻고 자라",
+    "{mate2}: 토너먼트 가자 ㅋㅋㅋ\n\n{assistant}: 다음 상대 영상 오늘 밤에 올린다. 보고 자라",
+  ],
+  groupDraw: [
+    "{mate}: 비긴 건 아쉬운데 아직 기회 있음\n\n{mentor}: 다음 경기 이기면 된다. 계산하지 마라",
+  ],
+  groupLoss: [
+    "{mate2}: 아… 조별리그 쉽지 않다\n\n{mentor}: 아직 안 끝났다. 남은 경기 다 이기면 된다",
+    "{mate}: 숙소 분위기 장난 아님\n\n{assistant}: 오늘 저녁은 다 같이 먹는다. 고개 숙이고 먹지 마라",
+  ],
+  advance: [
+    "{mate}: 토너먼트 진출!!!! 🔥\n\n{mate2}: 이제부터 지면 끝이다 ㄷㄷ\n\n{mentor}: 그러니까 재밌는 거다",
+    "{assistant}: 조 통과 축하한다. 오늘 밤 휴대폰 10시에 걷는다\n\n{mate}: 넵… ㅠ",
+  ],
+  groupOut: [
+    "{mate}: 조별리그 탈락이라니…\n\n{mentor}: 다음 대회가 있다. 오늘 일 꼭 기억해 둬라",
+    "{mate2}: 버스 타고 고흥 가는 길이 제일 길다\n\n{assistant}: 다들 고생했다. 월요일 하루 쉰다",
+  ],
+  koWin: [
+    "{mate}: 다음 라운드 간다!!!\n\n{mate2}: 엄마가 숙소 하루 더 연장했대 ㅋㅋ\n\n{mentor}: 짐 풀지 마라. 아직 갈 길 멀다",
+    "{mate}: 오늘 진짜 심장 터지는 줄\n\n{assistant}: 내일 회복 훈련 9시. 늦으면 벤치다",
+  ],
+  toFinal: [
+    "{mate}: 결승이다!!!!!!! 결승!!!!\n\n{mentor}: 결승은 즐기는 사람이 이긴다. 오늘은 푹 자라",
+    "{mate2}: 고흥에서 응원 버스 온대 ㄷㄷ\n\n{mate}: 학교 현수막 사진 봤냐 ㅋㅋㅋ",
+  ],
+  champion: [
+    "{mate}: 우승!!!!!!!!!! 🏆🏆🏆\n\n{mate2}: 아직도 안 믿긴다 진짜\n\n{mentor}: 오늘은 마음껏 소리 질러라",
+    "{assistant}: 너희가 해냈다. 감독님 눈시울 붉어지신 거 봤냐\n\n{mate}: 코치님도 우셨잖아요 ㅋㅋ",
+  ],
+  runnerUp: [
+    "{mate}: 준우승… 은메달 무겁다\n\n{mentor}: 결승까지 온 것만으로도 대단한 거다. 고개 들어라",
+  ],
+  koOut: [
+    "{mate}: 여기서 끝이라니…\n\n{mentor}: 오늘 진 거 평생 기억날 거다. 그래서 다음에 이기는 거다",
+    "{mate2}: 한 골이 이렇게 크다\n\n{assistant}: 다들 고생했다. 고개 숙이지 마라",
+  ],
+  // 승부차기에서 내가 찼을 때 (넣음/실축 × 이김/짐)
+  soGoalWin: ["{mate2}: {name} 승부차기 침착한 거 뭐냐 ㄷㄷ\n\n{mate}: 골키퍼 반대로 보내 버림 ㅋㅋㅋ", "{friend}: {name} 차러 걸어 나갈 때 내가 더 떨었다\n\n{mentor}: 잘 찼다. 오늘은 마음껏 자랑해라"],
+  soGoalLoss: ["{friend}: {name} 넌 넣었잖아. 고개 들어\n\n{mentor}: 다음엔 끝까지 같이 웃자", "{mate}: {name} 공은 진짜 깔끔했다\n\n{assistant}: 넣은 사람도 못 넣은 사람도 다 같이 찬 거다"],
+  soMissWin: ["{mate}: {name} 못 넣었을 때 심장 멎는 줄 ㅋㅋ\n\n{friend}: 그래도 이겼다!! 골키퍼한테 밥 사라", "{mentor}: {name}, 실축은 잊어라. 팀이 이겼으면 그걸로 된 거다"],
+  soMissLoss: ["{friend}: {name} 실축 신경 쓰지 마라. 키커로 나간 것부터가 용기다\n\n{mentor}: 승부차기는 다 같이 찬 거다. 너 혼자 진 거 아니다", "{assistant}: {name}, 오늘 찬 공 생각은 오늘까지만 해라. 차러 나간 놈만 실축도 하는 거다"],
+  koOutPk: [
+    "{mate2}: 승부차기는 너무 잔인하다\n\n{assistant}: 찬 사람 아무도 탓하지 마라. 다 같이 진 거다",
+  ],
+  leagueTitle: [
+    "{mate}: 리그 우승!!! 🏆\n\n{mentor}: 오늘은 축하하고 내일부터 다시 시작",
+  ],
+  elemWin: [
+    "{mate}: 초등학생들 진짜 빠르더라 ㅋㅋ\n\n{mate2}: 우리도 저럴 때 있었는데\n\n{mentor}: 이겨도 본전이다",
+  ],
+  elemDraw: [
+    "{mate}: 초등학생이랑 비긴 거 실화냐\n\n{mate2}: 걔네 골키퍼 미쳤던데\n\n{mentor}: 변명하지 마라. 다음 주 훈련 각오해라",
+  ],
+  elemLoss: [
+    "{mate}: …초등학생한테 진 거 아무한테도 말하지 마\n\n{mate2}: 이미 학교에 다 퍼짐\n\n{assistant}: 월요일에 보자. 다들 각오해라",
+  ],
+  hs: [
+    "{mate}: 고등학생 형들 몸 진짜 단단하다\n\n{mate2}: 어깨 부딪혔는데 벽인 줄\n\n{mentor}: 너희도 곧 그렇게 된다",
+    "{mate}: 고등학교 감독님 오셨던 거 봤냐\n\n{mate2}: 수첩에 계속 뭐 적으시던데 ㄷㄷ",
+  ],
+  hsMe: [
+    "{mate}: 고등학교 감독님 오셨던 거 봤냐\n\n{mate2}: 계속 {name} 쪽 보시던데 ㅋㅋ",
+  ],
+  myHat: [
+    "{mate}: 해트트릭 실화냐 ㅋㅋㅋㅋ\n\n{assistant}: 경기구는 {name|이/가} 가져가라. 오늘은 네 공이다",
+    "{mate2}: {name} 혼자 세 골 ㄷㄷ\n\n{mate}: 내일 급식 줄 맨 앞은 {name}한테 양보함",
+  ],
+  myBad: [
+    "{rival}: 오늘 {name} 컨디션 안 좋던데\n\n{friend}: 그런 날도 있지 ㅋ 다음 경기 보자",
+    "{friend}: {name} 괜찮냐? 오늘 너무 신경 쓰지 마라\n\n{mentor}: 다들 한 번씩 그런 날 있다",
+    "{mentor}: {name}, 오늘 거 다시 보지 말고 일찍 자라. 내일 이야기하자",
+  ],
+};
+
+// ── 상대 에이스 (data/world.js의 OPPONENT_STARS) ─────────────
+// {ace} 이름, {gw} 학년(예: 3학년), {posw} 공격수·미드필더·수비수, {trait} 특징, {team} 상대 팀, {goals} 우리에게 넣은 골
+// {mate} {mate2} {friend} {mentor} {name}은 단톡방과 같은 사람들. {ace|이/가}처럼 쓰면 받침에 맞는 조사가 붙습니다.
+const ACE_TALK = {
+  // 경기 분석 메일 (정 코치)
+  intro: ["이 팀은 {gw} {ace|이/가} 중심이다.", "{team}에서 제일 먼저 봐야 할 선수는 {gw} {ace}.", "요즘 {ace} 얘기가 많이 들린다. {gw} {posw}다."],
+  trait: ["{trait|이/가} 무기다."],
+  scoredBefore: ["지금까지 우리한테 {goals}골을 넣은 선수다. 그 이름 잊지 마라.", "우리 상대로만 {goals}골을 넣었다. 이번엔 갚아 줘야지."],
+  metLastYear: ["작년에도 붙어 본 선수다. 그때보다 한 뼘은 더 컸다고 생각해라."],
+  absent: ["{gw} {ace|이/가} 이번 경기엔 못 나온다더라. 그 팀 전력의 한 축이 빠지는 셈이다. 그래도 방심은 하지 마라.",
+           "{ace|이/가} 다쳐서 못 나온다는 얘기가 있다. 남은 선수들이 더 악착같이 뛸 거다."],
+  // 내 포지션 - 상대 에이스 포지션
+  matchup: {
+    "DF-FW": ["네가 제일 많이 붙을 거다. 등 뒤로 돌아 들어가는 움직임을 놓치지 마라.", "결국 너랑 저 선수 싸움이다. 첫 번째 경합에서 밀리지 마라."],
+    "DF-MF": ["저 선수에게서 상대 공격이 시작된다. 패스 길을 먼저 읽어라."],
+    "DF-DF": ["세트피스 때 저 선수가 올라온다. 코너킥 때 꼭 붙어라."],
+    "MF-FW": ["공이 그쪽으로 가기 전에 끊는 게 네 몫이다."],
+    "MF-MF": ["중원에서 너랑 정면으로 부딪힌다. 공 잡으면 바로 붙어라.", "저 선수가 편하게 공을 잡으면 우리가 진다. 네가 먼저 다가가라."],
+    "MF-DF": ["뒤에서 우리 공격을 끊어 내는 선수다. 그 앞에서는 공을 오래 끌지 마라."],
+    "FW-FW": ["상대 골문 앞에선 네가 저 선수보다 더 무서워야 한다."],
+    "FW-MF": ["그 선수한테서 공이 시작된다. 앞에서부터 붙어서 편하게 못 차게 해라."],
+    "FW-DF": ["너를 막으러 나올 선수다. 한 번 이기면 그 뒤로는 편해진다.", "저 선수를 등지고 버티지 마라. 공 받기 전에 먼저 움직여라."],
+  },
+  // 경기 전 단톡방
+  chatBefore: ["{mate}: 이번 주 상대 {team}. 거기 {ace} 있잖아 ㄷㄷ\n\n{mate2}: {trait} 장난 아니라던데\n\n{mentor}: 이름 듣고 겁먹지 말고 훈련이나 하자",
+               "{mate2}: {ace} 영상 봤는데 진짜 잘함\n\n{friend}: 우리도 {name} 있잖아 ㅋㅋ\n\n{mentor}: 상대 말고 우리 거나 잘하자"],
+  chatRevenge: ["{mate}: 이번 주 {ace} 또 나온다더라\n\n{mate2}: 전에 우리한테 골 넣은 걔?\n\n{mentor}: 이번엔 안 된다. 다들 각오해라"],
+  // 경기 뒤 단톡방
+  chatAfterScored: ["{mentor}: {ace} 잘하긴 하더라. 월요일에 영상 다시 보자", "{mate}: {ace} 막는 법 누가 좀 알려 줘라 ㅠ"],
+  chatAfterHeld: ["{mate}: 오늘 {ace} 한 골도 못 넣음 ㅋㅋ\n\n{mentor}: 수비 다 같이 잘했다"],
+  // 경기 후 면담 (감독님)
+  coachHeldWin: ["오늘 {ace|을/를} 거의 지웠다. 그게 오늘 승리다.", "{ace|이/가} 공 잡을 때마다 네가 먼저 가 있더라. 그게 오늘 경기를 결정했다."],
+  coachHeldDraw: ["{ace|을/를} 묶은 건 잘했다. 그 덕에 승점 하나 챙겼다."],
+  coachScored: ["{ace}한테 {goals}골. 그 선수가 공 잡을 때마다 우리가 한 박자씩 늦었다. 다음엔 먼저 붙어라."],
+};
+
+// ── 상황별 감독님·코치님 메시지 (주 끝에 상황이 맞으면 하나씩). {name} 나, {given} 이름만
+// from: coach 감독님 / assist 코치님
+const COACH_TALK = {
+  lossStreak: [
+    { from: "coach", title: "연패 중이다", body: "몇 경기째 못 이기고 있다. 이럴 때 제일 먼저 무너지는 건 다리가 아니라 목소리다.\n\n훈련장에서 더 크게 말해라. 나도 그렇게 하겠다." },
+    { from: "assist", title: "지금은 버티는 시간", body: "지는 경기가 이어지면 다들 남 탓부터 한다. 그런데 영상을 보면 다 같이 한 발씩 늦었다.\n\n이번 주는 기본기 위주로 간다. 화려한 거 말고, 쉬운 패스부터 정확하게." },
+    { from: "coach", title: "고개 들어라", body: "결과는 감독 책임이다. 너희는 오늘 훈련 하나만 책임져라. 그거면 된다." },
+  ],
+  winStreak: [
+    { from: "coach", title: "연승이라고 들뜨지 마라", body: "요즘 다들 발걸음이 가볍더라. 좋다. 그런데 이기는 동안 생긴 나쁜 버릇은 질 때 한꺼번에 나온다.\n\n이번 주 훈련은 오히려 더 빡빡하게 한다." },
+    { from: "assist", title: "잘나갈 때일수록", body: "연승 중일 때 상대 팀들은 우리 영상을 돌려 본다. 우리가 뭘 잘하는지 이제 다 안다는 뜻이다.\n\n하나쯤은 새로운 걸 준비하자." },
+  ],
+  comeback: [
+    { from: "assist", title: "복귀 첫 주", body: "다시 운동장에 선 거 축하한다. 첫 주는 70%만 써라. 몸이 '괜찮다'고 말해도 한 번 더 의심해라.\n\n조급해하면 같은 데 또 다친다." },
+    { from: "coach", title: "돌아왔구나", body: "쉬는 동안 많이 답답했을 거다. 그 답답함을 경기장에서 한꺼번에 풀려고 하지는 마라. 천천히, 대신 확실하게." },
+  ],
+  examWeek: [
+    { from: "coach", title: "시험 주간 훈련 안내", body: "이번 주는 시험 주간이다. 훈련은 짧고 굵게 끝낸다.\n\n운동장에서 일찍 보내 주는 이유를 잊지 마라. 성적표도 경기 기록만큼 내가 본다." },
+    { from: "assist", title: "시험 잘 봐라", body: "시험 주라 훈련 시간 줄인다. 남는 시간에 휴대폰 보지 말고 책 봐라.\n\n시험 끝나면 그동안 못 뛴 만큼 실컷 뛰게 해 주마." },
+  ],
+  preTournament: [
+    { from: "coach", title: "대회가 코앞이다", body: "이번 주말부터 대회다. 지금부터 새로 배울 건 없다. 지금까지 한 걸 믿어라.\n\n짐은 가볍게, 마음은 단단히. 잠은 충분히." },
+    { from: "assist", title: "대회 준비물", body: "축구화 두 켤레, 정강이 보호대, 상비약, 그리고 물병. 하나라도 빠뜨리면 경기 전에 마음이 흔들린다.\n\n대회 기간엔 휴대폰 보는 시간 줄이고 일찍 자라." },
+  ],
+  vacation: [
+    { from: "coach", title: "방학이다", body: "방학 첫 주는 합숙부터 시작이다. 방학이라고 몸이 풀리면 개학하고 바로 티가 난다.\n\n쉬는 날은 확실히 쉬고, 뛰는 날은 확실히 뛰어라. 어중간한 게 제일 나쁘다." },
+    { from: "assist", title: "방학 중 생활", body: "방학엔 밤낮이 바뀌기 쉽다. 아침 훈련 시간에 맞춰서 일어나는 것까지가 훈련이다." },
+  ],
+  scholar: [
+    { from: "coach", title: "성적표 봤다", body: "담임 선생님께 네 성적 얘기 들었다. 운동하면서 그 성적이면 대단한 거다.\n\n공부하는 선수는 경기도 읽는다. 지금처럼만 해라." },
+    { from: "assist", title: "감독님이 웃으시더라", body: "교무실 다녀오신 감독님이 네 성적표 얘기를 하시면서 웃으셨다. 감독님 웃으시는 거 일 년에 몇 번 못 본다.\n\n그렇다고 훈련 빼먹으면 안 된다." },
+  ],
+  // 벤치가 길어질 때 (최근 세 경기 연속 선발이 아님)
+  benchLong: [
+    { from: "coach", title: "벤치에 오래 있었지", body: "요즘 네 이름을 명단 위쪽에 못 적고 있다. 네가 못해서만은 아니다. 지금 그 자리에 있는 선수가 잘하고 있어서다.\n\n훈련장에서 나를 곤란하게 만들어라. 안 쓸 수 없게." },
+    { from: "assist", title: "기다리는 것도 실력", body: "벤치에 앉아 있으면 시간이 안 간다. 나도 그랬다.\n\n그런데 들어갔을 때 바로 뛰는 놈이 결국 자리를 뺏더라. 언제라도 뛸 수 있게 몸은 늘 데워 둬라." },
+    { from: "coach", title: "한 가지만 보여 줘라", body: "다 잘하려고 하지 마라. 한 가지만 확실하면 된다. 그게 뭔지는 너도 알 거다.\n\n다음 훈련 때 그거 하나만 보여 줘라." },
+  ],
+  // 크게 이긴 다음 주 (세 골 차 이상)
+  afterBigWin: [
+    { from: "coach", title: "어제 일은 어제 일이다", body: "크게 이겼다고 다음 경기도 그렇게 될 거라 생각하면 오산이다. 상대는 우리 영상을 보고 있다.\n\n오늘 훈련, 평소보다 10분 더 한다." },
+    { from: "assist", title: "기분 좋은 월요일", body: "다들 표정이 밝더라. 좋다. 그 기분은 오늘까지만.\n\n영상 보니 실점할 뻔한 장면이 세 번은 있었다. 이긴 경기에서 배우는 게 진짜다." },
+    { from: "coach", title: "잘했다. 딱 한 번 말한다", body: "어제는 잘했다. 이 말은 딱 한 번만 한다.\n\n칭찬 오래 들으면 다리가 무거워진다." },
+  ],
+  // 크게 진 다음 주 (세 골 차 이상)
+  afterBigLoss: [
+    { from: "coach", title: "어제 경기", body: "할 말은 많은데 하나만 하겠다. 세 번째 골 먹고 고개 숙인 사람, 다음 경기 명단에서 지울 생각이었다.\n\n지는 건 괜찮다. 포기하는 건 안 된다." },
+    { from: "assist", title: "영상은 내가 본다", body: "어제 경기 영상은 너희가 보지 마라. 내가 보고 필요한 장면만 잘라 줄게.\n\n지금 필요한 건 반성보다 잠이다. 일찍 자라." },
+    { from: "coach", title: "다시 시작이다", body: "어제 점수는 잊어라. 기억할 건 점수가 아니라 우리가 어디서 무너졌는지다.\n\n오늘은 공 없이 뛰는 것부터 다시 한다." },
+  ],
+  // 공격수인데 골이 오래 없을 때
+  goalDrought: [
+    { from: "coach", title: "골은 케첩 같은 거다", body: "안 나올 땐 아무리 흔들어도 안 나온다. 그러다 한꺼번에 쏟아진다.\n\n골문 앞에 서 있는 횟수만 늘려라. 나머지는 때가 되면 온다." },
+    { from: "assist", title: "슈팅 영상", body: "네 슈팅 장면만 모아서 봤다. 다리가 너무 빨리 나간다. 공을 끝까지 보고 차라.\n\n이번 주 개인훈련 때 나랑 슈팅 50개만 하자." },
+    { from: "coach", title: "골 못 넣는 공격수", body: "골 못 넣는 공격수도 쓸모는 있다. 수비를 끌고 다니면 동료가 넣는다.\n\n그런데 너는 거기서 멈출 선수가 아니잖아." },
+  ],
+  // 새 학년 첫 주 (2·3학년)
+  newYear: [
+    { from: "coach", title: "새 학기다", body: "한 학년 올라갔다. 이제 네 뒤에 후배가 있다.\n\n후배들은 네 말보다 네 행동을 본다. 훈련장에 제일 먼저 나와라." },
+    { from: "assist", title: "올해 목표 적어 와라", body: "종이 한 장에 올해 목표 세 개만 적어 와라. 하나는 축구, 하나는 공부, 하나는 아무거나.\n\n연말에 다시 꺼내 볼 거다." },
+  ],
+  // 3학년 마지막 몇 주
+  lastDays: [
+    { from: "coach", title: "남은 시간", body: "이제 너희랑 운동장에 서는 날이 손에 꼽는다. 3년 동안 나는 너희한테 칭찬보다 잔소리를 더 많이 했다.\n\n그게 내 방식이었다. 미안하다는 말은 안 한다. 대신 고맙다." },
+    { from: "assist", title: "마지막 훈련 일지", body: "3년 치 훈련 일지를 넘겨 봤다. 처음 왔을 때 네 50m 기록 기억나냐? 지금이랑 비교하면 웃음 나온다.\n\n어디 가서도 첫날 마음 잊지 마라." },
+  ],
+};
+
+return { LIFE, AFTER_MATCH, ACE_TALK, COACH_TALK };
+})();
+(__fix["data/messages.js"] || []).forEach(f => f());
+
+// ── js/engine/life.js
+__m["js/engine/life.js"] = (function () {
+const {LIFE, AFTER_MATCH} = __m["data/messages.js"];
+const {STAFF} = __m["data/roster.js"];
+const {mail, mailFrom} = __m["js/state.js"];
+const {person} = __m["js/engine/relations.js"];
+const {activeRoster} = __m["js/engine/team.js"];
+const {pick, shuffle} = __m["js/rng.js"];
+// 일상 메시지와 경기 뒤 단톡방 대화
+
+
+
+
+
+
+const bat = w => { const c = String(w).charCodeAt(String(w).length - 1); return c >= 0xAC00 && c <= 0xD7A3 && (c - 0xAC00) % 28 !== 0; };
+const fillJ = (t, v) => t.replace(/\{(\w+)(?:\|([^/}]+)\/([^}]+))?\}/g, (_, k, a, b) => { const x = v[k] ?? ""; return a ? x + (bat(x) ? a : b) : x; });
+
+function vars(state) {
+  const mates = shuffle(activeRoster(state).map(m => m.name));
+  return {
+    name: state.player.name, coach: STAFF.coach, assistant: STAFF.assistant, teacher: STAFF.teacher,
+    friend: person(state, "friend")?.name || mates[2] || "친구", rival: person(state, "rival")?.name || mates[3] || "동기",
+    mentor: person(state, "mentor")?.name || STAFF.assistant,
+    junior: person(state, "junior")?.name || mates[5] || "후배",   // 멘토 선배가 없으면 코치님이 그 말을 함
+    mate: mates[0] || "동료", mate2: mates[1] || "동료",
+  };
+}
+const REL = ["friend", "rival", "mentor", "junior"];
+
+// 한 주 끝에 가끔: 조건 맞는 일상 메시지 하나
+function lifeMail(state, info) {
+  state.lifeLog ||= {};
+  const list = LIFE.filter(x => {
+    if (x.when?.months && !x.when.months.includes(info.month)) return false;
+    if (x.when?.grades && !x.when.grades.includes(info.grade)) return false;
+    if (x.from === "teacher" && info.vacation) return false;          // 방학에는 담임 선생님 학교 이야기 없음
+    if (x.school && info.vacation) return false;                      // 숙제·급식·수업 이야기도 학기 중에만
+    if (REL.includes(x.from) && !person(state, x.from)) return false;
+    const last = state.lifeLog[x.id];
+    if (last != null && state.calendar.turn - last < 30) return false;
+    try { if (x.cond && !x.cond(state)) return false; } catch { return false; }
+    return true;
+  });
+  if (!list.length) return false;
+  const x = pick(list);
+  const v = vars(state);
+  const body = fillJ(x.body, v), title = fillJ(x.title, v);
+  if (REL.includes(x.from)) mailFrom(state, person(state, x.from).name, "friend", title, body);
+  else if (x.from === "news") mailFrom(state, "고흥 소식", "news", title, body);
+  else mail(state, x.from, title, body);
+  state.lifeLog[x.id] = state.calendar.turn;
+  return true;
+}
+
+// 대회 진행 상황에 맞는 단톡방 주제 (없으면 null)
+function stageKey(state, res, fx) {
+  if (!fx) return null;
+  const won = res.result === "승" || (res.shootout && res.shootout.win);
+  if (fx.comp === "summer" || fx.comp === "winter") {
+    const t = state.tour;
+    if (fx.ko) {
+      if (fx.round === "결승") return won ? "champion" : "runnerUp";
+      if (!won) return res.shootout ? "koOutPk" : "koOut";
+      return fx.round === "4강" ? "toFinal" : "koWin";
+    }
+    if (t && t.groupPlayed === 3) return t.stage === "ko" ? "advance" : "groupOut";
+    return won ? "groupWin" : res.result === "무" ? "groupDraw" : "groupLoss";
+  }
+  if (fx.elementary) return won ? "elemWin" : res.result === "무" ? "elemDraw" : "elemLoss";
+  if (fx.comp === "hs") return res.minutes > 0 ? pick(["hsMe", "hs"]) : "hs";
+  if (fx.comp === "league" && state.league?.finished && state.league.finalRank === 1 && state.league.key?.startsWith(`${res.grade}-`)) return "leagueTitle";
+  return null;
+}
+
+// 경기 결과 단톡방 첫머리 대화
+// 다른 모듈에서 단톡방 문장을 만들 때 ({name}, {friend}, {mate} … 채우기)
+const chatText = (state, t) => fillJ(t, vars(state));
+
+function afterMatchChat(state, res, fx = null, lastOfAll = false) {
+  const v = vars(state);
+  const parts = [];
+  const stage = stageKey(state, res, fx);
+  if (stage && AFTER_MATCH[stage]) parts.push(fillJ(pick(AFTER_MATCH[stage]), v));
+  else parts.push(fillJ(pick(AFTER_MATCH[res.result === "승" ? "win" : res.result === "패" ? "loss" : "draw"]), v));
+  // 내 활약 이야기는 뒤에 덧붙임
+  if (res.goals >= 3) parts.push(fillJ(pick(AFTER_MATCH.myHat), v));
+  else if (res.goals > 0) parts.push(fillJ(pick(AFTER_MATCH.myGoal), v));
+  else if (res.rating != null && res.rating < 6.0) parts.push(fillJ(pick(AFTER_MATCH.myBad), v));
+  if (res.shootout?.me != null) {                      // 승부차기에서 내가 찼으면 그 이야기
+    const k = `so${res.shootout.me ? "Goal" : "Miss"}${res.shootout.win ? "Win" : "Loss"}`;
+    if (AFTER_MATCH[k]) parts.push(fillJ(pick(AFTER_MATCH[k]), v));
+  }
+  if (res.injury) parts.push(fillJ("{friend}: {name} 괜찮냐?? 많이 아프냐\n\n{assistant}: 병원 다녀왔다. 다들 너무 걱정 마라", v));
+  if (lastOfAll) parts.push(fillJ("{junior}: 형 마지막 경기 수고하셨어요 ㅠㅠ\n\n{friend}: 3년 끝… 이상하다 진짜", v));
+  return parts.join("\n\n");
+}
+
+return { lifeMail, chatText, afterMatchChat };
+})();
+(__fix["js/engine/life.js"] || []).forEach(f => f());
+
+// ── data/endings.js
+__m["data/endings.js"] = (function () {
+
+// 엔딩. 위에서부터 차례로 조건을 확인해, 먼저 맞는 엔딩이 나옵니다.
+// 순서: 특별한 경력(레전드·대표·프로) → 3년의 이야기(학업 부진·역전·주장·모범·부상·벤치) → 진학한 학교 → 일반 진학·평범
+// grade: S, A, B, C, D, 숨겨진(H), 전설(L)
+// img: assets/img/ 안의 엔딩 그림 이름
+// cond(c): c는 엔진이 계산한 3년 요약 (아래 career.js의 summarize 참고)
+// story(c): 엔딩 문장. 줄바꿈은 \n
+
+// 받침이 있는지 (조사 고르기)
+const batchim = w => { const c = String(w).charCodeAt(String(w).length - 1); return c >= 0xAC00 && c <= 0xD7A3 && (c - 0xAC00) % 28 !== 0; };
+
+const ENDINGS = [
+  { id: "legend", grade: "L", title: "레전드", img: "ending_legend",
+    cond: c => c.captain && c.wore10 && c.nationalChampion && c.nationalTeam,
+    story: c => `주장 완장, 등번호 10번, 전국대회 우승 트로피, 그리고 태극마크.\n\n고흥대서중 운동장 한쪽 벽에 ${c.name}의 이름이 새겨졌다. 후배들은 그 앞을 지날 때마다 한 번씩 고개를 든다.\n\n${c.schoolName}에서 시작될 다음 이야기는, 이미 많은 사람이 기다리고 있다.`,
+    later: c => `스무 살 겨울, 프로 데뷔전. 등번호는 여전히 10번이다.\n\n경기가 끝나고 휴대폰을 켜니 고흥대서중 축구부 단톡방이 난리가 나 있었다. 이제는 얼굴도 모르는 후배들이 경기 캡처를 올리고 있다.\n\n다음 주말엔 운동장에 들러 공 몇 개 차 주기로 했다.` },
+
+  { id: "national", grade: "S", title: "청소년 국가대표", img: "ending_national",
+    cond: c => c.nationalTeam,
+    story: c => `U-15 대표팀 소집 명단, 맨 아래에 ${c.name}의 이름이 있었다.\n\n고흥에서 파주까지는 버스로 다섯 시간. 창밖을 보다가 입단 첫날 측정표가 떠올랐다. 그때 그 숫자들이 여기까지 왔다.\n\n${c.tier === "general" ? "봄에는 축구부 대신 교실로 간다. 그래도 그 명단에 이름이 있었다는 건 바뀌지 않는다." : `봄에는 ${c.schoolName} 유니폼을 입는다.`}`,
+    later: c => `대표팀 훈련장 라커룸. 옆자리 선수가 묻는다. "고흥? 거기서도 축구를 해?"\n\n웃으며 대답했다. "바다 보이는 운동장이 있어. 바람이 세서 공이 자꾸 밀려."\n\n그 바람 덕분에 크로스 하나는 누구보다 낮게 찬다.` },
+
+  { id: "pro", grade: "S", title: "프로 유스 입단", img: "ending_pro",
+    cond: c => c.tier === "proYouth",
+    story: c => `${c.schoolName}의 하얀 훈련복을 받았다. 가슴에 프로 구단 엠블럼이 박혀 있다.\n\n중학교 3년 동안 ${c.apps}경기, ${c.goals}골. 숫자보다 오래 남는 건 비 오는 날 혼자 남아 찼던 슈팅들이다.\n\n이제부터는 매일이 시험이다.`,
+    later: c => `프로 2군 경기장. 관중석은 듬성듬성하지만 맨 앞줄 아저씨 목소리는 크다. 아빠다.\n\n아직 1군 명단에 오른 적은 없다. 대신 한 번도 훈련에 늦은 적이 없다.\n\n코치가 그 이야기를 감독에게 했다는 소문이 돈다.` },
+
+  { id: "academicBan", grade: "D", title: "학업 부진으로 출전 정지", img: "ending_setback",
+    cond: c => c.suspended >= 4,
+    story: c => `공식 경기에 ${c.suspended}번 나서지 못했다. 이유는 부상이 아니라 성적표였다.\n\n관중석에서 동료들 경기를 보던 날들이 가장 길었다. "공부도 훈련이다." 감독님 말이 그제야 들렸다.\n\n고등학교에서는 다르게 할 수 있다. 아직 늦지 않았다.`,
+    later: c => `대학 스포츠학과 2학년. 성적표 맨 위 평점이 생각보다 높다.\n\n중학교 때 관중석에서 보낸 그 경기들을 가끔 떠올린다. 그날의 억울함이 책상 앞에 앉게 만들었다.\n\n주말엔 지역 클럽에서 공을 찬다. 이번엔 출전 정지 같은 건 없다.` },
+
+  { id: "comeback", grade: "H", title: "역전의 아이콘", img: "ending_comeback",
+    cond: c => c.wasBenchInG1 && c.g3StartRatio >= 0.85 && c.g3Rating >= 7.8 && c.ovr >= 74,
+    story: c => `중1 때는 벤치에서 물통을 날랐다. 경기 명단에 이름이 없는 날이 더 많았다.\n\n중3이 되자 감독님은 선발 명단을 부를 때 ${c.name}${batchim(c.name) ? "이" : ""}부터 불렀다. 그 이름이 나와야 다른 이름들이 이어졌다.\n\n늦게 핀 꽃이 가장 오래간다는 말, 이제는 조금 믿게 됐다. ${c.schoolName}에서도 그럴 것이다.`,
+    later: c => `대학 축구부 주전 명단 맨 위에 ${c.name}의 이름이 있다.\n\n후배 하나가 벤치에서 고개를 숙이고 있길래 옆에 앉았다. "나도 중1 땐 물통만 날랐어."\n\n그 말을 믿지 않는 눈치였다. 그래서 그날 훈련은 그 후배랑 같이 남았다.` },
+
+  { id: "captain", grade: "H", title: "주장", img: "ending_captain",
+    cond: c => c.captain,
+    story: c => `1년 동안 주황색 완장을 찼다.\n\n잘한 날보다, 진 날 라커룸에서 먼저 일어나 박수를 친 날들이 더 기억에 남는다. 후배들은 ${c.nameEul} "형"보다 "주장"이라고 더 많이 불렀다.\n\n졸업식 날, 완장은 ${c.juniorName || "후배"}에게 넘어갔다. ${c.schoolName}에서 또 다른 시작이다.`,
+    later: c => `고흥대서중 운동장. 휴가 나온 김에 들렀다가 후배들 훈련을 지켜본다.\n\n주황색 완장을 찬 아이가 동료들한테 소리를 지르고 있다. 목소리가 갈라진다. 그 모습이 낯설지 않다.\n\n훈련이 끝나고 그 아이에게 음료수 하나를 건넸다. "목은 아껴. 진 날 써야 하니까."` },
+
+  { id: "model", grade: "H", title: "모범 학생선수", img: "ending_model",
+    cond: c => c.academic >= 75 && c.attitude >= 75,
+    story: c => `졸업식에서 ${c.teacherName}께서 ${c.name}의 이름을 한 번 더 부르셨다. 학교장상.\n\n훈련 끝나고 도서관, 시험 전날엔 단톡방 대신 문제집. 축구도 공부도 놓지 않은 3년이었다.\n\n${c.tier === "general" ? `이제 축구부는 아니다. 그래도 3년 동안 몸에 붙은 습관은 ${c.schoolName}에서도 그대로다.` : `${c.schoolName}에서도 그 균형은 계속된다.`}`,
+    later: c => `체육교육과 강의실 맨 앞줄. 운동장과 책상 사이에서 3년을 버텼던 게 여기까지 이어졌다.\n\n교생 실습은 고흥대서중으로 신청했다. ${c.teacherName}께서 전화로 웃으셨다. "이제 선생님이라고 불러야 하냐?"\n\n아직은 아니다. 대신 축구부 아이들 공부는 봐 줄 수 있다.` },
+
+  { id: "injury", grade: "D", title: "부상으로 좌절", img: "ending_setback",
+    cond: c => c.injuryWeeks >= 11 && (c.g3Rating < 7.3 || c.g3StartRatio < 0.6) && ["footballHS", "general", "regional", "none"].includes(c.tier),
+    story: c => `3년 중 ${c.injuryWeeks}주를 재활실에서 보냈다.\n\n몸이 회복되면 다른 곳이 아팠다. 쉬어야 할 때 쉬지 못했던 날들이 하나씩 떠오른다.\n\n그래도 축구화를 버리지는 않았다. 몸을 아끼는 법을 배운 것도 3년의 결과다.`,
+    later: c => `재활 트레이너 자격증 시험장. 수험표를 쥔 손이 조금 떨린다.\n\n3년 동안 재활실에서 본 것, 들은 것, 아팠던 것. 그게 전부 공부가 됐다.\n\n언젠가 다친 아이가 찾아오면 제일 먼저 이렇게 말해 줄 거다. "아픈 건 숨기는 게 아니야."` },
+
+  { id: "dream", grade: "C", title: "벤치의 꿈", img: "ending_bench",
+    cond: c => c.g3StartRatio < 0.3 && c.apps > 0 && c.apps < 50,
+    story: c => `3년 동안 경기에 나선 건 ${c.apps}번. 선발 명단에 이름이 오른 날은 손에 꼽았다.\n\n유니폼은 늘 깨끗했다. 그래도 경기 전날이면 정강이 보호대를 가방에 넣었다. 언젠가 부를지 모르니까.\n\n꿈은 아직 벤치 위에 그대로 있다.`,
+    later: c => `지역 유소년 클럽 코치. 초등학생들이 공보다 먼저 달려와 다리에 매달린다.\n\n벤치에 앉아 있던 3년 동안 경기장을 누구보다 오래 봤다. 그 눈이 지금 아이들 움직임을 읽는다.\n\n"코치님은 선수 때 골 많이 넣었어요?" 웃으며 대답했다. "벤치에서 제일 크게 응원했어."` },
+
+  { id: "bench", grade: "B", title: "슈퍼 서브", img: "ending_supersub",
+    cond: c => c.g3StartRatio < 0.3,
+    story: c => `후반 20분쯤이면 감독님이 늘 벤치 쪽으로 고개를 돌렸다. 선발로 나선 날은 손에 꼽는다.\n\n${c.subGoals >= 5 ? `그래도 교체로 들어간 ${c.subApps}경기에서 ${c.subGoals}골을 넣었다.` : `그래도 교체로 ${c.subApps}경기를 뛰었다. 지고 있을 때도, 앞선 점수를 지켜야 할 때도 감독님은 ${c.nameEul} 찾았다.`} 몸을 푸는 시간만큼은 누구보다 길었다.\n\n${c.tier === "general" ? "고등학교에서는 축구 대신 다른 길을 걷는다. 그래도 사이드라인에서 기다리던 그 마음은 남는다." : `${c.schoolName}에서는 선발 명단부터 노려 본다.`}`,
+    later: c => `동네 조기축구회 최연소 회원. 아저씨들 사이에서 ${c.nameEun} 늘 선발이다.\n\n경기가 끝나면 아저씨들이 막걸리 대신 사이다를 따라 준다. "젊은 게 최고야."\n\n공을 차는 이유가 조금 바뀌었다. 그래도 축구화 끈은 여전히 두 번 묶는다.` },
+
+  { id: "nationalSchool", grade: "A", title: "전국 강호 진학", img: "ending_highschool",
+    cond: c => c.tier === "national",
+    story: c => `${c.schoolName}. 전국대회 단골 우승 후보.\n\n입학 테스트 날, 운동장에 선 1학년만 서른 명이 넘었다. 고흥에서는 에이스였지만 여기서는 다시 맨 아래부터다.\n\n괜찮다. 중1 때도 그랬으니까.`,
+    later: c => `대학 리그 결승전. 상대 팀 명단에 낯익은 이름이 보인다. ${c.rivalName ? `${c.rivalName}.` : "중학교 때 함께 뛰던 동기."}\n\n경기 전 악수를 하면서 둘 다 웃음을 참지 못했다. "아직도 오른쪽으로만 치고 가냐?"\n\n경기 결과는 중요하지 않았다. 아니, 사실 중요했다. 그래서 끝까지 뛰었다.` },
+
+  { id: "regionalBest", grade: "A", title: "지역 최고의 선수", img: "ending_regional",
+    cond: c => c.tier === "regional" && (c.g3Rating >= 7.4 || c.g3LeagueTitle),
+    story: c => `전남 권역 주말리그에서 ${c.nameIrane} 이름을 모르는 지도자는 없었다.\n\n경기가 끝날 무렵이면 관중석 맨 윗줄에서 고등학교 감독들이 수첩을 덮었다. 가장 먼저 걸려 온 전화는 ${c.schoolName} 감독님이었다.\n\n더 큰 무대는 이제부터다.`,
+    later: c => `전남 지역 실업팀 입단 테스트. 운동장에 들어서자 바닷바람이 분다. 고흥에서 맡던 냄새다.\n\n테스트가 끝나고 감독이 다가와 물었다. "고흥대서중 출신이라고? 그 팀 경기 몇 번 봤다."\n\n합격 통보는 사흘 뒤에 왔다.` },
+
+  { id: "fhsLate", grade: "B", title: "늦게 출발한 선수", img: "ending_late",
+    cond: c => c.tier === "footballHS" && c.wasBenchInG1 && c.g3StartRatio >= 0.6,
+    story: c => `1학년 때는 경기 날마다 벤치 끝에 앉아 기록지를 적었다. 남의 이름 옆에 골, 도움, 교체 시간을 적어 넣는 게 일이었다.\n\n3학년 가을, 기록지를 넘겨받은 후배가 맨 윗줄에 ${c.name}의 이름을 적었다. 선발 명단이었다.\n\n남들보다 늦게 출발했으니, ${c.schoolName}에서는 조금 더 오래 달리면 된다.`,
+    later: c => `스물두 살, K3리그 입단. 프로 선수들 사이에서는 늦은 나이다.\n\n입단식 날 ${c.friendName ? `${c.friendName}한테` : "친구한테"} 문자가 왔다. "너는 원래 늦게 오잖아."\n\n맞는 말이다. 그래서 아직 한참 더 뛸 수 있다.` },
+
+  { id: "fhsChoice", grade: "B", title: "뛸 수 있는 곳으로", img: "ending_choice",
+    cond: c => c.tier === "footballHS" && !!c.skippedHigher,
+    story: c => `${c.skippedLabel}에서도 연락이 왔다. 한참을 고민하다가 ${c.schoolName}에 가기로 했다.\n\n거기 가면 벤치가 아니라 1학년부터 뛸 수 있다. 감독님은 아무 말 없이 어깨만 두 번 두드리셨다.\n\n아깝다는 말을 들을 때마다 대답은 같았다. "뛰어야 늘어요."`,
+    later: c => `${c.schoolName}에서 보낸 3년 동안 공식 경기에 빠진 날이 거의 없었다. 3학년 때는 주장 완장도 찼다.\n\n그사이 더 큰 학교로 간 동기 몇은 벤치에서 고등학교를 마쳤다. 누가 옳았는지는 아무도 모른다.\n\n다만 운동장에서 보낸 시간만큼은 누구에게도 지지 않는다.` },
+
+  { id: "fhsGrow", grade: "B", title: "계속 자라는 중", img: "ending_fhs",
+    cond: c => c.tier === "footballHS",
+    story: c => `${c.schoolName} 합격 문자를 받은 날, 운동장 끝에 오래 앉아 있었다.\n\n이름난 학교는 아니다. 그래도 거기서는 3년 동안 계속 공을 찰 수 있다. 해가 기우는 동안 골대 그림자가 천천히 길어졌다.\n\n아직 키도, 다리도 다 자란 게 아니니까.`,
+    later: c => `고등학교 졸업 사진을 찍는 날, 사진사가 뒷줄로 가라고 손짓했다. 중학교 때는 늘 맨 앞줄이었다.\n\n${c.schoolName}에서 보낸 3년 동안 키가 한 뼘 가까이 컸다. 공을 받는 자리도, 경기를 보는 눈도 그만큼 달라졌다.\n\n대학 축구부 합격 문자는 졸업식 전날 왔다. 이번에도 운동장 끝에 오래 앉아 있었다.` },
+
+  { id: "study", grade: "B", title: "공부형 학생선수", img: "ending_study",
+    cond: c => c.tier === "general" && c.academic >= 70,
+    story: c => `${c.schoolName}에 진학했다. 축구부가 아니라 일반 진학이다.\n\n후회는 없다. 3년 동안 배운 건 공 차는 법만이 아니었다. 지는 법, 버티는 법, 다시 일어나는 법.\n\n주말이면 여전히 고흥대서중 운동장에 나가 후배들 공을 받아 준다.`,
+    later: c => `대학 도서관에서 밤을 새우고 나오는 길. 학교 운동장에서 누군가 공을 차고 있다.\n\n가방을 내려놓고 한 번만 차 달라고 했다. 발등에 맞는 감각이 그대로다.\n\n${c.friendName ? `${c.friendName}한테 사진을 보냈다. "아직 안 죽었네 ㅋㅋ" 답장이 바로 왔다.` : "몸은 기억하고 있었다."}` },
+
+  { id: "ordinary", grade: "B", title: "평범한 학생선수", img: "ending_graduate",
+    cond: () => true,
+    story: c => `특별한 기록은 없었다. ${c.apps}경기, ${c.goals}골, 그리고 3년.\n\n그래도 운동장에서 웃던 날이 훨씬 많았다. ${c.friendName ? `친구 ${c.friendName}하고` : "친구하고"} 바닷가를 걷던 저녁도, 비 맞으며 찼던 공도 다 남았다.\n\n${c.tier === "general" ? `고등학교에서는 축구부 대신 교실을 골랐다. 그래도 주말 운동장은 그대로 있다.` : `${c.schoolName}에서도 공은 계속 찬다.`}`,
+    later: c => `명절에 고흥에 내려왔다. ${c.friendName ? `${c.friendName}${batchim(c.friendName) ? "이랑" : "랑"}` : "친구랑"} 방파제에 앉아 캔 음료를 딴다.\n\n"우리 그때 진짜 열심히 했다." "그치. 근데 골은 네가 더 못 넣었어." "아니거든."\n\n바다 위로 해가 진다. 운동장 조명이 하나둘 켜지는 게 보인다. 누군가 아직 공을 차고 있다.` },
+];
+
+const GRADE_INFO = {
+  L: { label: "전설", cls: "gL" },
+  S: { label: "S", cls: "gS" },
+  H: { label: "숨겨진 엔딩", cls: "gH" },
+  A: { label: "A", cls: "gA" },
+  B: { label: "B", cls: "gB" },
+  C: { label: "C", cls: "gC" },
+  D: { label: "D", cls: "gD" },
+};
+
+return { ENDINGS, GRADE_INFO };
+})();
+(__fix["data/endings.js"] || []).forEach(f => f());
+
+// ── js/engine/career.js
+__m["js/engine/career.js"] = (function () {
+const {HIGH_SCHOOLS, HS_TIERS} = __m["data/world.js"];
+const {ENDINGS} = __m["data/endings.js"];
+const {DETAIL_POS, POSITIONS} = __m["data/player.js"];
+const {STAFF} = __m["data/roster.js"];
+const {mail, mailFrom} = __m["js/state.js"];
+const {ovr} = __m["js/engine/team.js"];
+const {person} = __m["js/engine/relations.js"];
+const {clamp, getPath} = __m["js/rng.js"];
+const {ukey} = __m["js/userkey.js"];
+// 진로: 진학 상담(중3 10월), 국가대표 선발(중3 12월), 엔딩 판정(졸업)
+
+
+
+
+
+
+
+
+
+const MILESTONES = {
+  guide:     { grade: 3, month: 9,  week: 1 },
+  admission: { grade: 3, month: 10, week: 4 },
+  national:  { grade: 3, month: 12, week: 2 },
+  detail:    { grade: 2, month: 9,  week: 1 },     // 세부 포지션 면담 (2학년 하계대회가 끝난 뒤). 그 뒤에 불러온 저장도 다음 주에 면담
+};
+const at = (info, m) => info && info.grade === m.grade && info.month === m.month && info.week === m.week;
+
+const TIER_NEED = { proYouth: 82, national: 74, regional: 63, footballHS: 48 };
+const BEST_RANK = { "우승": 6, "준우승": 5, "결승": 5, "4강": 4, "8강": 3, "16강": 2, "토너먼트 진출": 1, "조별리그 탈락": 0, "조별리그": 0 };
+
+const has = w => { const c = String(w).charCodeAt(String(w).length - 1); if (/[0-9]/.test(String(w).at(-1))) return "013678".includes(String(w).at(-1)); return c >= 0xAC00 && c <= 0xD7A3 && (c - 0xAC00) % 28 !== 0; };
+const j = (w, a, b) => w + (has(w) ? a : b);
+
+// 주가 넘어갈 때 호출: 진로 관련 일정 처리
+function careerMilestones(state, info) {
+  const p = state.player;
+  if (at(info, MILESTONES.guide)) {
+    mail(state, "coach", "진학 이야기 좀 하자",
+      `이제 슬슬 고등학교 생각을 해야 할 때다.\n\n10월 말에 진학 상담을 한다. 그때까지 보여 주는 게 전부라고 생각해라. 고등학교 감독님들은 경기만 보지 않는다. 훈련 태도, 성적표, 다 물어보신다.\n\n${outlook(state)}`);
+  }
+  if (at(info, MILESTONES.admission)) {
+    state.pending = { type: "admission" };
+    mail(state, "coach", "진학 상담", "상담실로 와라. 네가 갈 수 있는 학교들 정리해 뒀다. 마지막엔 네가 정하는 거다.");
+  }
+  if (at(info, MILESTONES.national) && !state.career.national) {   // 11월 2주에 이미 발표했으면 건너뜀 (finale.js, §140). 그 전 저장은 원래대로 12월 2주
+    const r = nationalSelection(state);
+    state.flags.nationalTeam = r.selected;
+    state.career.national = r;
+    state.pending = { type: "national" };
+  }
+}
+
+// 세부 포지션 면담: 2학년 하계대회가 끝난 뒤 (그 주에 다른 이야기가 있으면 다음 주로). 예전 저장도 이 시기가 지났으면 다음 주에
+function detailMeeting(state, info) {
+  const p = state.player;
+  if (state.pending || state.pendingEvent || p.detailPos || !info) return;
+  if (!(info.grade > 2 || (info.grade === 2 && (info.month >= 9 || info.month <= 2)))) return;
+  state.pending = { type: "detail" };
+  mail(state, "coach", "감독실로 와라", `${info.grade === 2 && info.month === 9 ? "하계대회 끝났으니 " : ""}이야기 좀 하자. 겁먹을 일은 아니다. 네가 앞으로 어디서 뛸지 정하려고 부르는 거다.`);
+}
+
+// ── 세부 포지션 (2학년 하계대회 뒤 면담) ──
+// 포지션마다 고를 수 있는 자리. 윙어·풀백은 왼쪽·오른쪽을 한 번 더 고름
+const DETAIL_GROUPS = {
+  FW: [["poacher"], ["target"], ["second"]],
+  MF: [["winger_l", "winger_r"], ["am"], ["b2b"], ["dm"]],
+  DF: [["cb"], ["bcb"], ["fb_l", "fb_r"]],
+};
+const GROUP_LABEL = { winger: "윙어", fb: "풀백" };
+// 최근 경기 기록이 어울리는 자리 (골이 많으면 포처·타깃형, 도움이 많으면 패스하는 자리, 막아 낸 게 많으면 수비 쪽)
+const REC_FIT = { poacher: "goals", target: "goals", second: "assists", winger: "assists", am: "assists", b2b: "involved", dm: "stops", cb: "stops", bcb: "assists", fb: "assists" };
+function detailOptions(state, pos = state.player.position) {
+  const p = state.player;
+  const recent = state.record.matches.filter(x => x.minutes > 0).slice(-12);          // 최근 12경기
+  const n = Math.max(1, recent.length), sum = k => recent.reduce((a, x) => a + (x[k] || 0), 0);
+  const rec = { games: recent.length, goals: sum("goals"), assists: sum("assists"), stops: sum("stops"), involved: sum("involved"),
+    rating: recent.length ? Math.round(recent.reduce((a, x) => a + (x.rating || 6), 0) / recent.length * 100) / 100 : null };
+  const per = { goals: rec.goals / n, assists: rec.assists / n, stops: rec.stops / n, involved: rec.involved / n };
+  const scale = { goals: 12, assists: 14, stops: 2.5, involved: 1.2 };
+  const list = (DETAIL_GROUPS[pos] || []).map(keys => {
+    const d = DETAIL_POS[keys[0]], g = d.group || keys[0];
+    const fit = Object.entries(d.fit).reduce((a, [k, w]) => a + getPath(p.stats, k) * w, 0);
+    const bonus = Math.min(4, per[REC_FIT[g]] * scale[REC_FIT[g]]);
+    return { keys, group: g, label: GROUP_LABEL[g] || d.label, desc: d.desc, why: d.why,
+      score: Math.round((fit + bonus) * 10) / 10, side: keys.length > 1 };
+  }).sort((a, b) => b.score - a.score);
+  const sideRec = p.foot === "L" ? "L" : "R";                 // 왼발잡이는 왼쪽, 오른발잡이는 오른쪽에서 크로스 올리기 편함
+  // 다른 큰 포지션: 그 포지션 기준 종합 능력치 (지금보다 2 넘게 높으면 감독님이 먼저 권함)
+  const now = ovr(p);
+  const others = ["FW", "MF", "DF"].filter(x => x !== pos).map(x => ({ pos: x, label: POSITIONS[x].label, ovr: Math.round(ovr(p, x)), diff: Math.round(ovr(p, x) - now) })).sort((a, b) => b.ovr - a.ovr);
+  return { list, rec, sideRec, others, suggest: others[0].diff >= 2 ? others[0] : null };
+}
+function chooseDetail(state, key) {
+  const d = DETAIL_POS[key], p = state.player;
+  if (!d) return { ok: false };
+  const moved = d.pos !== p.position ? { from: p.position, to: d.pos } : null;   // 포지션 변경 (공격수 ↔ 미드필더 ↔ 수비수)
+  if (moved) {
+    p.position = d.pos;
+    (state.flags.posChanges ||= []).push({ turn: state.calendar.turn, ...moved });
+    mail(state, "assist", "포지션 바꾼 첫 주", `${POSITIONS[moved.from].label}에서 ${POSITIONS[moved.to].label}로 옮겼으니, 한동안은 주전 경쟁부터 다시다.\n\n훈련은 새 포지션 기준으로 잡아라. 몸이 기억하는 습관은 금방 안 빠진다. 서두르지 말고.`);
+  }
+  p.detailPos = key;
+  state.pending = null;
+  mail(state, "coach", `오늘부터 ${d.label}`, `오늘부터 너는 ${j(d.label, "이다", "다")}. 경기장에서 서는 자리도, 해야 할 일도 조금씩 달라진다.\n\n자리가 정해졌다고 다른 걸 놓으면 안 된다. 그 자리에서 제일 잘하는 선수가 돼라.`);
+  return { ok: true, d, moved };
+}
+const detailLabel = p => (p?.detailPos && DETAIL_POS[p.detailPos]?.pos === p.position ? DETAIL_POS[p.detailPos].label : null);
+
+// 감독님이 돌려서 말하는 진학 전망
+function outlook(state) {
+  const o = ovr(state.player);
+  if (o >= 75) return "솔직히 말하면, 너를 궁금해하는 곳이 꽤 있다. 들뜨지만 마라.";
+  if (o >= 67) return "좋은 학교 문 앞까지는 왔다. 마지막 한 걸음은 남은 경기에서 만들어라.";
+  if (o >= 57) return "지역에서 이름 있는 학교들은 충분히 노려 볼 만하다. 다만 방심하면 순식간이다.";
+  return "지금은 선택지가 많지 않다. 그래도 아직 시간이 있다. 남은 두 달을 버리지 마라.";
+}
+
+function bestTournament(state) {
+  return state.record.tournaments.reduce((b, t) => Math.max(b, BEST_RANK[t.best] ?? 0), 0);
+}
+
+// 학교별 진학 문턱 (진학 상담·스카우트 리포트가 같은 계산을 씀)
+// 반환 items: 가산 항목마다 { label, d(문턱 변화), ok(지금 충족) } (리포트에서 아직 못 채운 항목도 보여 줌)
+function schoolNeed(state, s, ctx = needCtx(state)) {
+  const p = state.player, sc = state.scouting[s.id];
+  const { recommend, best } = ctx;
+  let need = TIER_NEED[s.tier];
+  const notes = [], items = [];
+  const item = (label, d, ok) => { items.push({ label, d, ok }); if (ok) { need += d; notes.push(`${label} ${d > 0 ? "+" : "−"}${Math.abs(d)}`); } };
+  item("감독님 추천서", -3, recommend);
+  item("학업 우수 추천 가산", -2, p.stats.student.academic >= 80);
+  item("전남 대표 경력", -2, !!state.flags.jnSelected);
+  item("담임 선생님 추천서", -1, !!(state.marks?.book_read && (state.relations.teacher ?? 50) >= 60));
+  item("우수선수상", -1, !!state.goals?.done?.award);
+  if (p.stats.student.attitude < 40) { need += 3; notes.push("생활태도 부족 +3"); }
+  if (p.stats.student.academic < 30) { need += 2; notes.push("학업 부족 +2"); }
+  if (sc?.interest) { const d = Math.min(5, Math.floor(sc.interest / 15)); if (d) { need -= d; notes.push(`관심도 −${d}`); } }
+  if (s.tier === "national" || s.tier === "proYouth") item("전국대회 8강 이상", -2, best >= 3);
+  const base = TIER_NEED[s.tier], cap = { proYouth: 6, national: 8 }[s.tier];       // 상위 학교는 가산을 다 모아도 이만큼까지만 낮아짐 (실력이 모자란데 서류로만 가지 않게)
+  if (cap != null && base - need > cap) { need = base - cap; notes.push(`가산 최대 −${cap}`); }
+  return { need, notes, items, base };
+}
+function needCtx(state) {
+  const p = state.player;
+  return { recommend: state.relations.coach >= 70 && p.stats.student.attitude >= 60, best: bestTournament(state) };
+}
+
+// 학교별 진학 가능 여부
+function schoolOptions(state) {
+  const p = state.player, o = ovr(p);
+  const ctx = needCtx(state);
+  const list = HIGH_SCHOOLS.map(s => {
+    const sc = state.scouting[s.id];
+    const { need, notes } = schoolNeed(state, s, ctx);
+    const offered = !!sc?.offered;
+    return { ...s, tierLabel: HS_TIERS[s.tier].label, need, ok: offered || o >= need, offered, notes, interest: sc?.interest || 0 };
+  });
+  list.push({ id: "general", name: "순천 일반고 (일반 진학)", tier: "general", tierLabel: "일반고",
+    need: null, ok: true, notes: [p.stats.student.academic >= 70 ? "성적이 좋아 원하는 학교를 고를 수 있음" : "축구부 없이 공부로 진학"] });
+  return { ovr: o, recommend: ctx.recommend, list };
+}
+
+function chooseSchool(state, id) {
+  const opts = schoolOptions(state).list;
+  const s = opts.find(x => x.id === id && x.ok);
+  if (!s) return { ok: false };
+  const rank = t => ["proYouth", "national", "regional", "footballHS", "general"].indexOf(t);
+  const skipped = opts.filter(x => x.ok && x.tier !== "general" && rank(x.tier) < rank(s.tier)).sort((x, y) => rank(x.tier) - rank(y.tier))[0];
+  state.career.school = { id: s.id, name: s.name, tier: s.tier, tierLabel: s.tierLabel, ...(skipped ? { skipped: skipped.tier } : {}) };   // skipped: 더 높은 학교도 갈 수 있었는데 이 학교를 골랐을 때 (엔딩 판정)
+  state.pending = null;
+  if (s.tier !== "general") {
+    mailFrom(state, s.coach || "고등학교", "scout", `${s.name} 합격`,
+      `${state.player.name}, 반갑다. 내년 봄부터 같이 운동한다.\n\n중학교에서 했던 대로만 해라. 졸업할 때까지 몸 관리 잘하고.`);
+  }
+  mail(state, "coach", "결정했구나",
+    s.tier === "general"
+      ? "축구를 그만두는 게 아니라, 다른 길로 가는 거다. 3년 동안 고생 많았다. 운동장은 언제든 열려 있다."
+      : `${j(s.name, "이면", "면")} 좋은 선택이다. 거기서도 지금처럼만 해라. 졸업할 때까지는 아직 고흥FC 선수다. 끝까지 뛰어라.`);
+  return { ok: true, school: s };
+}
+
+// U-15 국가대표 선발 평가
+const NAT_NEED = 74;
+function nationalSelection(state) {
+  const p = state.player, o = ovr(p);
+  const g3 = state.record.matches.filter(m => m.grade === 3 && m.rating != null);
+  const avg = g3.length ? g3.reduce((a, m) => a + m.rating, 0) / g3.length : 6;
+  const best = bestTournament(state);
+  const mental = (p.stats.mental.focus + p.stats.mental.competitive + p.stats.mental.teamwork + p.stats.mental.confidence) / 4;
+  const score = o * 0.6 + (avg - 6.5) * 8 + best * 1.2 + (mental - 50) * 0.15 + (g3.filter(m => m.mom).length) * 0.4;
+  // 상위 약 5% (§140, simulate 150판: 점수 74 + 종합 66 → 7명). 예전 기준(점수 60 + 종합 77)은 종합 77까지 가는 판이 없어 대표 엔딩이 사실상 안 나왔음
+  return { score: Math.round(score * 10) / 10, selected: score >= NAT_NEED && o >= 66, ovr: Math.round(o), avg: Math.round(avg * 100) / 100, best };
+}
+
+// 3년 요약 (엔딩 판정과 문장에 씀)
+function summarize(state) {
+  const p = state.player, r = state.record;
+  const g3 = r.matches.filter(m => m.grade === 3 && m.official);
+  const g3Played = g3.filter(m => m.rating != null);
+  const school = state.career.school || { name: "고등학교", tier: "none" };
+  const played = r.matches.filter(m => m.official && m.minutes > 0), subs = played.filter(m => m.status !== "start");
+  const cleanName = String(school.name).replace(/\s*\(.*?\)\s*$/, "");      // "순천 일반고 (일반 진학)" → "순천 일반고" (엔딩 문장에 괄호가 들어가지 않게)
+  return {
+    name: p.name, nameEun: j(p.name, "은", "는"), nameEul: j(p.name, "을", "를"), nameIrane: j(p.name, "이라는", "라는"),
+    schoolName: cleanName, schoolEun: j(cleanName, "은", "는"), tier: school.tier, skippedHigher: school.skipped || null, skippedLabel: { proYouth: "프로 유스", national: "전국 강호", regional: "지역 강호" }[school.skipped] || "",
+    subApps: subs.length, subGoals: subs.reduce((a, m) => a + (m.goals || 0), 0),
+    ovr: Math.round(ovr(p)), apps: r.apps, goals: r.goals, assists: r.assists,
+    g3StartRatio: g3.length ? g3.filter(m => m.status === "start").length / g3.length : 0,
+    g3Rating: g3Played.length ? g3Played.reduce((a, m) => a + m.rating, 0) / g3Played.length : 6,
+    g3LeagueTitle: r.leagues.some(l => l.grade === 3 && l.rank === 1),
+    captain: !!state.flags.captain, wore10: !!state.flags.wore10, nationalChampion: !!state.flags.nationalChampion,
+    nationalTeam: !!state.flags.nationalTeam, wasBenchInG1: !!state.flags.wasBenchInG1,
+    academic: p.stats.student.academic, attitude: p.stats.student.attitude,
+    injuryWeeks: r.injuryWeeks || 0, suspended: r.matches.filter(m => m.reason?.includes("학업")).length,
+    teacherName: STAFF.teacher, friendName: person(state, "friend")?.name, juniorName: person(state, "junior")?.name, rivalName: person(state, "rival")?.name,
+    height: p.body.height, titles: r.titles, awards: r.awards || [], teacher: state.relations.teacher ?? 50,
+    earned: (r.earned || []).length,
+  };
+}
+
+function decideEnding(state) {
+  const c = summarize(state);
+  const e = ENDINGS.find(x => { try { return x.cond(c); } catch { return false; } });
+  state.career.ending = e.id;
+  return { ending: e, c };
+}
+
+// 졸업식 날 담임 선생님 편지 (관계에 따라 다름)
+function teacherLetter(state) {
+  const t = state.relations.teacher ?? 50, n = state.player.name;
+  const sign = `— ${STAFF.teacher.replace(/\s*선생님$/, "")}`;
+  if (t >= 70) return `${n}에게.\n\n3년 동안 운동장에서 제일 먼저 뛰고, 교실에서도 끝까지 버티던 너를 기억한다. 넘어지는 날도 있었지. 그래도 너는 매번 일어났다.\n\n고등학교에 가서도 그 모습 그대로면 된다. 그리고 나중에, 어른이 되어서 꼭 선생님을 찾아와라. 어떻게 컸는지 직접 보고 싶다.\n\n${sign}`;
+  if (t >= 45) return `${n}에게.\n\n축구화 끈 묶는 손이 3년 사이에 많이 커졌더라. 운동장에서 보낸 시간만큼 교실에서 보낸 시간도 너를 만들었다는 걸, 언젠가는 알게 될 거다.\n\n어디서 뛰든 응원한다. 시간이 지나 생각나면 꼭 한번 선생님을 찾아와라.\n\n${sign}`;
+  return `${n}에게.\n\n솔직히 말하면, 교실에서는 너와 이야기할 기회가 많지 않았다. 그게 내내 마음에 걸렸다. 그래도 운동장에서 뛰는 너를 창문으로 자주 봤다.\n\n다음 3년은 공도 사람도 조금 더 가까이 두고 지내라. 그렇게 될 거라고 믿는다. 그리고 언제든 좋으니 꼭 선생님을 찾아와라. 그때는 못다 한 이야기를 길게 하자.\n\n${sign}`;
+}
+
+// 엔딩 도감 (이 기기에 저장)
+const KEY = "gfc_endings";
+function seenEndings() { try { return JSON.parse(localStorage.getItem(ukey(KEY)) || "[]"); } catch { return []; } }
+function markEnding(id) {
+  try { const s = new Set(seenEndings()); s.add(id); localStorage.setItem(ukey(KEY), JSON.stringify([...s])); } catch {}
+}
+
+return { MILESTONES, careerMilestones, detailMeeting, DETAIL_GROUPS, detailOptions, chooseDetail, detailLabel, bestTournament, schoolNeed, schoolOptions, chooseSchool, NAT_NEED, nationalSelection, summarize, decideEnding, teacherLetter, seenEndings, markEnding };
+})();
+(__fix["js/engine/career.js"] || []).forEach(f => f());
+
+// ── js/engine/finale.js
+__m["js/engine/finale.js"] = (function () {
+const {SURNAMES, GIVEN_NAMES, LEAGUE_OPPONENTS, NATIONAL_OPPONENTS, HIGH_SCHOOLS, OPPONENT_STARS} = __m["data/world.js"];
+const {POSITIONS, STAT_LABEL} = __m["data/player.js"];
+const {ACTIONS} = __m["data/actions.js"];
+const {SEL_STAFF, SEL_INFO, EAST_TEAMS, WEST_TEAMS, JP_NAMES, JP_GK, CALLUP_MAIL, NEM_NOTE, TRIAL, FAREWELL, SEL_MEETING, SEL_ANSWER, SEL_CHAT} = __m["data/finale.js"];
+const {shuffle, weighted, pick, getPath, clamp} = __m["js/rng.js"];
+const {mail, mailFrom} = __m["js/state.js"];
+const {ovr, mateGrade, activeRoster} = __m["js/engine/team.js"];
+const {person} = __m["js/engine/relations.js"];
+const {chatText} = __m["js/engine/life.js"];
+const {compMatches} = __m["js/engine/awards.js"];
+const {nationalSelection} = __m["js/engine/career.js"];
+// 중3 가을·겨울 (§140): 후반기 리그가 끝난 뒤 졸업까지 연습경기 세 자리를 특별한 경기로
+// 11월 2주 소집 경기: U-15 대표(상위 5%) / 골든에이지 훈련(그다음) / 리그 올스타(리그에서 뛴 선수) — 못 뽑히면 연습경기
+// 11월 3주 예비 고1 합류: 진학할 고등학교 1학년들과 다른 고교 2학년 팀 상대, 경기 뒤 입학 전 과제
+// 12월 1주 고흥FC 마지막 경기 → 다음 주 완장(등번호) 넘기기
+// 저장: state.finale (없으면 빈 객체로 시작. 저장 버전은 그대로)
+// 경기는 모두 comp "friendly"(연습경기)로 치르고 fx.finale 로 구분 → 리그·대회·개인상·진학 판정에는 안 들어가고 통산 기록에는 들어감
+
+
+
+
+
+
+
+
+
+
+
+const FIN_AT = { call: { month: 11, week: 2 }, trial: { month: 11, week: 3 }, farewell: { month: 12, week: 1 } };
+const at = (info, w) => info && info.grade === 3 && info.month === w.month && info.week === w.week;
+const finaleOf = state => (state.finale ||= {});
+
+// 조사 붙여 채우기 ({n|이/가})
+const bat = w => { const c = String(w).charCodeAt(String(w).length - 1); return c >= 0xAC00 && c <= 0xD7A3 && (c - 0xAC00) % 28 !== 0; };
+const fillF = (t, v) => t.replace(/\{(\w+)(?:\|([^/}]+)\/([^}]+))?\}/g, (_, k, a, b) => { const x = v[k] ?? ""; return a ? x + (bat(x) ? a : b) : x; });
+const given = name => (name.length === 3 ? name.slice(1) : name);
+
+// ── 소집 점수: 종합 능력치 + 큰 무대 기록 ─
+// U-15 대표(상위 5%)는 nationalSelection, 그다음 약 35% → 골든에이지 훈련 (tools/simulate.mjs 로 맞춤)
+const CALL_NEED = { golden: 72 };
+const MEDAL = { gold: 3, silver: 2, bronze: 1, first: 0 };
+function callScore(state) {
+  const g3 = (state.record.awards || []).filter(a => a.grade === 3);
+  const nat = g3.filter(a => a.comp === "tour").length, lg = g3.filter(a => a.comp === "league").length;
+  const medals = [state.jnCup?.medal, ...(state.jnHistory || []).map(h => h.medal)].map(m => MEDAL[m] || 0);
+  const summer = state.record.tournaments.find(t => t.grade === 3 && t.comp === "summer")?.best;
+  const tour = { "우승": 1.5, "준우승": 1, "결승": 1, "4강": 0.5 }[summer] || 0;
+  return ovr(state.player) + 1.5 * Math.min(2, nat) + 0.5 * Math.min(2, lg) + Math.max(0, ...medals) + tour;
+}
+// U-15 대표는 원래 있던 대표 선발(career.js nationalSelection, 엔딩 '청소년 국가대표'와 같은 판정)을 11월 2주로 당겨서 씀
+function callTier(state, nat = nationalSelection(state)) {
+  if (nat.selected) return "u15";
+  if (callScore(state) >= CALL_NEED.golden) return "golden";
+  // 올스타: 후반기 리그에서 세 경기 넘게 뛴 선수
+  const apps = compMatches(state, { kind: "league", grade: 3, half: "후반기" }).filter(m => m.minutes > 0).length;
+  return apps >= 3 ? "allstar" : null;
+}
+
+// ── 선발팀 만들기 ─
+// 이름 있는 선수(OPPONENT_STARS) 중 지금 중3인 선수를 먼저, 모자라면 새 이름
+function stars(teams, used) {
+  return teams.flatMap(team => (OPPONENT_STARS[team] || []).filter(r => r[0] === "동기").map(r => ({ team, pos: r[1], name: r[2] }))).filter(s => !used.has(s.name));
+}
+function newName(used) { let n; do { n = weighted(SURNAMES) + pick(GIVEN_NAMES); } while (used.has(n)); used.add(n); return n; }
+function buildSide(state, { teams, nem, me, used, schoolOf }) {
+  const nums = shuffle([2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20].filter(n => n !== state.player.number));
+  const pool = shuffle(stars(teams, used));
+  const side = [];
+  for (const [pos, def] of Object.entries(POSITIONS)) {
+    const want = def.slots + (me ? 1 : 0) - (me && pos === state.player.position ? 1 : 0);   // 우리 편은 교체 한 명 더, 내 자리는 하나 빼고
+    if (nem && nem.pos === pos && !used.has(nem.name)) { used.add(nem.name); side.push({ name: nem.name, number: nums.shift(), pos, school: nem.team, nemesis: true }); }
+    for (const s of pool.filter(x => x.pos === pos)) {
+      if (side.filter(x => x.pos === pos).length >= want) break;
+      if (used.has(s.name)) continue;
+      used.add(s.name); side.push({ name: s.name, number: nums.shift(), pos, school: s.team });
+    }
+    while (side.filter(x => x.pos === pos).length < want) side.push({ name: newName(used), number: nums.shift(), pos, school: schoolOf ? schoolOf() : null });
+  }
+  return side;
+}
+
+// 소집 (11월 2주 시작 때 한 번)
+function makeCall(state, tier) {          // (내보내기: tools/dev/award-test.html 에서 단계별 화면 확인용)
+  const p = state.player, o = ovr(p), nem = state.nemesis;
+  const used = new Set([p.name, ...state.team.roster.map(m => m.name)]);
+  const info = SEL_INFO[tier];
+  let squad, oppSquad, oppGk, str, edge, nemSide = null;
+  if (tier === "u15") {
+    const nat = NATIONAL_OPPONENTS.map(t => t.name);                  // 다른 시·도 학교 선수들 (전남에서는 나 혼자)
+    const mate = nem && (nem.level === "national" || nat.includes(nem.team)) ? nem : null;   // 전국 맞수는 같은 태극마크
+    squad = buildSide(state, { teams: nat, nem: mate, me: true, used, schoolOf: () => pick(NATIONAL_OPPONENTS).name });
+    if (mate) nemSide = "mate";
+    const jp = shuffle(JP_NAMES);
+    oppSquad = [["DF", 4], ["MF", 4], ["FW", 2]].flatMap(([pos, n]) => Array.from({ length: n }, () => ({ name: jp.shift(), number: 0, pos })));
+    oppSquad.forEach((x, i) => { x.number = [2, 3, 4, 5, 6, 8, 10, 14, 9, 11][i]; });
+    oppGk = pick(JP_GK);
+    str = Math.max(o + 1, 70); edge = 1;
+  } else if (tier === "golden") {
+    const hn = ["순천 새벽별중", "광양 쇠울중", "여수 바다솔중", "장흥 정남진중", "목포 갈매기FC U-15", "목포 유달중", "해남 땅끝중", "영광 칠산중", "광주 빛고을중"];
+    const mate = nem && hn.includes(nem.team) ? nem : null;
+    squad = buildSide(state, { teams: hn, nem: mate, me: true, used, schoolOf: () => pick(hn) });
+    if (mate) nemSide = "mate";
+    const foe = nem && !mate && nem.level === "national" ? nem : null;          // 전국 맞수는 영남 쪽에서 만날 수도
+    oppSquad = buildSide(state, { teams: [], nem: foe, me: false, used });
+    if (foe) nemSide = "foe";
+    oppGk = newName(used);
+    str = Math.max(o - 1, 62); edge = 0.5;
+  } else {
+    const east = nem && EAST_TEAMS.includes(nem.team) ? nem : null, west = nem && WEST_TEAMS.includes(nem.team) ? nem : null;
+    squad = buildSide(state, { teams: EAST_TEAMS, nem: east, me: true, used, schoolOf: () => pick(EAST_TEAMS) });
+    oppSquad = buildSide(state, { teams: WEST_TEAMS, nem: west, me: false, used });
+    nemSide = east ? "mate" : west ? "foe" : null;
+    oppGk = newName(used);
+    str = Math.max(o - 2, 60); edge = 0;
+  }
+  const staff = SEL_STAFF[tier];
+  return { tier, str, squad, gk: newName(used), oppSquad: oppSquad.map(x => ({ name: x.name, number: x.number, pos: x.pos })), oppGk,
+    opp: { id: `SEL_${tier}`, name: info.oppName, strength: Math.round((str * 0.6 + 20 + edge) * 10) / 10, color: info.opp.color, color2: info.opp.color2 },
+    staff, nemName: nemSide ? nem.name : null, nemSide, turn: state.calendar.turn };
+}
+
+// 예비 고1 (11월 3주 시작 때 한 번)
+function makeTrial(state) {
+  const sc = state.career?.school, school = sc && HIGH_SCHOOLS.find(h => h.id === sc.id);
+  if (!school) return null;
+  const p = state.player, used = new Set([p.name, ...state.team.roster.map(m => m.name)]);
+  const other = shuffle(HIGH_SCHOOLS.filter(h => h.id !== school.id)).sort((a, b) => Math.abs(a.strength - school.strength) - Math.abs(b.strength - school.strength))[0];
+  const squad = buildSide(state, { teams: [], nem: null, me: true, used, schoolOf: () => school.name });
+  const oppSquad = buildSide(state, { teams: [], nem: null, me: false, used });
+  const str = school.strength - 3;
+  return { tier: "trial", school: { id: school.id, name: school.name, coach: school.coach, color: school.color, color2: school.color2 }, str, squad,
+    gk: newName(used), oppSquad: oppSquad.map(x => ({ name: x.name, number: x.number, pos: x.pos })), oppGk: newName(used),
+    opp: { id: "SEL_trial", name: `${other.name} 2학년`, strength: Math.round(((other.strength - 1) * 0.6 + 20 + 0.8) * 10) / 10, color: other.color, color2: other.color2 },
+    staff: { coach: school.coach, assistant: `${school.name.replace(/\s*U-18$/, "")} 코치`, coachFace: "npc_hs_coach", assistantFace: "npc_hs_assistant" },
+    turn: state.calendar.turn };
+}
+
+// 마지막 경기 상대: 맞수 학교가 리그 팀이면 그 학교, 아니면 3년 동안 가장 많이 만난 리그 팀
+function farewellOpp(state) {
+  const nem = state.nemesis, lg = LEAGUE_OPPONENTS.map(t => t.name);
+  let name = nem && lg.includes(nem.team) ? nem.team : null;
+  if (!name) {
+    const cnt = {};
+    for (const m of state.record.matches) if (lg.includes(m.opponent)) cnt[m.opponent] = (cnt[m.opponent] || 0) + 1;
+    name = Object.entries(cnt).sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0]))[0]?.[0] || lg[0];
+  }
+  const o = LEAGUE_OPPONENTS.find(t => t.name === name);
+  return { id: "F", name: o.name, strength: 50 + o.strength + 0.5, color: o.color, color2: o.color2 };
+}
+
+// ── 이번 주 경기 (season.js clubFixture 의 연습경기 자리에서) ─
+// 다쳤으면 null → 평소 연습경기 (소집 경기는 '부상으로 못 감' 소식만)
+function finaleFixture(state, info, base) {
+  if (!info || info.grade !== 3) return null;
+  const f = state.finale;
+  if (!f) return null;
+  const hurt = !!state.player.condition.injury;
+  const selFx = (cup, extra) => ({ ...base, comp: "friendly", compLabel: extra.compLabel, round: null, official: false, tournament: false, ko: false,
+    finale: cup.tier, sel: true, usName: extra.usName, usKit: extra.kit, opponent: cup.opp, staff: cup.staff });
+  if (at(info, FIN_AT.call) && f.call?.cup && !hurt) {
+    const I = SEL_INFO[f.call.tier];
+    return selFx(f.call.cup, { compLabel: I.compLabel, usName: I.usName, kit: I.kit });
+  }
+  if (at(info, FIN_AT.trial) && f.trial?.cup && !hurt) {
+    const c = f.trial.cup;
+    return selFx(c, { compLabel: "예비 고1 연습경기", usName: `${c.school.name} 1학년`, kit: { fill: c.school.color, stroke: c.school.color2, text: c.school.color2, gk: "#43A047", gkText: "#FFFFFF" } });
+  }
+  if (at(info, FIN_AT.farewell) && !f.farewell?.played) {
+    return { ...base, compLabel: "고흥FC 마지막 경기", finale: "farewell", opponent: farewellOpp(state) };
+  }
+  return null;
+}
+const finaleCup = (state, fx) => (fx?.sel ? (fx.finale === "trial" ? state.finale?.trial?.cup : state.finale?.call?.cup) : null);
+
+// ── 주가 넘어갈 때 (week.js, 다음 주 info) ─
+function finaleWeekly(state, next) {
+  if (!next || next.grade !== 3) return;
+  const f = finaleOf(state), p = state.player;
+  if (at(next, FIN_AT.call) && !f.call) {
+    // 대표 명단 발표: 원래 12월 2주에 하던 발표(nationalModal)를 이 주에 (뽑히면 이번 주 한일 교류전)
+    const nat = state.career.national || nationalSelection(state);
+    if (!state.career.national) {
+      state.career.national = nat;
+      state.flags.nationalTeam = nat.selected;
+      if (!state.pending) state.pending = { type: "national" };
+    }
+    const tier = callTier(state, nat);
+    f.call = { tier, score: Math.round(callScore(state) * 10) / 10, nat: nat.score };
+    if (!tier) return;
+    const cup = makeCall(state, tier);
+    f.call.cup = cup;
+    const M = CALLUP_MAIL[tier];
+    if (p.condition.injury) {
+      f.call.injured = true;
+      mail(state, "coach", M.title, CALLUP_MAIL.injured[tier]);
+      return;
+    }
+    const nemNote = cup.nemSide ? `\n\n${fillF(NEM_NOTE[cup.nemSide], { nem: cup.nemName })}` : "";
+    mail(state, M.from, M.title, fillF(M.body, { name: p.name }) + nemNote);
+    mail(state, "group", M.title, chatText(state, M.chat));
+  }
+  if (at(next, FIN_AT.trial) && !f.trial) {
+    const cup = makeTrial(state);
+    f.trial = cup ? { cup } : { none: true };
+    if (!cup) return;
+    if (p.condition.injury) { f.trial.injured = true; return; }
+    mailFrom(state, `${cup.school.name} ${cup.school.coach}`, "scout", fillF(TRIAL.mail.title, { school: cup.school.name }),
+      fillF(TRIAL.mail.body, { coach: cup.school.coach, opp: cup.opp.name.replace(/ 2학년$/, "") }));
+  }
+}
+
+// ── 경기 결과 (season.js applyResult) ─
+function finaleAfter(state, fx, gf, ga, rating, my) {
+  const f = finaleOf(state), notes = [];
+  const res = gf > ga ? "win" : gf === ga ? "draw" : "lose";
+  if (fx.finale === "farewell") {
+    f.farewell = { played: true, gf, ga, opp: fx.opponent.name, rating, turn: state.calendar.turn, heirs: heirsOf(state) };
+    return notes;
+  }
+  if (fx.sel && fx.finale !== "trial") {
+    Object.assign(f.call, { played: true, gf, ga, rating });
+    if (rating != null && rating >= 7) {
+      const bonus = fx.finale === "u15" ? 2 : 1;                     // 소식은 고등학교에도 감 (이미 진학이 정해져 있어 엔딩엔 영향 거의 없음)
+      for (const h of HIGH_SCHOOLS) { const e = state.scouting[h.id]; if (e) e.interest = Math.min(100, e.interest + bonus); }
+    }
+    state.player.condition.morale = clamp(state.player.condition.morale + (res === "win" ? 6 : res === "draw" ? 3 : 1), 0, 100);
+    return notes;
+  }
+  if (fx.finale === "trial") {
+    Object.assign(f.trial, { played: true, gf, ga, rating });
+    const t = taskFor(state, my);
+    f.task = { ...t, school: f.trial.cup.school.name, coach: f.trial.cup.school.coach, turn: state.calendar.turn };
+    const band = rating == null ? "low" : rating >= 7.8 ? "great" : rating >= 7 ? "good" : rating >= 6.3 ? "ok" : "low";
+    mailFrom(state, `${f.task.school} ${f.task.coach}`, "scout", "입학 전 과제",
+      fillF(TRIAL.task, { good: TRIAL.good[band], label: t.label, target: t.target, from: t.from }));
+    mail(state, "group", "예비 고1", chatText(state, TRIAL.chat));
+    return notes;
+  }
+  return notes;
+}
+
+// 입학 전 과제: 최종 스카우트 리포트의 보완점(능력치) → 없으면 포지션 핵심 능력치 중 가장 낮은 것
+// 남은 4주 동안 그 능력치 훈련을 꾸준히 넣으면 닿는 만큼 (높은 능력치일수록 덜 오름)
+const TASK_UP = from => (from < 60 ? 3 : from < 72 ? 2 : 1);
+function taskFor(state, my) {
+  const p = state.player;
+  const rep = (state.career?.scoutReports || []).find(r => r.kind === "final");
+  // 한 가지 훈련으로 꾸준히 올릴 수 있는 능력치만 (점프력처럼 주 훈련이 없는 능력치는 과제로 내지 않음)
+  // 최종 리포트 보완점 + 포지션 핵심 능력치 가운데 가장 낮은 것 (낮을수록 한 달 훈련으로 눈에 띄게 오름)
+  const trainable = k => ACTIONS.some(a => (a.gains?.[k] || 0) >= 1.5);
+  const cands = new Set(Object.keys(POSITIONS[p.position].weights).filter(k => STAT_LABEL[k] && trainable(k)));
+  for (const w of rep?.weaknesses || []) if (w.stat && !w.stat.startsWith("student") && trainable(w.stat)) cands.add(w.stat);
+  const stat = [...cands].sort((a, b) => getPath(p.stats, a) - getPath(p.stats, b))[0];
+  const from = Math.floor(getPath(p.stats, stat));
+  return { stat, label: STAT_LABEL[stat] || stat, from, target: from + TASK_UP(from) };
+}
+function taskStatus(state) {
+  const t = state.finale?.task;
+  if (!t) return null;
+  const now = Math.floor(getPath(state.player.stats, t.stat));
+  return { ...t, now, done: t.closed ? t.done : now >= t.target };
+}
+// 졸업 주 (week.js, state.finished 직전): 과제 판정 메일
+function finaleGraduate(state) {
+  const f = state.finale, t = taskStatus(state);
+  if (!f || !t || t.closed) return;
+  f.task.closed = true; f.task.done = t.done; f.task.now = t.now;
+  mailFrom(state, `${t.school} ${t.coach}`, "scout", t.done ? "과제 확인" : "과제는 입학하고 같이",
+    fillF(t.done ? TRIAL.done : TRIAL.miss, { school: t.school, coach: t.coach, label: t.label, now: t.now }));
+}
+
+// ── 완장(등번호) 넘겨줄 후배 ─
+// A: 가장 아끼는 후배(관계의 junior), B: 같은 포지션에서 가장 잘하는 2학년(없으면 1학년)
+function heirsOf(state) {
+  const g = state.calendar.grade, p = state.player;
+  const jr = activeRoster(state).filter(m => mateGrade(m, g) < 3);
+  const a = person(state, "junior")?.name || jr.sort((x, y) => mateGrade(y, g) - mateGrade(x, g) || y.ovrNow - x.ovrNow)[0]?.name || null;
+  const b = jr.filter(m => m.position === p.position && m.name !== a).sort((x, y) => mateGrade(y, g) - mateGrade(x, g) || y.ovrNow - x.ovrNow)[0]?.name
+    || jr.filter(m => m.name !== a).sort((x, y) => y.ovrNow - x.ovrNow)[0]?.name || null;
+  const coach = jr.filter(m => m.name !== a && m.name !== b).sort((x, y) => mateGrade(y, g) - mateGrade(x, g) || y.ovrNow - x.ovrNow)[0]?.name || b || a;
+  return { a, b, coach };
+}
+// 완장 이벤트에 쓰는 이름·문장 (events.js eventVars)
+// 지금 등번호를 몇 학년부터 달았는지 (문장에 '3년 동안'을 함부로 쓰지 않게)
+function numberSince(state) {
+  const h = state.player.numberHistory || [], num = state.player.number;
+  let g = 3;
+  for (let i = h.length - 1; i >= 0 && h[i].number === num; i--) g = h[i].grade;
+  return g;
+}
+const wornFor = g => (g === 1 ? "3년 동안" : g === 2 ? "2년 동안" : "올해");
+function finaleVars(state) {
+  const f = state.finale?.farewell;
+  if (!f) return {};
+  const cap = !!state.flags.captain, num = state.player.number, since = numberSince(state);
+  return { heirA: f.heirs?.a || "후배", heirB: f.heirs?.b || "후배", heirC: f.heirs?.coach || "후배",
+    armItem: cap ? "주장 완장" : `등번호 ${num}번`,
+    armText: cap ? "라커룸 정리를 마치고 나오는데 감독님이 부르셨다. 1년 동안 찼던 주황색 주장 완장을 손에 쥐여 주신다."
+      : `라커룸 정리를 마치고 나오는데 감독님이 부르셨다. 손에 ${wornFor(since)} 입은 ${num}번 유니폼이 들려 있다.` };
+}
+// 고른 후배 (완장 이벤트의 mark: heir_a / heir_b / heir_c)
+function heirOf(state) {
+  const h = state.finale?.farewell?.heirs, m = state.marks || {};
+  if (!h) return null;
+  const name = m.heir_a ? h.a : m.heir_b ? h.b : m.heir_c ? h.coach : null;
+  return name ? { name, item: state.flags.captain ? "주장 완장" : `등번호 ${state.player.number}번`, by: m.heir_c ? "coach" : "me" } : null;
+}
+
+// 엔딩·요약에 쓰는 한 줄들
+function finaleSummary(state) {
+  const f = state.finale;
+  if (!f) return null;
+  const callLabel = { u15: "U-15 대표 (한일 교류전)", golden: "골든에이지 훈련", allstar: "리그 올스타전" }[f.call?.tier] || null;
+  const t = taskStatus(state);
+  return { call: f.call?.tier || null, callLabel, callPlayed: !!f.call?.played, callResult: f.call?.played ? `${f.call.gf}:${f.call.ga}` : null,
+    school: f.trial?.cup?.school?.name || null, task: t ? { label: t.label, done: !!t.done, now: t.now, target: t.target } : null,
+    farewell: f.farewell?.played ? { opp: f.farewell.opp, gf: f.farewell.gf, ga: f.farewell.ga } : null,
+    heir: heirOf(state) };
+}
+
+// ── 경기 전 미팅 (advice.js meetingScript 에서) ─
+// 말하는 사람: assist·coach (modals.js 미팅 창은 sc.who 로 이름·얼굴을 바꿈)
+function finaleMeeting(state, fx) {
+  const p = state.player, gv = given(p.name);
+  const L = [], A = t => L.push({ who: "assist", t }), C = t => L.push({ who: "coach", t }), N = t => L.push({ who: "nar", t });
+  const staffWho = s => ({ assist: { name: s.assistant, face: s.assistantFace }, coach: { name: s.coach, face: s.coachFace } });
+  const power = d => (d > 1.2 ? "한 수 위" : d > -0.5 ? "비슷함" : "우리가 앞섬");
+  if (fx.finale === "farewell") {
+    N(pick(FAREWELL.meetingNar));
+    A(fillF(pick(FAREWELL.assist), { opp: fx.opponent.name }));
+    C(pick(FAREWELL.coach));
+    const met = state.record.matches.filter(m => m.opponent === fx.opponent.name).length;
+    const card = { title: fx.opponent.name, sub: FAREWELL.card.sub, rows: [["상대", fx.opponent.name], ["3년 동안", `${met}번 만남`], ["우리", FAREWELL.card.us]],
+      ...(state.nemesis?.team === fx.opponent.name ? { note: `맞수 ${state.nemesis.name}의 학교` } : {}) };
+    const choices = [
+      { label: "\"마지막까지 후배들한테 부끄럽지 않게 뛰겠습니다\"", who: "coach", reply: "그거면 됐다. 너는 3년 동안 한 번도 부끄러운 적 없었다.",
+        buff: { tag: null, bonus: 0.015, label: "모든 선택 성공률 +1.5%p" }, fx: { morale: 3 } },
+      { label: "후배들 한 명 한 명과 주먹을 맞댄다", who: "assist", reply: "…그래. 오늘은 그런 날이다. 가자.",
+        buff: { tag: "pass", bonus: 0.03, label: "패스 선택 성공률 +3%p" }, fx: { s: { "mental.teamwork": 0.3 } } },
+      { label: "말없이 운동장을 한 바퀴 돈다", who: "coach", reply: "다 봤다. 오늘은 네 마음대로 해라.",
+        buff: { tag: "shoot", bonus: 0.025, label: "슈팅 선택 성공률 +2.5%p" }, fx: { s: { "mental.composure": 0.3 } } },
+    ];
+    return { lines: L, card, choices, coach: "김 감독", assistant: "정 코치" };
+  }
+  const trial = fx.finale === "trial";
+  const cup = trial ? state.finale?.trial?.cup : state.finale?.call?.cup;
+  if (!cup) return null;
+  const v = { given: gv, nem: cup.nemName || "", school: cup.school?.name || "" };
+  if (trial) {
+    N(fillF(pick(TRIAL.meetingNar), v));
+    A(pick(TRIAL.assist)); C(pick(TRIAL.coach));
+  } else {
+    const M = SEL_MEETING[cup.tier];
+    N(pick(M.nar));
+    if (cup.nemSide === "mate") N(fillF(M.nem, v));
+    else if (cup.nemSide === "foe" && M.nemFoe) N(fillF(M.nemFoe, v));
+    A(pick(M.assist)); A(fillF(pick(M.me), v)); C(pick(M.coach));
+  }
+  const d = fx.opponent.strength - cup.str * 0.6 - 20;
+  const sub = trial ? TRIAL.card.sub : SEL_MEETING[cup.tier].card.sub, us = trial ? fillF(TRIAL.card.us, v) : SEL_MEETING[cup.tier].card.us;
+  const card = { title: fx.opponent.name, sub, rows: [["상대", fx.opponent.name], ["전력", power(d)], ["우리", us]] };
+  const choices = trial ? [
+    { label: "\"형들한테 안 밀리겠습니다\"", who: "coach", reply: "말은 쉽다. 첫 경합에서 보여 줘라.", buff: { tag: "physical", bonus: 0.03, label: "몸싸움 선택 성공률 +3%p" }, fx: { morale: 2 } },
+    { label: "1학년 형들한테 먼저 인사하고 이름을 묻는다", who: "assist", reply: "잘했다. 여기선 그게 제일 먼저다.", buff: { tag: "pass", bonus: 0.03, label: "패스 선택 성공률 +3%p" }, fx: { s: { "mental.teamwork": 0.3 } } },
+    { label: "\"배우러 왔습니다\"", who: "coach", reply: "좋다. 그 말 입학해서도 잊지 마라.", buff: { tag: null, bonus: 0.015, label: "모든 선택 성공률 +1.5%p" }, fx: { s: { "student.attitude": 0.5 } } },
+  ] : [
+    { label: SEL_ANSWER.pride[cup.tier], who: "coach", reply: SEL_ANSWER.prideReply[cup.tier], buff: { tag: null, bonus: 0.015, label: "모든 선택 성공률 +1.5%p" }, fx: { morale: 3 } },
+    { label: SEL_ANSWER.talk, who: "assist", reply: SEL_ANSWER.talkReply[cup.tier], buff: { tag: "pass", bonus: 0.03, label: "패스 선택 성공률 +3%p" }, fx: { s: { "mental.teamwork": 0.3 } } },
+    p.position === "FW" ? { label: "\"첫 골은 제가 넣겠습니다\"", who: "coach", reply: "말했으면 넣어라. 못 넣어도 고개는 들고.", buff: { tag: "shoot", bonus: 0.025, label: "슈팅 선택 성공률 +2.5%p" }, fx: { s: { "mental.confidence": 0.3 } } }
+      : { label: "\"뒤는 제가 받치겠습니다\"", who: "coach", reply: "좋다. 뒤가 든든하면 앞에서 마음껏 뛴다.", buff: { tag: "defend", bonus: 0.025, label: "수비 선택 성공률 +2.5%p" }, fx: { s: { "mental.teamwork": 0.3 } } },
+  ];
+  return { lines: L, card, choices, coach: cup.staff.coach, assistant: cup.staff.assistant, who: staffWho(cup.staff),
+    scene: cup.tier === "allstar" ? "ev_prematch" : "bg_stadium" };   // 고흥FC 라커룸 그림 대신 경기장 (올스타는 김 감독이라 그대로)
+}
+
+// 경기 뒤 단톡방·감독 한마디 (advice.js matchMails 에서)
+function finaleChat(state, fx, res) {
+  const r = res.result === "승" ? "win" : res.result === "무" ? "draw" : "lose";
+  if (fx.finale === "farewell") return chatText(state, FAREWELL.chat);
+  if (fx.finale === "trial") return null;                        // 예비 고1은 과제 메일과 함께 따로 보냄
+  return SEL_CHAT[fx.finale] ? chatText(state, SEL_CHAT[fx.finale][r]) : null;
+}
+
+return { FIN_AT, finaleOf, fillF, CALL_NEED, callScore, callTier, makeCall, finaleFixture, finaleCup, finaleWeekly, finaleAfter, taskStatus, finaleGraduate, heirsOf, numberSince, finaleVars, heirOf, finaleSummary, finaleMeeting, finaleChat, FAREWELL };
+})();
+(__fix["js/engine/finale.js"] || []).forEach(f => f());
+
 // ── js/engine/season.js
 __m["js/engine/season.js"] = (function () {
 const {LEAGUE_OPPONENTS, NATIONAL_OPPONENTS, HIGH_SCHOOLS, HS_TIERS, ELEMENTARY_OPPONENTS} = __m["data/world.js"];
@@ -1899,7 +3362,9 @@ const {rand, normal, shuffle, chance, weighted, pick, int} = __m["js/rng.js"];
 const {ovr} = __m["js/engine/team.js"];
 const {jnFixture, jnAfter} = __m["js/engine/jn.js"];
 const {markAwardsDue} = __m["js/engine/awards.js"];
+const {finaleFixture, finaleAfter} = __m["js/engine/finale.js"];
 // 시즌 운영: 주말리그 순위표, 전국대회 조별리그·토너먼트, 진학 연습경기 상대 정하기
+
 
 
 
@@ -2017,6 +3482,8 @@ function clubFixture(state, info) {
     return { ...base, opponent: opp };
   }
 
+  // 중3 리그가 끝난 뒤 연습경기 자리: 소집 경기·예비 고1·고흥FC 마지막 경기 (§140)
+  if (m.comp === "friendly" && info.grade === 3) { const f = finaleFixture(state, info, base); if (f) return f; }
   // 연습경기 / 진학 연습경기
   let isHs = m.comp === "hs";
   if (m.comp === "friendly" && m.hsChance) {
@@ -2116,6 +3583,7 @@ function applyResult(state, fx, gf, ga, { shootoutWin = null, rating = null, my 
   if (fx.comp === "jn") notes.push(...jnAfter(state, fx, gf, ga, shootoutWin, rating));
   if (fx.comp === "hs") notes.push(...scoutAfter(state, fx, rating, my, gf, ga));
   if (fx.elementary) notes.push(...elementaryAfter(state, fx, rating, my, gf, ga));
+  if (fx.finale) notes.push(...finaleAfter(state, fx, gf, ga, rating, my));
   return notes;
 }
 
@@ -4579,485 +6047,6 @@ return { OUTCOMES, SITUATIONS, LINES, FLOW, HALFTIME_TALK, HT_TALK, PLAYS, BREAK
 })();
 (__fix["data/match.js"] || []).forEach(f => f());
 
-// ── data/messages.js
-__m["data/messages.js"] = (function () {
-const {turnInfo} = __m["js/engine/calendar.js"];
-// 일상 메시지. 한 주가 끝나면 가끔 하나씩 옵니다. 자유롭게 고치거나 더하셔도 됩니다.
-//
-// from : mom 엄마, dad 아빠, teacher 담임, coach 감독, assist 코치, group 단톡방, news 고흥 소식,
-//        friend 단짝 친구, rival 라이벌, mentor 멘토 선배, junior 후배
-// when : months 달 / grades 학년 (없으면 언제나)
-// cond : 게임 상태를 보고 true일 때만
-// school: true면 학기 중에만 (방학에는 숙제·급식·수업 이야기가 오지 않음)
-// body 안의 {name} 나, {friend} {rival} {mentor} {junior} {mate} 동료, {coach} {assistant} {teacher}
-// {name|이/가} 처럼 쓰면 받침에 맞는 조사가 붙습니다.
-
-
-// 이번 주에 경기가 있는지 / 이번 주가 시험 주간인지 / 시험이 막 끝났는지
-const matchWeek = s => !!turnInfo(s)?.match;
-const examWeek = s => { const n = turnInfo(s); return !!n?.exam && !n.exam.free; };
-const afterExam = s => !!s.lastExam && s.calendar.turn - s.lastExam.turn <= 1;
-// 지난주에 치른 경기 (없거나 오래됐으면 null)
-const last = s => { const m = s.record.matches.at(-1); return m && m.turn >= s.calendar.turn - 1 ? m : null; };
-
-const LIFE = [
-  // ── 엄마 ──
-  { id: "mom_food", from: "mom", title: "냉장고 열어 봐", body: "닭가슴살 삶아 놨어\n컵라면 먹지 말고잉\n\n밥 두 공기. 꼭." },
-  { id: "mom_rain", from: "mom", when: { months: [6, 7, 8] }, title: "우산 챙겼어?", body: "오후에 비 온단다 ☔\n젖은 채로 버스 타지 말고 엄마 불러잉" },
-  { id: "mom_cold", from: "mom", when: { months: [12, 1, 2] }, title: "목도리", body: "현관에 목도리 걸어 놨어\n운동장 바람 장난 아니랑께\n감기 걸리면 너만 손해야" },
-  { id: "mom_laundry", from: "mom", title: "유니폼", body: "주황색 유니폼 흙물이 안 빠져 😅\n벗자마자 물에 담가 놔\n엄마 손목 나간다잉" },
-  { id: "mom_proud", from: "mom", cond: s => (s.record.goals || 0) >= 3, title: "아빠가 자랑하더라", body: "아빠가 회사에서 니 골 영상 보여 주고 다닌대\n모른 척해 줘\n엄청 좋아하셔 ㅎㅎ" },
-  { id: "mom_sleep", from: "mom", cond: s => s.player.condition.fatigue >= 50, title: "불 끄고 자", body: "새벽 1시에 방에 불 켜져 있던디\n폰 보는 거 다 알아\n키는 잘 때 크는 거여" },
-  { id: "mom_exam", from: "mom", cond: examWeek, title: "시험 기간이지?", body: "시험 끝나면 먹고 싶은 거 말해\n고기든 회든\n\n대신 이번 주는 폰 엄마한테 맡기자잉" },
-  // ── 아빠 ──
-  { id: "dad_watch", from: "dad", cond: matchWeek, title: "이번 주 경기", body: "이번 주는 아빠가 꼭 보러 간다.\n관중석에서 소리 지르는 아재 있으면 아빠다.\n창피해하지 말고잉." },
-  { id: "dad_boots", from: "dad", cond: s => s.calendar.turn > 10, title: "축구화", body: "축구화 밑창 다 닳았드라.\n주말에 순천 가서 하나 보자.\n…너무 비싼 건 안 된다." },
-  { id: "dad_fish", from: "dad", when: { months: [9, 10] }, title: "녹동항", body: "주말에 녹동항 가서 전어 먹자.\n가을 전어는 집 나간 며느리도 돌아온다 안 하드냐.\n훈련 끝나고 와라." },
-  { id: "dad_talk", from: "dad", cond: s => s.player.condition.morale < 45, title: "아빠도 그랬다", body: "아빠도 회사 처음 들어가서 2년 동안 일다운 일 하나 못 맡았다.\n그때 그만뒀으면 지금 니한테 할 말도 없었것제.\n\n밥 먹고 산책이나 하자." },
-  // ── 친구 ──
-  { id: "fr_pcroom", from: "friend", title: "ㅋㅋㅋ", body: "야\n훈련끝나고 pc방ㄱ?\n1시간만\n너 피파는 실제랑 다른지 보자 ㅋㅋ" },
-  { id: "fr_homework", from: "friend", school: true, title: "수학 숙제 몇 쪽까지야", body: "야야\n숙제 62쪽까지임 64쪽까지임??\n진짜 몰라서 그럼\n빨리 ㅠㅠ" },
-  { id: "fr_goal", from: "friend", cond: s => last(s)?.goals > 0, title: "야 미쳤다", body: "야 니 골 영상 단톡에 돌고있음 ㅋㅋㅋ\n반애들 다봄\n내일 사인해줘라 ㄹㅇ" },
-  { id: "fr_bench", from: "friend", cond: s => last(s)?.status === "bench", title: "괜찮냐", body: "오늘 못뛰어서 속상하지\n다음엔 뛰겠지 뭐\n떡볶이 ㄱ 내가쏨" },
-  { id: "fr_crush", from: "friend", school: true, title: "비밀인데", body: "야\n도서부 걔 있잖아\n걔가 너 축구하는거 보러 운동장 왔었대\nㄹㅇ임\n나한테 들었다고 하지마라 ㅋㅋ" },
-  { id: "fr_cafe", from: "friend", when: { months: [7, 8] }, title: "덥다", body: "더워 죽겠다 진짜\n훈련끝나고 편의점앞 ㄱ\n아이스크림 먹으면서 바닷바람 맞자" },
-  // ── 라이벌 ──
-  { id: "rv_challenge", from: "rival", title: "내일 일찍 나와", body: "내일 7시 운동장.\n슈팅 100개. 지는 사람 음료수.\n안 오면 진 걸로 한다 ㅋ" },
-  { id: "rv_respect", from: "rival", cond: s => last(s)?.rating >= 7.5, title: "…", body: "오늘 좀 하더라.\n인정은 오늘만." },
-  { id: "rv_number", from: "rival", when: { grades: [2] }, title: "내년에", body: "내년 10번 내 거다.\n미리 말해 둠 ㅋ" },
-  // ── 멘토 선배 ──
-  { id: "mt_tip_first", from: "mentor", title: "첫 터치", body: "공 받기 전에 어깨 너머로 한 번 봐라. 받고 나서 보면 늦다. 이것만 고쳐도 반은 간다." },
-  { id: "mt_tip_rest", from: "mentor", cond: s => s.player.condition.fatigue >= 60, title: "형 말 들어", body: "나도 1학년 때 매일 개인훈련 했다가 발목 나갔다. 쉬는 것도 훈련이다. 이번 주 하루는 그냥 자라." },
-  { id: "mt_shoes", from: "mentor", title: "축구화 끈", body: "경기 전에 축구화 끈 두 번 묶어라. 나 작년 결승에서 끈이 풀려서 결정적인 찬스를 놓쳤다. 아직도 생각난다." },
-  { id: "mt_exam", from: "mentor", cond: afterExam, title: "성적표 나왔냐", body: "형 작년에 공부 안 해서 대회 하나 못 나갔다. 너는 그러지 마라. 진짜 후회한다." },
-  // ── 후배 ──
-  { id: "jr_thanks", from: "junior", title: "형!!", body: "형 오늘 알려 주신 대로 해 봤는데 코치님이 잘했다고 하셨어요!! 감사합니다 ㅠㅠ" },
-  { id: "jr_ask", from: "junior", title: "질문 있어요", body: "형 혹시 왼발 연습 어떻게 하셨어요? 저 왼발로 차면 공이 자꾸 옆으로 가요…" },
-  { id: "jr_scared", from: "junior", title: "형 저 이번 주 선발이래요", body: "떨려서 잠이 안 와요. 형은 처음 선발 때 어땠어요?" },
-  // ── 담임 선생님 ──
-  { id: "tc_notice", from: "teacher", title: "가정통신문", body: "내일까지 가정통신문 회신서 가져오기. 축구부라고 안 봐준다. 부모님 서명 꼭 받아 오고." },
-  { id: "tc_cleaning", from: "teacher", title: "청소 당번", body: "이번 주 교실 청소 당번이다. 훈련 때문에 바쁜 건 아는데, 반 친구들이 대신하면 서운하겠지?" },
-  { id: "tc_book", from: "teacher", title: "이번 주 한 문장", body: "\"넘어지는 건 실패가 아니다. 그대로 누워 있는 게 실패다.\"\n\n국어 시간에 읽은 문장인데, 너 생각나서 보낸다." },
-  { id: "tc_good", from: "teacher", cond: s => (s.relations.teacher ?? 50) >= 65, title: "수업 시간에", body: "요즘 수업 시간에 눈빛이 달라졌더라. 피곤할 텐데 대단하다. 선생님이 다 보고 있어." },
-  { id: "tc_seat", from: "teacher", when: { months: [3, 9] }, title: "자리 바꾸기", body: "이번 달 자리 바꾼다. 창가 자리 원하면 일찍 와. 운동장 보이는 자리 좋아하잖아." },
-  // ── 친구 (추가) ──
-  { id: "fr_lunch", from: "friend", school: true, title: "급식 뭐 나와?", body: "내일 급식 돈까스임!!!\n아침훈련땜에 늦으면 내가 니꺼까지 챙겨둠 ㅋㅋ" },
-  { id: "fr_game", from: "friend", cond: s => last(s)?.result === "승", title: "이겼다 ㅋㅋ", body: "반단톡에 벌써 결과 올라옴 ㅋㅋ\n다들 니얘기중\n내일 학교오면 좀 으쓱해도 됨" },
-  { id: "fr_loss", from: "friend", cond: s => last(s)?.result === "패", title: "괜찮아?", body: "오늘 진거 너무 오래 생각하지마\n니 이럴때 말 안하는거 앎\n그냥 편의점앞으로 나와\n말 안해도 됨" },
-  { id: "fr_exam_after", from: "friend", cond: afterExam, title: "시험 끝!!!", body: "시험 끝!!!!!\n오늘은 축구얘기 금지 공부얘기도 금지\n노래방 ㄱㄱ" },
-  { id: "fr_sleepy", from: "friend", school: true, cond: s => s.player.condition.fatigue >= 55, title: "야 너 수업 시간에", body: "니 오늘 3교시에 졸다가 이름 불렸잖아 ㅋㅋㅋㅋ\n훈련 너무 빡센거 아님?" },
-  // ── 라이벌 (추가) ──
-  { id: "rv_loss", from: "rival", cond: s => last(s)?.rating != null && last(s).rating < 6, title: "오늘", body: "오늘… 나도 별로였다.\n다음 주는 둘 다 잘하자.\n이런 말 처음이니까 캡처하지 마라." },
-  { id: "rv_extra", from: "rival", title: "봤냐", body: "나 어제 혼자 남아서 프리킥 50개 찼다.\n너는 뭐 했냐 ㅋ" },
-  { id: "rv_start", from: "rival", cond: s => last(s)?.status === "start", title: "선발", body: "이번엔 니가 선발이네.\n다음엔 내 차례다." },
-  // ── 멘토 선배 (추가) ──
-  { id: "mt_bus", from: "mentor", title: "원정 버스", body: "원정 가는 버스에서는 자라. 휴대폰 보지 말고. 경기 전 30분이 그날 다리를 정한다." },
-  { id: "mt_bench", from: "mentor", cond: s => ["bench", "sub"].includes(last(s)?.status), title: "형도 그랬다", body: "형도 1학년 땐 물병만 날랐다. 근데 벤치에서 본 게 나중에 다 쓸모 있더라. 형들 움직임 하나만 훔쳐 와라." },
-  { id: "mt_goal", from: "mentor", cond: s => last(s)?.goals > 0, title: "골 축하한다", body: "골 넣은 날일수록 집에 가서 잘 자라. 들뜬 채로 다음 경기 가면 꼭 탈 난다. 축하는 오늘까지만." },
-  { id: "mt_tour", from: "mentor", when: { months: [7, 1] }, title: "대회 전에", body: "대회는 조별리그 첫 경기가 반이다. 첫 경기에서 몸이 풀리면 끝까지 간다. 긴장되면 형한테 와라." },
-  // ── 후배 (추가) ──
-  { id: "jr_snack", from: "junior", title: "형 간식", body: "형! 저희 엄마가 훈련 끝나고 다 같이 먹으라고 바나나 한 박스 보내셨어요!! 형이 나눠 주세요 ㅎㅎ" },
-  { id: "jr_goal", from: "junior", cond: s => last(s)?.goals > 0, title: "형 골 미쳤어요", body: "형 골 장면 벤치에서 봤는데 소리 질렀어요 ㅠㅠ 저도 그렇게 차 보고 싶어요. 다음에 알려 주세요!!" },
-  { id: "jr_lost", from: "junior", cond: s => last(s)?.result === "패", title: "형…", body: "오늘 진 거 제 실수 때문인 것 같아서 잠이 안 와요. 형은 이럴 때 어떻게 해요?" },
-  { id: "jr_number", from: "junior", when: { grades: [3] }, title: "형 등번호", body: "형 졸업하면 형 등번호 제가 달아도 돼요? 아직 아무한테도 말 안 했어요 ㅎㅎ" },
-  // ── 선생님·가족 (추가) ──
-  { id: "tc_praise_exam", from: "teacher", cond: s => s.lastExam && s.lastExam.score >= 70 && s.calendar.turn - s.lastExam.turn <= 2, title: "시험 잘 봤더라", body: "이번 시험 생각보다 잘 봤더라. 훈련하면서 공부한 거 다 보인다. 감독님께 자랑해도 되겠다." },
-  { id: "tc_tired", from: "teacher", cond: s => s.player.condition.fatigue >= 65, title: "보건실 다녀와", body: "얼굴이 많이 안 좋다. 5교시 체육은 빠지고 보건실 가서 좀 쉬어라. 체육 선생님께는 말해 둘게." },
-  { id: "dad_away", from: "dad", when: { months: [7, 8, 1, 2] }, title: "대회 응원", body: "대회 기간에 맞춰 휴가 냈다.\n관중석에 있을 거다.\n…다치지만 마라잉." },
-  // ── 감독·코치 ──
-  { id: "co_video", from: "assist", cond: s => last(s)?.minutes > 0, title: "영상 보내 줌", body: "지난 경기에서 네가 나온 장면만 잘라서 보냈다. 공 받기 전 위치를 봐라. 반 발짝만 앞에 있었으면 됐다." },
-  { id: "co_early", from: "coach", cond: s => s.relations.coach >= 65, title: "내일 15분 일찍", body: "내일 훈련 15분 일찍 나와라. 따로 할 얘기 있다. 혼나는 거 아니다." },
-  { id: "co_diet", from: "assist", title: "음료수 그만", body: "운동장 옆 자판기 탄산 그만 마셔라. 다 보인다. 물 마셔라 물." },
-  { id: "co_weather", from: "assist", when: { months: [7, 8] }, title: "폭염 주의", body: "낮 훈련은 4시 이후로 미룬다. 물병 두 개 챙겨라. 어지러우면 바로 말하고." },
-  { id: "co_quote", from: "coach", title: "한마디", body: "잘하는 선수는 많다. 끝까지 하는 선수는 적다. 오늘 훈련에서 끝까지 뛴 사람이 누군지 나는 안다." },
-  // ── 단톡방 ──
-  { id: "gp_bus", from: "group", cond: matchWeek, title: "버스 시간 공지", body: "{assistant}: 이번 주 원정 버스 7시 30분 학교 정문 출발. 늦으면 놓고 간다. 진짜로.\n\n{mate}: 넵!!\n\n{mate2}: 7시 30분 실화냐…" },
-  { id: "gp_birthday", from: "group", cond: s => !!s.relations.people?.mentor, title: "생일 축하 🎂", body: "{mate}: 오늘 {mate2} 생일임!!\n\n{assistant}: 축하한다. 내일 훈련 끝나고 초코우유 돌린다.\n\n{mate2}: 코치님 감사합니다 ㅠㅠ" },
-  { id: "gp_meme", from: "group", title: "ㅋㅋㅋㅋ", body: "{mate}: (어제 연습경기에서 헛발질하는 {mate2} 사진)\n\n{mate2}: 야 지워라\n\n{mate}: 이미 프사함 ㅋㅋ" },
-  { id: "gp_lost", from: "group", title: "분실물", body: "{assistant}: 운동장에 정강이 보호대 한 짝 떨어져 있었다. 이름 없음. 주인 찾아가라.\n\n{mate}: 저거 {mate2} 거 같은데요" },
-  { id: "gp_rain", from: "group", when: { months: [6, 7, 8, 9] }, title: "우천 훈련", body: "{assistant}: 오늘 비 와서 체육관에서 한다. 실내화 챙겨.\n\n{mate}: 풋살 하나요?!\n\n{assistant}: 체력이다." },
-  // ── 고흥 소식 ──
-  { id: "nw_yuja", from: "news", when: { months: [11, 12] }, title: "고흥 유자 수확철", body: "고흥 유자 수확이 한창이다. 엄마가 유자차 담근다고 주말에 손 좀 보태라고 하셨다." },
-  { id: "nw_rocket", from: "news", title: "나로우주센터 소식", body: "나로우주센터에서 발사 준비 소식이 들려왔다. 반 아이들이 그날 운동장에서 하늘을 보자고 난리다." },
-  { id: "nw_palyeong", from: "news", when: { months: [4, 5, 10] }, title: "팔영산 산행", body: "주말에 팔영산 등산하는 사람들이 많다. 감독님이 '다음 체력 훈련은 저기다'라고 하셨다는 소문이 돈다." },
-  { id: "nw_fest", from: "news", when: { months: [10] }, title: "지역 축제", body: "읍내에서 축제가 열린다. 단톡방이 '훈련 몇 시에 끝나요'로 도배됐다." },
-  { id: "nw_sunset", from: "news", when: { months: [9, 10, 11] }, title: "고흥만 노을", body: "고흥만 방조제에 노을 보러 오는 사람이 많아졌다. 훈련 끝나고 돌아오는 버스 창밖이 온통 주황색이다.\n\n우리 유니폼 색이랑 똑같다고 누가 그랬다." },
-  { id: "nw_ssukseom", from: "news", when: { months: [4, 5] }, title: "쑥섬에 꽃이 폈다", body: "쑥섬 꽃길이 한창이라고 동네가 들썩인다. 엄마가 주말에 배 타고 들어가 보자고 하신다. 훈련 없는 날이면." },
-  { id: "nw_bridge", from: "news", when: { months: [5, 6, 9] }, title: "거금대교 자전거길", body: "거금대교 자전거길을 새로 단장했다는 소식. 체력 훈련 삼아 다리 건너 보자는 말이 단톡방에 올라왔다." },
-  // ── 친구 (더) ──
-  { id: "fr_test", from: "friend", school: true, cond: examWeek, title: "범위 어디까지?", body: "국어 범위 소설 두편 맞지?\n나 하나만 읽음 ㅋㅋ\n줄거리 요약해줄사람 구함" },
-  { id: "fr_rain", from: "friend", when: { months: [6, 7] }, title: "비 오는데 훈련함?", body: "이 비에 훈련이라니…\n끝나고 분식집 ㄱ\n어묵국물로 몸 녹이자" },
-  { id: "fr_tv", from: "friend", title: "어제 경기 봤냐", body: "어제 국대경기 마지막골 봤냐 ㄷㄷ\n너도 언젠가 저런거 넣어라\n그럼 니 초딩때 사진 팔거임 ㅋㅋ" },
-  { id: "fr_bday_plan", from: "friend", school: true, title: "체육 시간", body: "체육시간 축구 우리팀 하자\n너 있으면 무조건 이김\n대신 살살해라 애들 운다 ㅋㅋ" },
-  { id: "fr_future", from: "friend", when: { grades: [3] }, title: "진로 상담 했냐", body: "나 오늘 진로상담했는데\n아직도 뭐할지 모르겠음\n너는 하고싶은게 확실해서 좋겠다\n…진심임" },
-  // ── 멘토 선배 ──
-  { id: "mt_examtip", from: "mentor", cond: examWeek, title: "시험 기간 팁", body: "시험 기간엔 저녁 훈련 끝나고 바로 씻고 한 시간만 책 봐라. 두 시간 하려다 0시간 한다. 경험담이다." },
-  { id: "mt_hs", from: "mentor", when: { grades: [2, 3] }, title: "고등학생 형들이랑 해 보니까", body: "고등학교 형들이랑 연습경기 해 보니까 기본기 안 다진 애들이 제일 먼저 밀리더라.\n\n화려한 거 말고 패스, 퍼스트 터치. 그게 다다." },
-  { id: "mt_food", from: "mentor", title: "편의점 말고", body: "훈련 끝나고 편의점 컵라면 그만 먹어라. 나도 그러다 2학년 때 체력 바닥났다. 집밥이 최고다." },
-  // ── 후배 ──
-  { id: "jr_pass", from: "junior", when: { grades: [2, 3] }, title: "형!", body: "형 저 오늘 패스 연습 같이 해 주실 수 있어요? 코치님이 형한테 배우라고 하셨어요!!" },
-  { id: "jr_water", from: "junior", when: { grades: [2, 3] }, title: "물통 당번", body: "형, 내일 물통 당번 저인데 몇 개 챙겨야 돼요? 지난번에 모자라서 혼났어요 ㅠ" },
-  { id: "jr_fear", from: "junior", when: { grades: [2, 3] }, title: "감독님 무서워요", body: "형도 1학년 때 감독님 무서웠어요? 저 오늘 혼나서 아직도 심장 뛰어요…" },
-  // ── 라이벌 ──
-  { id: "rv_hello", from: "rival", title: "{rival}", body: "다음 주 청백전 너랑 반대편이더라.\n안 봐준다.\n원래도 안 봐줬지만 ㅋ" },
-  { id: "rv_goal", from: "rival", cond: s => last(s)?.goals > 0, title: "봤다", body: "오늘 골 운 좋았네 ㅋ\n…솔직히 잘 찼다. 비밀이다." },
-  { id: "rv_injury", from: "rival", cond: s => !!s.player.condition.injury, title: "발목은", body: "다친 데 어떠냐.\n빨리 와라.\n너 없이 주전 경쟁하면 재미없다." },
-  // ── 출신마다 (HANDOFF 29절) ──
-  { id: "o_rk_mom", from: "mom", when: { grades: [1] }, cond: s => s.player.growthType === "rookie" && s.player.condition.morale < 65, title: "처음엔 다 그래",
-    body: "저녁 먹다가 한숨을 세 번 쉬더라\n축구 시작한 지 몇 달 됐다고 그래\n엄마도 운전 처음 배울 때 주차만 한 달 했어\n\n내일 아침엔 계란말이 해 줄게 🍳" },
-  { id: "o_rk_friend", from: "friend", when: { grades: [1, 2] }, cond: s => s.player.growthType === "rookie", title: "리프팅 몇 개 됨?",
-    body: "니 요즘 쉬는시간마다 복도에서 공 튀기더라 ㅋㅋ\n몇개됨?\n나 어제 12개함\n지는사람 아이스크림 쏘기 ㄱ" },
-  { id: "o_ace_dad", from: "dad", when: { grades: [1, 2] }, cond: s => s.player.growthType === "ace", title: "초등학교 감독님",
-    body: "마트에서 초등학교 감독님 만났다.\n중학교 가서 고생한다 했드니 웃으시면서 '걔는 원래 늦게 웃는다' 하시드라.\n\n뭔 뜻인지는 모르것는디, 아빠는 쪼까 좋드라." },
-  { id: "o_ace_junior", from: "junior", when: { grades: [2, 3] }, cond: s => s.player.growthType === "ace", title: "형 진짜예요?",
-    body: "형 초등학교 때 득점왕이었다는 거 진짜예요? 저희 초등학교 복도에 아직 형 사진 붙어 있어요 ㅋㅋ 다음에 슈팅 좀 알려 주세요!" },
-  { id: "o_jg_friend", from: "friend", school: true, cond: s => s.player.growthType === "jokgu", title: "점심때 한 판?",
-    body: "체육쌤이 니 족구하는거 보고 '쟤는 축구부가 아니라 족구부'래 ㅋㅋㅋ\n점심때 한판ㄱ?\n네트 내가 쳐놓음" },
-  { id: "o_jg_mom", from: "mom", when: { grades: [1] }, cond: s => s.player.growthType === "jokgu", title: "거실 사진",
-    body: "거실에 걸린 족구부 단체 사진 있지\n그 옆에 자리 하나 비워 놨어\n\n축구부 사진 나오면 꼭 한 장 받아 와잉" },
-  { id: "o_cl_dad", from: "dad", when: { grades: [1] }, cond: s => s.player.growthType === "club", title: "광주 갈 일",
-    body: "다음 달에 아빠 광주 갈 일 있는디 같이 갈래.\n싫으면 안 가도 된다.\n…그냥 물어본 거다." },
-  { id: "o_cl_mentor", from: "mentor", cond: s => s.player.growthType === "club", title: "첫 터치",
-    body: "너 패스 받는 거 보니까 어디서 제대로 배운 티 나더라. 클럽 출신이라며? 첫 터치 좀 알려 줘라. 대신 몸싸움은 내가 알려 줌 ㅋㅋ" },
-  // ── 늦게 피는 꽃이 드러난 뒤 ──
-  { id: "o_bloom_friend", from: "friend", when: { grades: [3] }, cond: s => s.player.traits.includes("lateBloom"), title: "너 키 뭐임",
-    body: "방학 끝나고 보니까 니 나보다 커졌더라 ㅋㅋ\n뭐 먹었냐 진짜\n반애들 전학생인줄 알았대" },
-  { id: "o_bloom_mom", from: "mom", when: { grades: [3] }, cond: s => s.player.traits.includes("lateBloom"), title: "바지가 또",
-    body: "교복 바지가 또 짧아졌네\n작년에 산 건디\n이번 주에 수선 맡길게\n\n밥 더 먹어. 크는 데 다 들어가는 갑다" },
-  // ── 단톡방 ──
-  { id: "gr_photo", from: "group", title: "단체 사진", body: "{mate}: 오늘 훈련 끝나고 찍은 단체 사진 올림\n\n{mate2}: 나 눈 감음 ㅡㅡ 다시 찍자\n\n{assistant}: 다시 안 찍는다" },
-  { id: "gr_late", from: "group", title: "누가 지각함", body: "{assistant}: 오늘 지각한 사람 운동장 다섯 바퀴. 본인은 알 거다\n\n{mate}: …\n\n{mate2}: ㅋㅋㅋㅋ" },
-  { id: "gr_rain", from: "group", when: { months: [6, 7, 8] }, title: "훈련 취소?", body: "{mate}: 비 오는데 훈련 함?\n\n{assistant}: 한다. 비 온다고 경기 취소 안 된다\n\n{mate2}: ㅠㅠ" },
-  { id: "gr_snack", from: "group", title: "간식", body: "{assistant}: 오늘 감독님이 통닭 쏘신다. 훈련 끝나고 다 남아라\n\n{mate}: 감독님 사랑합니다\n\n{mentor}: 1학년들 먼저 먹어라" },
-  { id: "gr_cold", from: "group", when: { months: [12, 1, 2] }, title: "핫팩", body: "{mate2}: 핫팩 남는 사람?\n\n{mate}: 나 세 개 있음\n\n{assistant}: 핫팩 붙이고 뛰다 화상 입는다. 주머니에만 넣어라" },
-  { id: "gr_bus", from: "group", title: "원정 버스", body: "{assistant}: 내일 원정 버스 7시 출발. 7시 1분에 오면 걸어서 와라\n\n{mate}: 넵!!\n\n{mate2}: 알람 세 개 맞춤" },
-  // ── 담임 선생님 ──
-  { id: "tc_note", from: "teacher", school: true, title: "알림장", body: "이번 주 금요일까지 진로 희망 조사서 제출입니다. 축구부 친구들은 훈련 일정 때문에 조금 늦어도 괜찮으니 꼭 내 주세요." },
-  { id: "tc_book2", from: "teacher", school: true, title: "책 한 권", body: "운동하느라 바쁘겠지만, 한 달에 책 한 권은 읽자. 선생님이 교실 뒤에 몇 권 꽂아 놨다. 빌려 가도 된다." },
-  { id: "tc_cheer", from: "teacher", cond: matchWeek, title: "주말 경기", body: "이번 주말 경기 있다면서? 반 친구들이랑 응원 메시지 모아 봤다. 다치지만 말고 와." },
-  // ── 부모님 (더) ──
-  { id: "mom_lunchbox", from: "mom", cond: matchWeek, title: "도시락", body: "이번 주말 경기라며\n엄마가 새벽에 김밥 쌀게 🍙\n시금치 빼 달라는 말은 못 들은 걸로 한다" },
-  { id: "dad_car", from: "dad", title: "데리러 간다", body: "오늘 훈련 끝나면 아빠가 데리러 간다.\n차에서 할 말 있으면 하고, 없으면 그냥 자도 된다." },
-  { id: "dad_hurt", from: "dad", cond: s => !!s.player.condition.injury, title: "아픈 데는", body: "다친 데는 좀 어떠냐.\n아빠는 축구는 잘 모른다만, 아픈 거 참는 게 용기는 아니여.\n병원 가자 하면 바로 말해라잉." },
-];
-
-// 경기 뒤 단톡방 대화 (결과와 내 활약에 따라)
-const AFTER_MATCH = {
-  // 단톡 말버릇: {mate} 들뜨고 ㅋㅋ 많음 · {mate2} 차분하고 맞춤법 꼬박 · {mentor} 짧은 선배 말 · {assistant} 코치 그대로
-  win: [
-    "{mate}: 이겼다아아아 😆😆\n\n{mate2}: 오늘 수비 진짜 좋았다.\n\n{mate}: ㄹㅇ 미쳤음",
-    "{mate}: 3점 챙김 ㅋㅋㅋ\n\n{mentor}: 들뜨지 마라. 다음 경기 준비",
-    "{mate2}: 버스에서 노래 틀어도 돼요?\n\n{assistant}: 한 곡만.\n\n{mate}: 한곡 ㅋㅋㅋ 아 뭐 틀지",
-    "{mate}: 편의점 들렀다가자 ㅋㅋ\n\n{mentor}: 탄산은 안 된다\n\n{mate}: 넵… 이온음료요",
-    "{mate2}: 오늘 골 장면 다시 보고 싶다.\n\n{mate}: 코치님이 찍으셨대 월요일에 보여주신대",
-  ],
-  draw: [
-    "{mate}: 아 아깝다 진짜ㅠㅠㅠ\n\n{mate2}: 마지막 그거 들어갔어야 했는데.",
-    "{mentor}: 비긴 경기는 진 경기라고 생각해라. 월요일에 보자",
-    "{mate2}: 승점 1점이라도 챙긴 게 어디야.\n\n{mentor}: 그 1점이 나중에 순위 가른다",
-    "{mate}: 골대 두번 맞힘 ㅋㅋ ㅠ\n\n{mate2}: 운이 다음 경기로 미뤄진 거지 뭐.",
-    "{assistant}: 오늘 비긴 거 아무도 탓하지 마라. 수요일에 영상 미팅 있다",
-  ],
-  loss: [
-    "{mate}: …\n\n{mentor}: 다들 고개 들어. 아직 안 끝났다",
-    "{mate2}: 오늘 내 실수 때문이다. 미안.\n\n{mate}: 아니거든 다 같이 진거임",
-    "{mate}: 버스 왜케 조용함\n\n{assistant}: 오늘은 그냥 쉬어라. 월요일에 다시 한다",
-    "{mentor}: 오늘 진 거 기억해 둬라. 다음에 똑같이 갚으면 된다",
-    "{mate2}: 배고픈데 밥이 안 넘어간다.\n\n{mate}: 그래도 먹어 내일 회복훈련임",
-  ],
-  myGoal: [
-    "{mate}: {name} 골 뭐냐 ㅋㅋㅋㅋㅋ 영상 있는사람\n\n{mate2}: 내가 찍었어. 올릴게.",
-    "{mentor}: {name} 오늘 잘했다. 근데 세리머니는 연습 좀 해라",
-    "{mate}: {name} 골넣고 어디로 뛰어간거임 ㅋㅋㅋ\n\n{mate2}: 관중석에 어머니 계셨대.",
-    "{assistant}: {name}, 골 장면 위치 선정 좋았다. 다음에도 그 자리에 서 있어라",
-  ],
-  // ── 대회·특별 경기 (결과와 진행 상황에 맞춰 먼저 나옴) ──
-  groupWin: [
-    "{mate}: 조별리그 승점 3점 챙겼다!!\n\n{mentor}: 아직 안 끝났다. 숙소 가서 바로 씻고 자라",
-    "{mate2}: 토너먼트 가자 ㅋㅋㅋ\n\n{assistant}: 다음 상대 영상 오늘 밤에 올린다. 보고 자라",
-  ],
-  groupDraw: [
-    "{mate}: 비긴 건 아쉬운데 아직 기회 있음\n\n{mentor}: 다음 경기 이기면 된다. 계산하지 마라",
-  ],
-  groupLoss: [
-    "{mate2}: 아… 조별리그 쉽지 않다\n\n{mentor}: 아직 안 끝났다. 남은 경기 다 이기면 된다",
-    "{mate}: 숙소 분위기 장난 아님\n\n{assistant}: 오늘 저녁은 다 같이 먹는다. 고개 숙이고 먹지 마라",
-  ],
-  advance: [
-    "{mate}: 토너먼트 진출!!!! 🔥\n\n{mate2}: 이제부터 지면 끝이다 ㄷㄷ\n\n{mentor}: 그러니까 재밌는 거다",
-    "{assistant}: 조 통과 축하한다. 오늘 밤 휴대폰 10시에 걷는다\n\n{mate}: 넵… ㅠ",
-  ],
-  groupOut: [
-    "{mate}: 조별리그 탈락이라니…\n\n{mentor}: 다음 대회가 있다. 오늘 일 꼭 기억해 둬라",
-    "{mate2}: 버스 타고 고흥 가는 길이 제일 길다\n\n{assistant}: 다들 고생했다. 월요일 하루 쉰다",
-  ],
-  koWin: [
-    "{mate}: 다음 라운드 간다!!!\n\n{mate2}: 엄마가 숙소 하루 더 연장했대 ㅋㅋ\n\n{mentor}: 짐 풀지 마라. 아직 갈 길 멀다",
-    "{mate}: 오늘 진짜 심장 터지는 줄\n\n{assistant}: 내일 회복 훈련 9시. 늦으면 벤치다",
-  ],
-  toFinal: [
-    "{mate}: 결승이다!!!!!!! 결승!!!!\n\n{mentor}: 결승은 즐기는 사람이 이긴다. 오늘은 푹 자라",
-    "{mate2}: 고흥에서 응원 버스 온대 ㄷㄷ\n\n{mate}: 학교 현수막 사진 봤냐 ㅋㅋㅋ",
-  ],
-  champion: [
-    "{mate}: 우승!!!!!!!!!! 🏆🏆🏆\n\n{mate2}: 아직도 안 믿긴다 진짜\n\n{mentor}: 오늘은 마음껏 소리 질러라",
-    "{assistant}: 너희가 해냈다. 감독님 눈시울 붉어지신 거 봤냐\n\n{mate}: 코치님도 우셨잖아요 ㅋㅋ",
-  ],
-  runnerUp: [
-    "{mate}: 준우승… 은메달 무겁다\n\n{mentor}: 결승까지 온 것만으로도 대단한 거다. 고개 들어라",
-  ],
-  koOut: [
-    "{mate}: 여기서 끝이라니…\n\n{mentor}: 오늘 진 거 평생 기억날 거다. 그래서 다음에 이기는 거다",
-    "{mate2}: 한 골이 이렇게 크다\n\n{assistant}: 다들 고생했다. 고개 숙이지 마라",
-  ],
-  // 승부차기에서 내가 찼을 때 (넣음/실축 × 이김/짐)
-  soGoalWin: ["{mate2}: {name} 승부차기 침착한 거 뭐냐 ㄷㄷ\n\n{mate}: 골키퍼 반대로 보내 버림 ㅋㅋㅋ", "{friend}: {name} 차러 걸어 나갈 때 내가 더 떨었다\n\n{mentor}: 잘 찼다. 오늘은 마음껏 자랑해라"],
-  soGoalLoss: ["{friend}: {name} 넌 넣었잖아. 고개 들어\n\n{mentor}: 다음엔 끝까지 같이 웃자", "{mate}: {name} 공은 진짜 깔끔했다\n\n{assistant}: 넣은 사람도 못 넣은 사람도 다 같이 찬 거다"],
-  soMissWin: ["{mate}: {name} 못 넣었을 때 심장 멎는 줄 ㅋㅋ\n\n{friend}: 그래도 이겼다!! 골키퍼한테 밥 사라", "{mentor}: {name}, 실축은 잊어라. 팀이 이겼으면 그걸로 된 거다"],
-  soMissLoss: ["{friend}: {name} 실축 신경 쓰지 마라. 키커로 나간 것부터가 용기다\n\n{mentor}: 승부차기는 다 같이 찬 거다. 너 혼자 진 거 아니다", "{assistant}: {name}, 오늘 찬 공 생각은 오늘까지만 해라. 차러 나간 놈만 실축도 하는 거다"],
-  koOutPk: [
-    "{mate2}: 승부차기는 너무 잔인하다\n\n{assistant}: 찬 사람 아무도 탓하지 마라. 다 같이 진 거다",
-  ],
-  leagueTitle: [
-    "{mate}: 리그 우승!!! 🏆\n\n{mentor}: 오늘은 축하하고 내일부터 다시 시작",
-  ],
-  elemWin: [
-    "{mate}: 초등학생들 진짜 빠르더라 ㅋㅋ\n\n{mate2}: 우리도 저럴 때 있었는데\n\n{mentor}: 이겨도 본전이다",
-  ],
-  elemDraw: [
-    "{mate}: 초등학생이랑 비긴 거 실화냐\n\n{mate2}: 걔네 골키퍼 미쳤던데\n\n{mentor}: 변명하지 마라. 다음 주 훈련 각오해라",
-  ],
-  elemLoss: [
-    "{mate}: …초등학생한테 진 거 아무한테도 말하지 마\n\n{mate2}: 이미 학교에 다 퍼짐\n\n{assistant}: 월요일에 보자. 다들 각오해라",
-  ],
-  hs: [
-    "{mate}: 고등학생 형들 몸 진짜 단단하다\n\n{mate2}: 어깨 부딪혔는데 벽인 줄\n\n{mentor}: 너희도 곧 그렇게 된다",
-    "{mate}: 고등학교 감독님 오셨던 거 봤냐\n\n{mate2}: 수첩에 계속 뭐 적으시던데 ㄷㄷ",
-  ],
-  hsMe: [
-    "{mate}: 고등학교 감독님 오셨던 거 봤냐\n\n{mate2}: 계속 {name} 쪽 보시던데 ㅋㅋ",
-  ],
-  myHat: [
-    "{mate}: 해트트릭 실화냐 ㅋㅋㅋㅋ\n\n{assistant}: 경기구는 {name|이/가} 가져가라. 오늘은 네 공이다",
-    "{mate2}: {name} 혼자 세 골 ㄷㄷ\n\n{mate}: 내일 급식 줄 맨 앞은 {name}한테 양보함",
-  ],
-  myBad: [
-    "{rival}: 오늘 {name} 컨디션 안 좋던데\n\n{friend}: 그런 날도 있지 ㅋ 다음 경기 보자",
-    "{friend}: {name} 괜찮냐? 오늘 너무 신경 쓰지 마라\n\n{mentor}: 다들 한 번씩 그런 날 있다",
-    "{mentor}: {name}, 오늘 거 다시 보지 말고 일찍 자라. 내일 이야기하자",
-  ],
-};
-
-// ── 상대 에이스 (data/world.js의 OPPONENT_STARS) ─────────────
-// {ace} 이름, {gw} 학년(예: 3학년), {posw} 공격수·미드필더·수비수, {trait} 특징, {team} 상대 팀, {goals} 우리에게 넣은 골
-// {mate} {mate2} {friend} {mentor} {name}은 단톡방과 같은 사람들. {ace|이/가}처럼 쓰면 받침에 맞는 조사가 붙습니다.
-const ACE_TALK = {
-  // 경기 분석 메일 (정 코치)
-  intro: ["이 팀은 {gw} {ace|이/가} 중심이다.", "{team}에서 제일 먼저 봐야 할 선수는 {gw} {ace}.", "요즘 {ace} 얘기가 많이 들린다. {gw} {posw}다."],
-  trait: ["{trait|이/가} 무기다."],
-  scoredBefore: ["지금까지 우리한테 {goals}골을 넣은 선수다. 그 이름 잊지 마라.", "우리 상대로만 {goals}골을 넣었다. 이번엔 갚아 줘야지."],
-  metLastYear: ["작년에도 붙어 본 선수다. 그때보다 한 뼘은 더 컸다고 생각해라."],
-  absent: ["{gw} {ace|이/가} 이번 경기엔 못 나온다더라. 그 팀 전력의 한 축이 빠지는 셈이다. 그래도 방심은 하지 마라.",
-           "{ace|이/가} 다쳐서 못 나온다는 얘기가 있다. 남은 선수들이 더 악착같이 뛸 거다."],
-  // 내 포지션 - 상대 에이스 포지션
-  matchup: {
-    "DF-FW": ["네가 제일 많이 붙을 거다. 등 뒤로 돌아 들어가는 움직임을 놓치지 마라.", "결국 너랑 저 선수 싸움이다. 첫 번째 경합에서 밀리지 마라."],
-    "DF-MF": ["저 선수에게서 상대 공격이 시작된다. 패스 길을 먼저 읽어라."],
-    "DF-DF": ["세트피스 때 저 선수가 올라온다. 코너킥 때 꼭 붙어라."],
-    "MF-FW": ["공이 그쪽으로 가기 전에 끊는 게 네 몫이다."],
-    "MF-MF": ["중원에서 너랑 정면으로 부딪힌다. 공 잡으면 바로 붙어라.", "저 선수가 편하게 공을 잡으면 우리가 진다. 네가 먼저 다가가라."],
-    "MF-DF": ["뒤에서 우리 공격을 끊어 내는 선수다. 그 앞에서는 공을 오래 끌지 마라."],
-    "FW-FW": ["상대 골문 앞에선 네가 저 선수보다 더 무서워야 한다."],
-    "FW-MF": ["그 선수한테서 공이 시작된다. 앞에서부터 붙어서 편하게 못 차게 해라."],
-    "FW-DF": ["너를 막으러 나올 선수다. 한 번 이기면 그 뒤로는 편해진다.", "저 선수를 등지고 버티지 마라. 공 받기 전에 먼저 움직여라."],
-  },
-  // 경기 전 단톡방
-  chatBefore: ["{mate}: 이번 주 상대 {team}. 거기 {ace} 있잖아 ㄷㄷ\n\n{mate2}: {trait} 장난 아니라던데\n\n{mentor}: 이름 듣고 겁먹지 말고 훈련이나 하자",
-               "{mate2}: {ace} 영상 봤는데 진짜 잘함\n\n{friend}: 우리도 {name} 있잖아 ㅋㅋ\n\n{mentor}: 상대 말고 우리 거나 잘하자"],
-  chatRevenge: ["{mate}: 이번 주 {ace} 또 나온다더라\n\n{mate2}: 전에 우리한테 골 넣은 걔?\n\n{mentor}: 이번엔 안 된다. 다들 각오해라"],
-  // 경기 뒤 단톡방
-  chatAfterScored: ["{mentor}: {ace} 잘하긴 하더라. 월요일에 영상 다시 보자", "{mate}: {ace} 막는 법 누가 좀 알려 줘라 ㅠ"],
-  chatAfterHeld: ["{mate}: 오늘 {ace} 한 골도 못 넣음 ㅋㅋ\n\n{mentor}: 수비 다 같이 잘했다"],
-  // 경기 후 면담 (감독님)
-  coachHeldWin: ["오늘 {ace|을/를} 거의 지웠다. 그게 오늘 승리다.", "{ace|이/가} 공 잡을 때마다 네가 먼저 가 있더라. 그게 오늘 경기를 결정했다."],
-  coachHeldDraw: ["{ace|을/를} 묶은 건 잘했다. 그 덕에 승점 하나 챙겼다."],
-  coachScored: ["{ace}한테 {goals}골. 그 선수가 공 잡을 때마다 우리가 한 박자씩 늦었다. 다음엔 먼저 붙어라."],
-};
-
-// ── 상황별 감독님·코치님 메시지 (주 끝에 상황이 맞으면 하나씩). {name} 나, {given} 이름만
-// from: coach 감독님 / assist 코치님
-const COACH_TALK = {
-  lossStreak: [
-    { from: "coach", title: "연패 중이다", body: "몇 경기째 못 이기고 있다. 이럴 때 제일 먼저 무너지는 건 다리가 아니라 목소리다.\n\n훈련장에서 더 크게 말해라. 나도 그렇게 하겠다." },
-    { from: "assist", title: "지금은 버티는 시간", body: "지는 경기가 이어지면 다들 남 탓부터 한다. 그런데 영상을 보면 다 같이 한 발씩 늦었다.\n\n이번 주는 기본기 위주로 간다. 화려한 거 말고, 쉬운 패스부터 정확하게." },
-    { from: "coach", title: "고개 들어라", body: "결과는 감독 책임이다. 너희는 오늘 훈련 하나만 책임져라. 그거면 된다." },
-  ],
-  winStreak: [
-    { from: "coach", title: "연승이라고 들뜨지 마라", body: "요즘 다들 발걸음이 가볍더라. 좋다. 그런데 이기는 동안 생긴 나쁜 버릇은 질 때 한꺼번에 나온다.\n\n이번 주 훈련은 오히려 더 빡빡하게 한다." },
-    { from: "assist", title: "잘나갈 때일수록", body: "연승 중일 때 상대 팀들은 우리 영상을 돌려 본다. 우리가 뭘 잘하는지 이제 다 안다는 뜻이다.\n\n하나쯤은 새로운 걸 준비하자." },
-  ],
-  comeback: [
-    { from: "assist", title: "복귀 첫 주", body: "다시 운동장에 선 거 축하한다. 첫 주는 70%만 써라. 몸이 '괜찮다'고 말해도 한 번 더 의심해라.\n\n조급해하면 같은 데 또 다친다." },
-    { from: "coach", title: "돌아왔구나", body: "쉬는 동안 많이 답답했을 거다. 그 답답함을 경기장에서 한꺼번에 풀려고 하지는 마라. 천천히, 대신 확실하게." },
-  ],
-  examWeek: [
-    { from: "coach", title: "시험 주간 훈련 안내", body: "이번 주는 시험 주간이다. 훈련은 짧고 굵게 끝낸다.\n\n운동장에서 일찍 보내 주는 이유를 잊지 마라. 성적표도 경기 기록만큼 내가 본다." },
-    { from: "assist", title: "시험 잘 봐라", body: "시험 주라 훈련 시간 줄인다. 남는 시간에 휴대폰 보지 말고 책 봐라.\n\n시험 끝나면 그동안 못 뛴 만큼 실컷 뛰게 해 주마." },
-  ],
-  preTournament: [
-    { from: "coach", title: "대회가 코앞이다", body: "이번 주말부터 대회다. 지금부터 새로 배울 건 없다. 지금까지 한 걸 믿어라.\n\n짐은 가볍게, 마음은 단단히. 잠은 충분히." },
-    { from: "assist", title: "대회 준비물", body: "축구화 두 켤레, 정강이 보호대, 상비약, 그리고 물병. 하나라도 빠뜨리면 경기 전에 마음이 흔들린다.\n\n대회 기간엔 휴대폰 보는 시간 줄이고 일찍 자라." },
-  ],
-  vacation: [
-    { from: "coach", title: "방학이다", body: "방학 첫 주는 합숙부터 시작이다. 방학이라고 몸이 풀리면 개학하고 바로 티가 난다.\n\n쉬는 날은 확실히 쉬고, 뛰는 날은 확실히 뛰어라. 어중간한 게 제일 나쁘다." },
-    { from: "assist", title: "방학 중 생활", body: "방학엔 밤낮이 바뀌기 쉽다. 아침 훈련 시간에 맞춰서 일어나는 것까지가 훈련이다." },
-  ],
-  scholar: [
-    { from: "coach", title: "성적표 봤다", body: "담임 선생님께 네 성적 얘기 들었다. 운동하면서 그 성적이면 대단한 거다.\n\n공부하는 선수는 경기도 읽는다. 지금처럼만 해라." },
-    { from: "assist", title: "감독님이 웃으시더라", body: "교무실 다녀오신 감독님이 네 성적표 얘기를 하시면서 웃으셨다. 감독님 웃으시는 거 일 년에 몇 번 못 본다.\n\n그렇다고 훈련 빼먹으면 안 된다." },
-  ],
-  // 벤치가 길어질 때 (최근 세 경기 연속 선발이 아님)
-  benchLong: [
-    { from: "coach", title: "벤치에 오래 있었지", body: "요즘 네 이름을 명단 위쪽에 못 적고 있다. 네가 못해서만은 아니다. 지금 그 자리에 있는 선수가 잘하고 있어서다.\n\n훈련장에서 나를 곤란하게 만들어라. 안 쓸 수 없게." },
-    { from: "assist", title: "기다리는 것도 실력", body: "벤치에 앉아 있으면 시간이 안 간다. 나도 그랬다.\n\n그런데 들어갔을 때 바로 뛰는 놈이 결국 자리를 뺏더라. 언제라도 뛸 수 있게 몸은 늘 데워 둬라." },
-    { from: "coach", title: "한 가지만 보여 줘라", body: "다 잘하려고 하지 마라. 한 가지만 확실하면 된다. 그게 뭔지는 너도 알 거다.\n\n다음 훈련 때 그거 하나만 보여 줘라." },
-  ],
-  // 크게 이긴 다음 주 (세 골 차 이상)
-  afterBigWin: [
-    { from: "coach", title: "어제 일은 어제 일이다", body: "크게 이겼다고 다음 경기도 그렇게 될 거라 생각하면 오산이다. 상대는 우리 영상을 보고 있다.\n\n오늘 훈련, 평소보다 10분 더 한다." },
-    { from: "assist", title: "기분 좋은 월요일", body: "다들 표정이 밝더라. 좋다. 그 기분은 오늘까지만.\n\n영상 보니 실점할 뻔한 장면이 세 번은 있었다. 이긴 경기에서 배우는 게 진짜다." },
-    { from: "coach", title: "잘했다. 딱 한 번 말한다", body: "어제는 잘했다. 이 말은 딱 한 번만 한다.\n\n칭찬 오래 들으면 다리가 무거워진다." },
-  ],
-  // 크게 진 다음 주 (세 골 차 이상)
-  afterBigLoss: [
-    { from: "coach", title: "어제 경기", body: "할 말은 많은데 하나만 하겠다. 세 번째 골 먹고 고개 숙인 사람, 다음 경기 명단에서 지울 생각이었다.\n\n지는 건 괜찮다. 포기하는 건 안 된다." },
-    { from: "assist", title: "영상은 내가 본다", body: "어제 경기 영상은 너희가 보지 마라. 내가 보고 필요한 장면만 잘라 줄게.\n\n지금 필요한 건 반성보다 잠이다. 일찍 자라." },
-    { from: "coach", title: "다시 시작이다", body: "어제 점수는 잊어라. 기억할 건 점수가 아니라 우리가 어디서 무너졌는지다.\n\n오늘은 공 없이 뛰는 것부터 다시 한다." },
-  ],
-  // 공격수인데 골이 오래 없을 때
-  goalDrought: [
-    { from: "coach", title: "골은 케첩 같은 거다", body: "안 나올 땐 아무리 흔들어도 안 나온다. 그러다 한꺼번에 쏟아진다.\n\n골문 앞에 서 있는 횟수만 늘려라. 나머지는 때가 되면 온다." },
-    { from: "assist", title: "슈팅 영상", body: "네 슈팅 장면만 모아서 봤다. 다리가 너무 빨리 나간다. 공을 끝까지 보고 차라.\n\n이번 주 개인훈련 때 나랑 슈팅 50개만 하자." },
-    { from: "coach", title: "골 못 넣는 공격수", body: "골 못 넣는 공격수도 쓸모는 있다. 수비를 끌고 다니면 동료가 넣는다.\n\n그런데 너는 거기서 멈출 선수가 아니잖아." },
-  ],
-  // 새 학년 첫 주 (2·3학년)
-  newYear: [
-    { from: "coach", title: "새 학기다", body: "한 학년 올라갔다. 이제 네 뒤에 후배가 있다.\n\n후배들은 네 말보다 네 행동을 본다. 훈련장에 제일 먼저 나와라." },
-    { from: "assist", title: "올해 목표 적어 와라", body: "종이 한 장에 올해 목표 세 개만 적어 와라. 하나는 축구, 하나는 공부, 하나는 아무거나.\n\n연말에 다시 꺼내 볼 거다." },
-  ],
-  // 3학년 마지막 몇 주
-  lastDays: [
-    { from: "coach", title: "남은 시간", body: "이제 너희랑 운동장에 서는 날이 손에 꼽는다. 3년 동안 나는 너희한테 칭찬보다 잔소리를 더 많이 했다.\n\n그게 내 방식이었다. 미안하다는 말은 안 한다. 대신 고맙다." },
-    { from: "assist", title: "마지막 훈련 일지", body: "3년 치 훈련 일지를 넘겨 봤다. 처음 왔을 때 네 50m 기록 기억나냐? 지금이랑 비교하면 웃음 나온다.\n\n어디 가서도 첫날 마음 잊지 마라." },
-  ],
-};
-
-return { LIFE, AFTER_MATCH, ACE_TALK, COACH_TALK };
-})();
-(__fix["data/messages.js"] || []).forEach(f => f());
-
-// ── js/engine/life.js
-__m["js/engine/life.js"] = (function () {
-const {LIFE, AFTER_MATCH} = __m["data/messages.js"];
-const {STAFF} = __m["data/roster.js"];
-const {mail, mailFrom} = __m["js/state.js"];
-const {person} = __m["js/engine/relations.js"];
-const {activeRoster} = __m["js/engine/team.js"];
-const {pick, shuffle} = __m["js/rng.js"];
-// 일상 메시지와 경기 뒤 단톡방 대화
-
-
-
-
-
-
-const bat = w => { const c = String(w).charCodeAt(String(w).length - 1); return c >= 0xAC00 && c <= 0xD7A3 && (c - 0xAC00) % 28 !== 0; };
-const fillJ = (t, v) => t.replace(/\{(\w+)(?:\|([^/}]+)\/([^}]+))?\}/g, (_, k, a, b) => { const x = v[k] ?? ""; return a ? x + (bat(x) ? a : b) : x; });
-
-function vars(state) {
-  const mates = shuffle(activeRoster(state).map(m => m.name));
-  return {
-    name: state.player.name, coach: STAFF.coach, assistant: STAFF.assistant, teacher: STAFF.teacher,
-    friend: person(state, "friend")?.name || mates[2] || "친구", rival: person(state, "rival")?.name || mates[3] || "동기",
-    mentor: person(state, "mentor")?.name || STAFF.assistant,
-    junior: person(state, "junior")?.name || mates[5] || "후배",   // 멘토 선배가 없으면 코치님이 그 말을 함
-    mate: mates[0] || "동료", mate2: mates[1] || "동료",
-  };
-}
-const REL = ["friend", "rival", "mentor", "junior"];
-
-// 한 주 끝에 가끔: 조건 맞는 일상 메시지 하나
-function lifeMail(state, info) {
-  state.lifeLog ||= {};
-  const list = LIFE.filter(x => {
-    if (x.when?.months && !x.when.months.includes(info.month)) return false;
-    if (x.when?.grades && !x.when.grades.includes(info.grade)) return false;
-    if (x.from === "teacher" && info.vacation) return false;          // 방학에는 담임 선생님 학교 이야기 없음
-    if (x.school && info.vacation) return false;                      // 숙제·급식·수업 이야기도 학기 중에만
-    if (REL.includes(x.from) && !person(state, x.from)) return false;
-    const last = state.lifeLog[x.id];
-    if (last != null && state.calendar.turn - last < 30) return false;
-    try { if (x.cond && !x.cond(state)) return false; } catch { return false; }
-    return true;
-  });
-  if (!list.length) return false;
-  const x = pick(list);
-  const v = vars(state);
-  const body = fillJ(x.body, v), title = fillJ(x.title, v);
-  if (REL.includes(x.from)) mailFrom(state, person(state, x.from).name, "friend", title, body);
-  else if (x.from === "news") mailFrom(state, "고흥 소식", "news", title, body);
-  else mail(state, x.from, title, body);
-  state.lifeLog[x.id] = state.calendar.turn;
-  return true;
-}
-
-// 대회 진행 상황에 맞는 단톡방 주제 (없으면 null)
-function stageKey(state, res, fx) {
-  if (!fx) return null;
-  const won = res.result === "승" || (res.shootout && res.shootout.win);
-  if (fx.comp === "summer" || fx.comp === "winter") {
-    const t = state.tour;
-    if (fx.ko) {
-      if (fx.round === "결승") return won ? "champion" : "runnerUp";
-      if (!won) return res.shootout ? "koOutPk" : "koOut";
-      return fx.round === "4강" ? "toFinal" : "koWin";
-    }
-    if (t && t.groupPlayed === 3) return t.stage === "ko" ? "advance" : "groupOut";
-    return won ? "groupWin" : res.result === "무" ? "groupDraw" : "groupLoss";
-  }
-  if (fx.elementary) return won ? "elemWin" : res.result === "무" ? "elemDraw" : "elemLoss";
-  if (fx.comp === "hs") return res.minutes > 0 ? pick(["hsMe", "hs"]) : "hs";
-  if (fx.comp === "league" && state.league?.finished && state.league.finalRank === 1 && state.league.key?.startsWith(`${res.grade}-`)) return "leagueTitle";
-  return null;
-}
-
-// 경기 결과 단톡방 첫머리 대화
-// 다른 모듈에서 단톡방 문장을 만들 때 ({name}, {friend}, {mate} … 채우기)
-const chatText = (state, t) => fillJ(t, vars(state));
-
-function afterMatchChat(state, res, fx = null, lastOfAll = false) {
-  const v = vars(state);
-  const parts = [];
-  const stage = stageKey(state, res, fx);
-  if (stage && AFTER_MATCH[stage]) parts.push(fillJ(pick(AFTER_MATCH[stage]), v));
-  else parts.push(fillJ(pick(AFTER_MATCH[res.result === "승" ? "win" : res.result === "패" ? "loss" : "draw"]), v));
-  // 내 활약 이야기는 뒤에 덧붙임
-  if (res.goals >= 3) parts.push(fillJ(pick(AFTER_MATCH.myHat), v));
-  else if (res.goals > 0) parts.push(fillJ(pick(AFTER_MATCH.myGoal), v));
-  else if (res.rating != null && res.rating < 6.0) parts.push(fillJ(pick(AFTER_MATCH.myBad), v));
-  if (res.shootout?.me != null) {                      // 승부차기에서 내가 찼으면 그 이야기
-    const k = `so${res.shootout.me ? "Goal" : "Miss"}${res.shootout.win ? "Win" : "Loss"}`;
-    if (AFTER_MATCH[k]) parts.push(fillJ(pick(AFTER_MATCH[k]), v));
-  }
-  if (res.injury) parts.push(fillJ("{friend}: {name} 괜찮냐?? 많이 아프냐\n\n{assistant}: 병원 다녀왔다. 다들 너무 걱정 마라", v));
-  if (lastOfAll) parts.push(fillJ("{junior}: 형 마지막 경기 수고하셨어요 ㅠㅠ\n\n{friend}: 3년 끝… 이상하다 진짜", v));
-  return parts.join("\n\n");
-}
-
-return { lifeMail, chatText, afterMatchChat };
-})();
-(__fix["js/engine/life.js"] || []).forEach(f => f());
-
 // ── js/engine/birthday.js
 __m["js/engine/birthday.js"] = (function () {
 const {YEAR} = __m["js/engine/calendar.js"];
@@ -5240,6 +6229,7 @@ const {sortTable, US, TEAM_NAME} = __m["js/engine/season.js"];
 const {getPath, pick} = __m["js/rng.js"];
 const {conditionOf, applyGain} = __m["js/engine/growth.js"];
 const {lifeMail, afterMatchChat} = __m["js/engine/life.js"];
+const {finaleMeeting, finaleChat} = __m["js/engine/finale.js"];
 let eligibility; (__fix["js/engine/match.js"] ||= []).push(() => { eligibility = __m["js/engine/match.js"].eligibility; });
 const {stillScheduled} = __m["js/engine/season.js"];
 const {chance} = __m["js/rng.js"];
@@ -5251,6 +6241,7 @@ const {ACE_TALK, COACH_TALK} = __m["data/messages.js"];
 const {LEAGUE_OPPONENTS, NATIONAL_OPPONENTS, HIGH_SCHOOLS, ELEMENTARY_OPPONENTS} = __m["data/world.js"];
 // 메시지 만들기: 경기 전 미팅, 경기 후 피드백, 주간 조언.
 // 모든 문장은 지금 게임 속 숫자(능력치, 순위, 피로, 학업)를 넣어 만듭니다.
+
 
 
 
@@ -5375,6 +6366,7 @@ function streakOf(state) {
 }
 function meetingScript(state, fx) {
   if (fx.jn) return jnMeetingScript(state, fx);
+  if (fx.finale) { const fm = finaleMeeting(state, fx); if (fm) return fm; }   // 중3 소집 경기·예비 고1·마지막 경기 (§140)
   const info = turnInfo(state);
   const p = state.player;
   const style = styleOf(fx.opponent.name);
@@ -5616,7 +6608,7 @@ function matchMails(state, m, res, notes) {
   const p = state.player, fx = m.fx;
   const scorers = side => m.goalsLog.filter(g => g.team === side).map(g => `${g.name} ${g.minute}'${g.assist ? ` (도움 ${g.assist})` : ""}`).join(", ");
   const body = [];
-  body.push(fx.jn ? jnChat(state, res) : afterMatchChat(state, res, fx, res.grade === 3 && noFixtureLeft(state)));
+  body.push(fx.jn ? jnChat(state, res) : (fx.finale && finaleChat(state, fx, res)) || afterMatchChat(state, res, fx, res.grade === 3 && noFixtureLeft(state)));
   if (res.reason?.includes("전남 대표")) body.push(chatText(state, pick(res.result === "패"
     ? ["{mate}: {name} 없으니까 확실히 티 난다…\n\n{mentor}: 핑계 대지 마라. 우리 몫은 우리가 한다", "{friend}: {name} 소년체전 끝나면 바로 복귀해라 ㅠㅠ"]
     : res.result === "승" ? ["{mate}: {name} 없어도 이겼다!! 소년체전 가서 보고 있냐 ㅋㅋ", "{friend}: 리그는 우리가 지켰다. 이제 너만 잘하면 됨 ㅋㅋ\n\n{mentor}: 고흥 걱정은 말고 거기 경기에 집중해라"]
@@ -5636,9 +6628,11 @@ function matchMails(state, m, res, notes) {
   }
   for (const n of notes) if (typeof n === "string") body.push(n);
   const cup = fx.jn ? state.jnCup : null;
-  const nxt = cup ? (cup.alive ? `이틀 뒤 소년체전 ${["1회전", "준결승", "결승"][cup.stage]}` : null) : nextFixtureText(state);
+  const nxt = fx.sel ? null : cup ? (cup.alive ? `이틀 뒤 소년체전 ${["1회전", "준결승", "결승"][cup.stage]}` : null) : nextFixtureText(state);
   if (nxt) body.push(`다음 경기: ${nxt}`);
-  if (cup) body.push(`${STAFF.assistant}: ${res.result === "승" ? pick(["중계로 봤다. 거기 코치님 말 잘 듣고, 숙소 들어가면 얼음찜질부터 해라.", "잘했다. 고흥은 다 보고 있다. 오늘 밤엔 휴대폰 보지 말고 일찍 자라."]) : pick(["고개 들어라. 전남에서 뽑힌 것부터가 실력이다. 고흥에서 기다린다.", "버스 타기 전에 같이 뛴 애들한테 인사하고 와라. 고등학교 가면 또 만난다."])}`);
+  if (fx.sel) body.push(`${STAFF.assistant}: ${pick(fx.finale === "trial" ? ["고등학교 형들 상대로 수고했다. 이번 주는 다리 풀어 주는 데 신경 써라.", "벌써 고등학생 다 됐네. 다음 주 고흥 훈련엔 나와라."]
+    : ["중계로 봤다. 고흥에서 다 보고 있었다. 돌아오면 얼음찜질부터 해라.", "수고했다. 거기서 배운 거 후배들한테도 좀 나눠 줘라."])}`);   // §140
+  else if (cup) body.push(`${STAFF.assistant}: ${res.result === "승" ? pick(["중계로 봤다. 거기 코치님 말 잘 듣고, 숙소 들어가면 얼음찜질부터 해라.", "잘했다. 고흥은 다 보고 있다. 오늘 밤엔 휴대폰 보지 말고 일찍 자라."]) : pick(["고개 들어라. 전남에서 뽑힌 것부터가 실력이다. 고흥에서 기다린다.", "버스 타기 전에 같이 뛴 애들한테 인사하고 와라. 고등학교 가면 또 만난다."])}`);
   else body.push(`${STAFF.assistant}: ${res.result === "패" ? pick(["월요일엔 영상 보면서 실점 장면 짚고 간다.", "오늘 진 거 오늘까지만 생각해라. 월요일에 다시 시작한다.", "고개 숙이고 집에 가지 마라. 월요일에 영상 보자."])
     : res.result === "승" ? pick(["월요일은 회복 훈련. 무리하지 마라.", "오늘 잘했다. 월요일엔 가볍게 몸만 푼다.", "이긴 날일수록 일찍 자라. 월요일 회복 훈련 빠지지 말고."])
     : pick(["월요일은 회복 훈련. 무리하지 마라.", "비긴 경기는 아쉬움이 오래간다. 월요일에 털고 가자.", "승점 1점도 소중하다. 월요일은 가볍게 간다."])}`);
@@ -5741,7 +6735,8 @@ function matchMails(state, m, res, notes) {
   if (fx.round === "결승" && res.result !== "승" && !(res.shootout?.win)) fb.push("결승까지 온 것도 실력이다. 은메달 걸고 다녀도 된다. 다음엔 그 한 골을 우리가 넣자.");
   const lastOfAll = res.grade === 3 && noFixtureLeft(state);
   if (lastOfAll) fb.push("중학교에서 뛰는 마지막 경기였다. 3년 동안 고흥FC 유니폼 입어 줘서 고맙다.");
-  if (fb.length) { if (fx.jn) mailFrom(state, JN_STAFF.coach, "coach", `경기 후 한마디: vs ${fx.opponent.name}`, fb.filter(t => !/고흥FC 유니폼|단체훈련 때/.test(t)).join("\n\n")); else mail(state, "coach", `경기 후 면담: vs ${fx.opponent.name}`, fb.join("\n\n")); }   // 소년체전은 전남 대표 감독이 (§83)
+  if (fb.length && fx.sel && fx.staff && fx.finale !== "allstar") mailFrom(state, fx.staff.coach, "coach", `경기 후 한마디: vs ${fx.opponent.name}`, fb.filter(t => !/고흥FC 유니폼|단체훈련 때|중학교에서 뛰는 마지막/.test(t)).join("\n\n"));   // 선발팀 지도자 (§140)
+  else if (fb.length) { if (fx.jn) mailFrom(state, JN_STAFF.coach, "coach", `경기 후 한마디: vs ${fx.opponent.name}`, fb.filter(t => !/고흥FC 유니폼|단체훈련 때/.test(t)).join("\n\n")); else mail(state, "coach", `경기 후 면담: vs ${fx.opponent.name}`, fb.join("\n\n")); }   // 소년체전은 전남 대표 감독이 (§83)
   if (res.goals > 0 && res.minutes > 0 && state.record.matches.slice(0, -1).every(x => !x.goals))
     mail(state, "mom", "첫 골 축하해!", "아빠가 단톡방 보고 거실에서 소리를 질렀어. 오늘 저녁은 네가 먹고 싶은 걸로 하자.");
   if (res.status === "start" && state.record.starts === 1)
@@ -5995,6 +6990,7 @@ const {SURNAMES, GIVEN_NAMES, LEAGUE_OPPONENTS, NATIONAL_OPPONENTS, ELEMENTARY_O
 const {POSITIONS, DETAIL_POS} = __m["data/player.js"];
 const {GOALKEEPERS, STAFF, ROSTER} = __m["data/roster.js"];
 const {JN_STAFF} = __m["js/engine/jn.js"];
+const {SEL_TALK} = __m["data/finale.js"];
 const {rand, chance, pick, weighted, clamp, getPath} = __m["js/rng.js"];
 const {ovr, mateGrade} = __m["js/engine/team.js"];
 const {hasTrait, conditionOf} = __m["js/engine/growth.js"];
@@ -6010,8 +7006,9 @@ const {styleOf} = __m["js/engine/advice.js"];
 
 
 
+
 // 벤치 사람 이름: 전남 대표 경기면 서 감독·한 코치
-const staffOf = (m, who) => (m?.fx?.jn ? JN_STAFF : STAFF)[who === "coach" ? "coach" : "assistant"];
+const staffOf = (m, who) => (m?.fx?.staff || (m?.fx?.jn ? JN_STAFF : STAFF))[who === "coach" ? "coach" : "assistant"];   // 선발팀 경기는 fx.staff (§140)
 
 const LENGTH = 70;
 const MY_SLOT = { FW: 0, MF: 1, DF: 1 };        // 경기장에서 내가 서는 자리 (포지션 안 순서). 세부 포지션이 정해지면 그 자리
@@ -6105,6 +7102,7 @@ function pickTalk(state, fx, status, star) {
     if (star >= 1) keys.push("star");
   }
   if (!keys.length) return null;
+  if (fx.sel && status === "start") return pick(SEL_TALK.start.filter(t => !t.tag || tagFit(p.position, t.tag) >= 0.18));   // 소집 경기·예비 고1 (§140)
   if (fx.jn && status === "start") { const twice = (state.jnHistory || []).length > 0;
     return pick(JN_TALK.start.filter(t => (!t.tag || tagFit(p.position, t.tag) >= 0.18) && !(t.first && twice) && !(t.again && !twice))); }
   if (status === "start" && !(state.record.starts > 0))
@@ -6302,7 +7300,7 @@ function pitchPlayers(state, m) {
         st: me ? myStats(p) : st(base, pos), tune: mySlot ? detailOf(p)?.tune : null, longShot: me ? p.stats.tech.shoot >= 62 && pos !== "DF" : pos === "MF" && (who?.ovr ?? 0) >= 64,
         qMul: me ? myShotMul(state, m) : null };
       if (me) myBody(state, m, u);
-      else if (pos !== "GK" && who?.name && !m.fx.jn) applyGroup(u, STYLE_GROUP[mateStyle(who.name)], 0.8);
+      else if (pos !== "GK" && who?.name && !m.fx.jn && !m.fx.sel) applyGroup(u, STYLE_GROUP[mateStyle(who.name)], 0.8);
       list.push(u);
       const opp = pos === "GK" ? { name: m.gk.them, number: 1 } : m.oppPlayers.filter(o => o.pos === pos)[i];
       const ace = !!(opp && m.oppAce && opp.name === m.oppAce.name);
@@ -10129,6 +11127,8 @@ return { prob, playKind, shotMove, passTarget, resolve, CLEAR_FIRST, isShotChoic
 // ── js/engine/match/tactics.js
 __m["js/engine/match/tactics.js"] = (function () {
 const {GK_INTRO, LINES, SIGNATURE, ME_IN_PLAY, FLOW} = __m["data/match.js"];
+const {SEL_OPP_INTRO, FAREWELL} = __m["data/finale.js"];
+const {numberSince} = __m["js/engine/finale.js"];
 const {pick, clamp, getPath} = __m["js/rng.js"];
 const {depthChart} = __m["js/engine/team.js"];
 const {TEAM_NAME} = __m["js/engine/season.js"];
@@ -10143,6 +11143,8 @@ let pickFresh, choiceMood, nearestP; (__fix["js/engine/match/situation.js"] ||= 
 const {prob} = __m["js/engine/match/resolve.js"];
 // 전술·하프타임·킥오프 해설·흐름 규칙
 // 경기 해설·장면 선택(match.js)에서 역할별로 나눈 모듈
+
+
 
 
 
@@ -10283,9 +11285,18 @@ function finishStaging(state, m) {
 function kickoffLines(state, m) {
   const out = [], L = (t, k = "info", extra = {}) => out.push({ t, k, minute: 0, ts: m.sim.t, ...extra });
   const intro = STYLE_INTRO[styleOf(m.fx.opponent.name).key];
-  if (intro && !m.fx.elementary) L(`오늘 상대 · ${m.fx.opponent.name} — ${intro[0]}. ${intro[1]}`, "info");
+  if (m.fx.sel && SEL_OPP_INTRO[m.fx.finale]) L(`오늘 상대 · ${m.fx.opponent.name} — ${SEL_OPP_INTRO[m.fx.finale]}.`, "info");   // 소집 경기·예비 고1 (§140)
+  else if (intro && !m.fx.elementary) L(`오늘 상대 · ${m.fx.opponent.name} — ${intro[0]}. ${intro[1]}`, "info");
   if (m.gkStyle?.them && GK_INTRO[m.gkStyle.them] && !m.fx.elementary) L(`상대 골키퍼 · ${m.gk.them} — ${GK_INTRO[m.gkStyle.them]}`, "info");   // §132
   L(say(LINES.kickoff, { us: m.fx.usName || TEAM_NAME }), "whistle");
+  if (m.fx.finale === "farewell") {                                                  // 고흥FC 마지막 경기 (§140)
+    L(fill(FAREWELL.kickoff, { num: state.player.number, name: state.player.name, since: { 1: "중1 때부터", 2: "중2 때부터", 3: "올해" }[numberSince(state)] }), "info");
+    if (m.nemesisOn) L(fill(FAREWELL.kickoffNem, { team: m.fx.opponent.name, nem: m.nemesisOn }), "info");
+  }
+  if (m.fx.sel && m.status === "start") {                                            // 선발팀에서 맞수와 같은 편
+    const mate = m.lineup.find(x => x.name === state.finale?.call?.cup?.nemName && m.fx.finale !== "trial");
+    if (mate) L(fill("{n|이/가} 같은 유니폼을 입고 옆에 섰다. 눈이 마주치자 짧게 고개를 끄덕인다.", { n: mate.name }), "me");
+  }
   if (m.baseTacticKey && TACTIC_LINE[m.baseTacticKey]) L(TACTIC_LINE[m.baseTacticKey], "info");   // 감독님이 정한 오늘 전술 (§106)
   if (m.bond && m.status === "start") L(m.bond.line, "me");   // 예전 선택이 돌아오는 순간
   if (m.status !== "start") L(m.status === "bench" || m.status === "sub" ? "벤치에서 경기를 지켜본다. 언제 부를지 모른다." : (m.reason || "관중석에서 경기를 지켜본다."));
@@ -10302,7 +11313,7 @@ function kickoffLines(state, m) {
   if (m.star >= 1 && m.status === "start") L(fill(pick(ME_IN_PLAY.marked), { me: m.me }), "me-auto");
   if (m.status === "start" && isBirthdayWeek(state, turnInfo(state)))
     L(fill("생일 주간에 선발 출전한 {me}. 벤치에서 {a|이/가} 손가락으로 케이크 모양을 그려 보인다.", { me: m.me, a: staffOf(m, "assistant") }), "coach");
-  if (state.flags.captain && m.status === "start") L(fill("주장 완장을 찬 {me|이/가} 상대 주장과 악수하고 동전 던지기에 나선다.", { me: m.me }), "me");
+  if (state.flags.captain && m.status === "start" && !m.fx.sel) L(fill("주장 완장을 찬 {me|이/가} 상대 주장과 악수하고 동전 던지기에 나선다.", { me: m.me }), "me");
   if (state.player.number === 10 && m.grade === 3 && m.status === "start" && !state.flags.played10) {
     state.flags.played10 = true;
     L("등에 10번을 단 첫 경기. 관중석에서 엄마가 휴대폰을 높이 든다.", "me");
@@ -10580,6 +11591,7 @@ return { startMoment };
 // ── js/engine/match/next.js
 __m["js/engine/match/next.js"] = (function () {
 const {JN_TALK, SITUATIONS, LINES, HALFTIME_TALK, HT_TALK} = __m["data/match.js"];
+const {SEL_TALK, FAREWELL} = __m["data/finale.js"];
 const {chance, pick, clamp} = __m["js/rng.js"];
 const {TEAM_NAME} = __m["js/engine/season.js"];
 const {SCENES} = __m["data/scenes.js"];
@@ -10592,6 +11604,7 @@ const {setTactic, endTactic, finishStaging, kickoffLines, CHUNK, FLOW_RULE, flow
 const {soStart, soNext} = __m["js/engine/match/shootout.js"];
 // 다음 줄(next) — 사건을 해설로 바꾸고 장면을 띄움
 // 경기 해설·장면 선택(match.js)에서 역할별로 나눈 모듈
+
 
 
 
@@ -10742,7 +11755,7 @@ function next(state, m) {
     const mood = a > b ? "winning" : a === b ? "drawing" : "losing";
     L(`전반 종료. ${m.fx.usName || TEAM_NAME} ${a} : ${b} ${m.fx.opponent.name}`, "whistle", { poss: null, htWhistle: true });
     L(statLine(m), "stat");
-    const htSay = pick(m.fx.jn ? JN_TALK.team[mood] : HALFTIME_TALK[mood]);
+    const htSay = m.fx.finale === "farewell" ? FAREWELL.half : pick(m.fx.jn ? JN_TALK.team[mood] : m.fx.sel ? SEL_TALK.team[mood] : HALFTIME_TALK[mood]);   // §140
     L(`${staffOf(m, "coach")}: "${htSay}"`, "coach");
     m.htOrder = HT_ORDER[htSay] || null;
     // 전반 내 경기 평가 → 라커룸에서 따로 하는 이야기. 전반이 많이 아쉬우면 교체
@@ -10754,7 +11767,7 @@ function next(state, m) {
       const off = poor && rep && chance((m.fx.ko ? 0.35 : 0.6) * (m.star >= 1 ? 0.5 : 1));
       const md = off ? "off" : good ? "praise" : poor ? "scold" : "calm";
       const T = HT_TALK[md];
-      m.htTalk = { mood: md, text: fill(pick(m.fx.jn ? JN_TALK.halftime[md] : T.text), { me: state.player.name.length === 3 ? state.player.name.slice(1) : state.player.name }), choices: T.choices };
+      m.htTalk = { mood: md, text: fill(pick(m.fx.jn ? JN_TALK.halftime[md] : m.fx.sel ? SEL_TALK.halftime[md] : T.text), { me: state.player.name.length === 3 ? state.player.name.slice(1) : state.player.name }), choices: T.choices };
       if (off) {
         m.onPitch = false; m.subbedOff = { minute: HALF };
         m.lineup.push({ name: rep.name, number: rep.number, pos: m.myPos });
@@ -10768,6 +11781,7 @@ function next(state, m) {
     m.minute = LENGTH;
     L(say(LINES.fulltime, {}), "whistle", { poss: null });
     L(statLine(m), "stat");
+    if (m.fx.finale === "farewell") L(pick(FAREWELL.end), "info");   // 고흥FC 마지막 경기 (§140)
     if (m.fx.ko && m.score[0] === m.score[1]) { soStart(state, m, L); kind = "line"; }   // 토너먼트 무승부: 경기장에서 승부차기
     else m.done = true;
   }
@@ -11052,7 +12066,7 @@ const PLAN_LINE = {
   recycleSwitch:["앞이 막히면 뒤로 한 번 물린다. 그리고 반대편으로 크게 돌린다.", "서두르지 않는다. 한 번 돌려 반대쪽 빈 측면을 연다."],
 };
 const FIN_KIND = { shot: "shot", head: "header", long: "long", fk: "fk", pk: "pk", chip: "chip" };
-const ambFor = (m, ev) => AMBIENT.filter(a => a.ev === ev && !(m.fx.jn && a.home) && (!a.wx || a.wx.includes(m.weather || "clear")) && (m.tplUse?.[a.t] || 0) < 2
+const ambFor = (m, ev) => AMBIENT.filter(a => a.ev === ev && !((m.fx.jn || m.fx.sel) && a.home) && (!a.wx || a.wx.includes(m.weather || "clear")) && (m.tplUse?.[a.t] || 0) < 2
   && m.sim.t - (m.tplT?.[a.t] ?? -99) > 40);                     // 같은 경기에서 두 번까지, 그것도 한참 떨어져서
 // 문장 고르기: 같은 묶음에서 이번 경기에 덜 쓴 문장부터 (같은 문장이 되풀이되지 않게)
 function fresh(m, arr) {
@@ -11355,7 +12369,7 @@ function timedEvent(state, m, ev, ts) {
   const L = (t, k = "info", extra = {}) => out.push({ t, k, minute: min, ts, ...extra });
   if (ev.type === "ambient") {
     const dead = S.phase === "dead", recycle = S.poss === "them" && S.ball.x > 60;
-    const fit = AMBIENT.filter(x => !(m.fx.jn && x.home) && (!x.ev || (x.ev === "dead" && dead) || (x.ev === "themRecycle" && recycle)) && !x.card
+    const fit = AMBIENT.filter(x => !((m.fx.jn || m.fx.sel) && x.home) && (!x.ev || (x.ev === "dead" && dead) || (x.ev === "themRecycle" && recycle)) && !x.card
       && (!x.wx || x.wx.includes(m.weather || "clear")) && (!x.sky || x.sky === m.sky) && (!x.early || min < 15) && (!x.late || min >= 58) && (!x.min || min >= x.min) && !m.used[`amb${AMBIENT.indexOf(x)}`]
       && (!x.after || AMBIENT.some((y, i) => y.t.startsWith(x.after) && m.used[`amb${i}`])));
     if (!fit.length) return out;
@@ -11946,7 +12960,8 @@ function prepareMatch(state, info, fx) {
     else if (depth.rank <= depth.slots + 3) status = "bench";
   }
   let restNote = null;
-  const cup = fx.jn ? state.jnCup : null;           // 전남 대표 경기: 뽑힌 선수라 늘 선발
+  const cup = fx.jn ? state.jnCup                    // 전남 대표 경기: 뽑힌 선수라 늘 선발
+    : fx.sel ? (fx.finale === "trial" ? state.finale?.trial?.cup : state.finale?.call?.cup) || null : null;   // 중3 소집 경기·예비 고1 (§140)
   if (cup) { status = elig.ok ? "start" : "out"; minIn = 0; }
   if (status === "start" && fx.official && !fx.ko && p.condition.fatigue >= 85) {
     status = "sub"; minIn = int(40, 50);
@@ -11982,7 +12997,7 @@ function prepareMatch(state, info, fx) {
   const usedNames = new Set([p.name, ...roster.map(r => r.name), ...GOALKEEPERS.map(g => g.name)]);
   // 핵심 선수가 있는 팀은 그 판에서 고정된 선수단으로 (data/world.js의 OPPONENT_STARS)
   const nem = nemesisOf(state, fx.opponent.name);
-  const known = oppLineup(state, fx.opponent.name, info.turn, nem?.name);
+  const known = cup?.oppSquad ? { lineup: cup.oppSquad, ace: null, absent: null } : oppLineup(state, fx.opponent.name, info.turn, nem?.name);   // 소집 경기는 정해 둔 상대 명단 (§140)
   let oppPlayers;
   if (split) {                                        // 청백전: 상대는 B조 (우리 축구부 선수들)
     split.b.forEach(x => usedNames.add(x.name));
@@ -12067,12 +13082,12 @@ function prepareMatch(state, info, fx) {
     bond: (() => {                                   // 복선 회수: 정해진 기간 안의 선발 경기 한 번
       const b = state.flags.bond; if (!b) return null;
       if (b.until != null && info.turn > b.until) { state.flags.bond = null; return null; }
-      if (status !== "start") return null;
+      if (status !== "start" || fx.sel) return null;   // 고흥FC 동료 이야기라 선발팀 경기에선 아껴 둠 (§140)
       state.flags.bond = null; return b;
     })(),
     lineupStart: lineup.map(x => ({ ...x })),
-    ours, theirs, lineup, oppPlayers, oppAce, oppAceAbsent: known?.absent?.name || null, bench, nemesisOn: nem && oppPlayers.some(x => x.name === nem.name) ? nem.name : null, talk: pickTalk(state, fx, status, star),
-    gk: { us: cup ? cup.gk : ourKeeper(state), them: split?.gkB || (() => { let n; do { n = randomName(); } while (usedNames.has(n)); usedNames.add(n); return n; })() }, myNumber: p.number,
+    ours, theirs, lineup, oppPlayers, oppAce, oppAceAbsent: known?.absent?.name || null, bench, nemesisOn: nem && oppPlayers.some(x => x.name === nem.name) ? nem.name : cup?.nemSide === "foe" && oppPlayers.some(x => x.name === cup.nemName) ? cup.nemName : null, talk: pickTalk(state, fx, status, star),   // nemesisOn: 소집 경기 상대 편 맞수도 (§140)
+    gk: { us: cup ? cup.gk : ourKeeper(state), them: cup?.oppGk || split?.gkB || (() => { let n; do { n = randomName(); } while (usedNames.has(n)); usedNames.add(n); return n; })() }, myNumber: p.number,
     timed, momentQ, minute: 0, score: [0, 0],
     stats: { us: { shots: 0, on: 0, corners: 0, cards: 0 }, them: { shots: 0, on: 0, corners: 0, cards: 0 }, poss: 50 },
     goalsLog: [],
@@ -13731,8 +14746,10 @@ const {EVENTS_MORE} = __m["data/events2.js"];
 const {EVENTS_STORY} = __m["data/events3.js"];
 const {EVENTS_ORIGIN} = __m["data/events4.js"];
 const {EVENTS_NEW} = __m["data/events5.js"];
+const {FINALE_EVENTS} = __m["data/finale.js"];
 const {turnInfo} = __m["js/engine/calendar.js"];
 const {pick} = __m["js/rng.js"];
+
 
 
 
@@ -14355,6 +15372,7 @@ const EVENTS = [
   ...EVENTS_STORY,
   ...EVENTS_ORIGIN,
   ...EVENTS_NEW,          // 새 이벤트 3종 (data/events5.js)
+  ...FINALE_EVENTS,       // 중3 마지막 경기 뒤 완장 넘기기 (data/finale.js, §140)
 ];
 
 // 주장 선거 (중3 3월 2주차에 반드시 일어남). 결과는 엔진이 계산합니다.
@@ -14407,6 +15425,7 @@ return { INJURIES, injure };
 // ── js/engine/events.js
 __m["js/engine/events.js"] = (function () {
 const {EVENTS, CAPTAIN_EVENT} = __m["data/events.js"];
+const {finaleVars} = __m["js/engine/finale.js"];
 const {STAT_LABEL} = __m["data/player.js"];
 const {STAFF, CAPTAINS} = __m["data/roster.js"];
 const {turnInfo} = __m["js/engine/calendar.js"];
@@ -14419,6 +15438,7 @@ const {isBirthdayWeek} = __m["js/engine/birthday.js"];
 const {fixedGoalEvent, achieve} = __m["js/engine/goals.js"];
 const {JN_WEEK} = __m["js/engine/jn.js"];
 // 이벤트 엔진: 한 주가 끝나면 조건에 맞는 이벤트를 하나 골라 두고, 화면에서 선택을 받아 반영합니다.
+
 
 
 
@@ -14570,6 +15590,7 @@ function eventVars(state) {
     friend: person(state, "friend")?.name || "친구", rival: person(state, "rival")?.name || "동기",
     mentor: person(state, "mentor")?.name || "선배", junior: person(state, "junior")?.name || "후배",
     mom: "엄마",
+    ...finaleVars(state),                 // 완장 넘기기 (§140)
   };
 }
 
@@ -14766,7 +15787,7 @@ function build(state, allowed, fx) {
   if (info.exam && !info.exam.free && p.stats.student.academic < 75)
     return mk("study", "student.academic", doable(state, allowed, "student.academic"),
       pick(["시험 주다. 하루는 책 펴라. 성적 떨어지면 나도 못 데려간다.", "이번 주 시험이지? 담임 선생님께 연락 오는 일 없게 해라."]));
-  if (fx?.opponent && !fx.jn && fx.comp !== "hs") {
+  if (fx?.opponent && !fx.jn && !fx.sel && fx.comp !== "hs") {
     const st = styleOf(fx.opponent.name);
     const acts = doable(state, allowed, st.stat);
     if (acts.length && VS_STYLE[st.stat]) return mk("vs", st.stat, acts, pick(VS_STYLE[st.stat]));
@@ -14821,367 +15842,6 @@ function judgeOrder(state, chosenIds) {
 return { ensureOrder, judgeOrder };
 })();
 (__fix["js/engine/orders.js"] || []).forEach(f => f());
-
-// ── data/endings.js
-__m["data/endings.js"] = (function () {
-
-// 엔딩. 위에서부터 차례로 조건을 확인해, 먼저 맞는 엔딩이 나옵니다.
-// 순서: 특별한 경력(레전드·대표·프로) → 3년의 이야기(학업 부진·역전·주장·모범·부상·벤치) → 진학한 학교 → 일반 진학·평범
-// grade: S, A, B, C, D, 숨겨진(H), 전설(L)
-// img: assets/img/ 안의 엔딩 그림 이름
-// cond(c): c는 엔진이 계산한 3년 요약 (아래 career.js의 summarize 참고)
-// story(c): 엔딩 문장. 줄바꿈은 \n
-
-// 받침이 있는지 (조사 고르기)
-const batchim = w => { const c = String(w).charCodeAt(String(w).length - 1); return c >= 0xAC00 && c <= 0xD7A3 && (c - 0xAC00) % 28 !== 0; };
-
-const ENDINGS = [
-  { id: "legend", grade: "L", title: "레전드", img: "ending_legend",
-    cond: c => c.captain && c.wore10 && c.nationalChampion && c.nationalTeam,
-    story: c => `주장 완장, 등번호 10번, 전국대회 우승 트로피, 그리고 태극마크.\n\n고흥대서중 운동장 한쪽 벽에 ${c.name}의 이름이 새겨졌다. 후배들은 그 앞을 지날 때마다 한 번씩 고개를 든다.\n\n${c.schoolName}에서 시작될 다음 이야기는, 이미 많은 사람이 기다리고 있다.`,
-    later: c => `스무 살 겨울, 프로 데뷔전. 등번호는 여전히 10번이다.\n\n경기가 끝나고 휴대폰을 켜니 고흥대서중 축구부 단톡방이 난리가 나 있었다. 이제는 얼굴도 모르는 후배들이 경기 캡처를 올리고 있다.\n\n다음 주말엔 운동장에 들러 공 몇 개 차 주기로 했다.` },
-
-  { id: "national", grade: "S", title: "청소년 국가대표", img: "ending_national",
-    cond: c => c.nationalTeam,
-    story: c => `U-15 대표팀 소집 명단, 맨 아래에 ${c.name}의 이름이 있었다.\n\n고흥에서 파주까지는 버스로 다섯 시간. 창밖을 보다가 입단 첫날 측정표가 떠올랐다. 그때 그 숫자들이 여기까지 왔다.\n\n${c.tier === "general" ? "봄에는 축구부 대신 교실로 간다. 그래도 그 명단에 이름이 있었다는 건 바뀌지 않는다." : `봄에는 ${c.schoolName} 유니폼을 입는다.`}`,
-    later: c => `대표팀 훈련장 라커룸. 옆자리 선수가 묻는다. "고흥? 거기서도 축구를 해?"\n\n웃으며 대답했다. "바다 보이는 운동장이 있어. 바람이 세서 공이 자꾸 밀려."\n\n그 바람 덕분에 크로스 하나는 누구보다 낮게 찬다.` },
-
-  { id: "pro", grade: "S", title: "프로 유스 입단", img: "ending_pro",
-    cond: c => c.tier === "proYouth",
-    story: c => `${c.schoolName}의 하얀 훈련복을 받았다. 가슴에 프로 구단 엠블럼이 박혀 있다.\n\n중학교 3년 동안 ${c.apps}경기, ${c.goals}골. 숫자보다 오래 남는 건 비 오는 날 혼자 남아 찼던 슈팅들이다.\n\n이제부터는 매일이 시험이다.`,
-    later: c => `프로 2군 경기장. 관중석은 듬성듬성하지만 맨 앞줄 아저씨 목소리는 크다. 아빠다.\n\n아직 1군 명단에 오른 적은 없다. 대신 한 번도 훈련에 늦은 적이 없다.\n\n코치가 그 이야기를 감독에게 했다는 소문이 돈다.` },
-
-  { id: "academicBan", grade: "D", title: "학업 부진으로 출전 정지", img: "ending_setback",
-    cond: c => c.suspended >= 4,
-    story: c => `공식 경기에 ${c.suspended}번 나서지 못했다. 이유는 부상이 아니라 성적표였다.\n\n관중석에서 동료들 경기를 보던 날들이 가장 길었다. "공부도 훈련이다." 감독님 말이 그제야 들렸다.\n\n고등학교에서는 다르게 할 수 있다. 아직 늦지 않았다.`,
-    later: c => `대학 스포츠학과 2학년. 성적표 맨 위 평점이 생각보다 높다.\n\n중학교 때 관중석에서 보낸 그 경기들을 가끔 떠올린다. 그날의 억울함이 책상 앞에 앉게 만들었다.\n\n주말엔 지역 클럽에서 공을 찬다. 이번엔 출전 정지 같은 건 없다.` },
-
-  { id: "comeback", grade: "H", title: "역전의 아이콘", img: "ending_comeback",
-    cond: c => c.wasBenchInG1 && c.g3StartRatio >= 0.85 && c.g3Rating >= 7.8 && c.ovr >= 74,
-    story: c => `중1 때는 벤치에서 물통을 날랐다. 경기 명단에 이름이 없는 날이 더 많았다.\n\n중3이 되자 감독님은 선발 명단을 부를 때 ${c.name}${batchim(c.name) ? "이" : ""}부터 불렀다. 그 이름이 나와야 다른 이름들이 이어졌다.\n\n늦게 핀 꽃이 가장 오래간다는 말, 이제는 조금 믿게 됐다. ${c.schoolName}에서도 그럴 것이다.`,
-    later: c => `대학 축구부 주전 명단 맨 위에 ${c.name}의 이름이 있다.\n\n후배 하나가 벤치에서 고개를 숙이고 있길래 옆에 앉았다. "나도 중1 땐 물통만 날랐어."\n\n그 말을 믿지 않는 눈치였다. 그래서 그날 훈련은 그 후배랑 같이 남았다.` },
-
-  { id: "captain", grade: "H", title: "주장", img: "ending_captain",
-    cond: c => c.captain,
-    story: c => `1년 동안 주황색 완장을 찼다.\n\n잘한 날보다, 진 날 라커룸에서 먼저 일어나 박수를 친 날들이 더 기억에 남는다. 후배들은 ${c.nameEul} "형"보다 "주장"이라고 더 많이 불렀다.\n\n졸업식 날, 완장은 ${c.juniorName || "후배"}에게 넘어갔다. ${c.schoolName}에서 또 다른 시작이다.`,
-    later: c => `고흥대서중 운동장. 휴가 나온 김에 들렀다가 후배들 훈련을 지켜본다.\n\n주황색 완장을 찬 아이가 동료들한테 소리를 지르고 있다. 목소리가 갈라진다. 그 모습이 낯설지 않다.\n\n훈련이 끝나고 그 아이에게 음료수 하나를 건넸다. "목은 아껴. 진 날 써야 하니까."` },
-
-  { id: "model", grade: "H", title: "모범 학생선수", img: "ending_model",
-    cond: c => c.academic >= 75 && c.attitude >= 75,
-    story: c => `졸업식에서 ${c.teacherName}께서 ${c.name}의 이름을 한 번 더 부르셨다. 학교장상.\n\n훈련 끝나고 도서관, 시험 전날엔 단톡방 대신 문제집. 축구도 공부도 놓지 않은 3년이었다.\n\n${c.tier === "general" ? `이제 축구부는 아니다. 그래도 3년 동안 몸에 붙은 습관은 ${c.schoolName}에서도 그대로다.` : `${c.schoolName}에서도 그 균형은 계속된다.`}`,
-    later: c => `체육교육과 강의실 맨 앞줄. 운동장과 책상 사이에서 3년을 버텼던 게 여기까지 이어졌다.\n\n교생 실습은 고흥대서중으로 신청했다. ${c.teacherName}께서 전화로 웃으셨다. "이제 선생님이라고 불러야 하냐?"\n\n아직은 아니다. 대신 축구부 아이들 공부는 봐 줄 수 있다.` },
-
-  { id: "injury", grade: "D", title: "부상으로 좌절", img: "ending_setback",
-    cond: c => c.injuryWeeks >= 11 && (c.g3Rating < 7.3 || c.g3StartRatio < 0.6) && ["footballHS", "general", "regional", "none"].includes(c.tier),
-    story: c => `3년 중 ${c.injuryWeeks}주를 재활실에서 보냈다.\n\n몸이 회복되면 다른 곳이 아팠다. 쉬어야 할 때 쉬지 못했던 날들이 하나씩 떠오른다.\n\n그래도 축구화를 버리지는 않았다. 몸을 아끼는 법을 배운 것도 3년의 결과다.`,
-    later: c => `재활 트레이너 자격증 시험장. 수험표를 쥔 손이 조금 떨린다.\n\n3년 동안 재활실에서 본 것, 들은 것, 아팠던 것. 그게 전부 공부가 됐다.\n\n언젠가 다친 아이가 찾아오면 제일 먼저 이렇게 말해 줄 거다. "아픈 건 숨기는 게 아니야."` },
-
-  { id: "dream", grade: "C", title: "벤치의 꿈", img: "ending_bench",
-    cond: c => c.g3StartRatio < 0.3 && c.apps > 0 && c.apps < 50,
-    story: c => `3년 동안 경기에 나선 건 ${c.apps}번. 선발 명단에 이름이 오른 날은 손에 꼽았다.\n\n유니폼은 늘 깨끗했다. 그래도 경기 전날이면 정강이 보호대를 가방에 넣었다. 언젠가 부를지 모르니까.\n\n꿈은 아직 벤치 위에 그대로 있다.`,
-    later: c => `지역 유소년 클럽 코치. 초등학생들이 공보다 먼저 달려와 다리에 매달린다.\n\n벤치에 앉아 있던 3년 동안 경기장을 누구보다 오래 봤다. 그 눈이 지금 아이들 움직임을 읽는다.\n\n"코치님은 선수 때 골 많이 넣었어요?" 웃으며 대답했다. "벤치에서 제일 크게 응원했어."` },
-
-  { id: "bench", grade: "B", title: "슈퍼 서브", img: "ending_supersub",
-    cond: c => c.g3StartRatio < 0.3,
-    story: c => `후반 20분쯤이면 감독님이 늘 벤치 쪽으로 고개를 돌렸다. 선발로 나선 날은 손에 꼽는다.\n\n${c.subGoals >= 5 ? `그래도 교체로 들어간 ${c.subApps}경기에서 ${c.subGoals}골을 넣었다.` : `그래도 교체로 ${c.subApps}경기를 뛰었다. 지고 있을 때도, 앞선 점수를 지켜야 할 때도 감독님은 ${c.nameEul} 찾았다.`} 몸을 푸는 시간만큼은 누구보다 길었다.\n\n${c.tier === "general" ? "고등학교에서는 축구 대신 다른 길을 걷는다. 그래도 사이드라인에서 기다리던 그 마음은 남는다." : `${c.schoolName}에서는 선발 명단부터 노려 본다.`}`,
-    later: c => `동네 조기축구회 최연소 회원. 아저씨들 사이에서 ${c.nameEun} 늘 선발이다.\n\n경기가 끝나면 아저씨들이 막걸리 대신 사이다를 따라 준다. "젊은 게 최고야."\n\n공을 차는 이유가 조금 바뀌었다. 그래도 축구화 끈은 여전히 두 번 묶는다.` },
-
-  { id: "nationalSchool", grade: "A", title: "전국 강호 진학", img: "ending_highschool",
-    cond: c => c.tier === "national",
-    story: c => `${c.schoolName}. 전국대회 단골 우승 후보.\n\n입학 테스트 날, 운동장에 선 1학년만 서른 명이 넘었다. 고흥에서는 에이스였지만 여기서는 다시 맨 아래부터다.\n\n괜찮다. 중1 때도 그랬으니까.`,
-    later: c => `대학 리그 결승전. 상대 팀 명단에 낯익은 이름이 보인다. ${c.rivalName ? `${c.rivalName}.` : "중학교 때 함께 뛰던 동기."}\n\n경기 전 악수를 하면서 둘 다 웃음을 참지 못했다. "아직도 오른쪽으로만 치고 가냐?"\n\n경기 결과는 중요하지 않았다. 아니, 사실 중요했다. 그래서 끝까지 뛰었다.` },
-
-  { id: "regionalBest", grade: "A", title: "지역 최고의 선수", img: "ending_regional",
-    cond: c => c.tier === "regional" && (c.g3Rating >= 7.4 || c.g3LeagueTitle),
-    story: c => `전남 권역 주말리그에서 ${c.nameIrane} 이름을 모르는 지도자는 없었다.\n\n경기가 끝날 무렵이면 관중석 맨 윗줄에서 고등학교 감독들이 수첩을 덮었다. 가장 먼저 걸려 온 전화는 ${c.schoolName} 감독님이었다.\n\n더 큰 무대는 이제부터다.`,
-    later: c => `전남 지역 실업팀 입단 테스트. 운동장에 들어서자 바닷바람이 분다. 고흥에서 맡던 냄새다.\n\n테스트가 끝나고 감독이 다가와 물었다. "고흥대서중 출신이라고? 그 팀 경기 몇 번 봤다."\n\n합격 통보는 사흘 뒤에 왔다.` },
-
-  { id: "fhsLate", grade: "B", title: "늦게 출발한 선수", img: "ending_late",
-    cond: c => c.tier === "footballHS" && c.wasBenchInG1 && c.g3StartRatio >= 0.6,
-    story: c => `1학년 때는 경기 날마다 벤치 끝에 앉아 기록지를 적었다. 남의 이름 옆에 골, 도움, 교체 시간을 적어 넣는 게 일이었다.\n\n3학년 가을, 기록지를 넘겨받은 후배가 맨 윗줄에 ${c.name}의 이름을 적었다. 선발 명단이었다.\n\n남들보다 늦게 출발했으니, ${c.schoolName}에서는 조금 더 오래 달리면 된다.`,
-    later: c => `스물두 살, K3리그 입단. 프로 선수들 사이에서는 늦은 나이다.\n\n입단식 날 ${c.friendName ? `${c.friendName}한테` : "친구한테"} 문자가 왔다. "너는 원래 늦게 오잖아."\n\n맞는 말이다. 그래서 아직 한참 더 뛸 수 있다.` },
-
-  { id: "fhsChoice", grade: "B", title: "뛸 수 있는 곳으로", img: "ending_choice",
-    cond: c => c.tier === "footballHS" && !!c.skippedHigher,
-    story: c => `${c.skippedLabel}에서도 연락이 왔다. 한참을 고민하다가 ${c.schoolName}에 가기로 했다.\n\n거기 가면 벤치가 아니라 1학년부터 뛸 수 있다. 감독님은 아무 말 없이 어깨만 두 번 두드리셨다.\n\n아깝다는 말을 들을 때마다 대답은 같았다. "뛰어야 늘어요."`,
-    later: c => `${c.schoolName}에서 보낸 3년 동안 공식 경기에 빠진 날이 거의 없었다. 3학년 때는 주장 완장도 찼다.\n\n그사이 더 큰 학교로 간 동기 몇은 벤치에서 고등학교를 마쳤다. 누가 옳았는지는 아무도 모른다.\n\n다만 운동장에서 보낸 시간만큼은 누구에게도 지지 않는다.` },
-
-  { id: "fhsGrow", grade: "B", title: "계속 자라는 중", img: "ending_fhs",
-    cond: c => c.tier === "footballHS",
-    story: c => `${c.schoolName} 합격 문자를 받은 날, 운동장 끝에 오래 앉아 있었다.\n\n이름난 학교는 아니다. 그래도 거기서는 3년 동안 계속 공을 찰 수 있다. 해가 기우는 동안 골대 그림자가 천천히 길어졌다.\n\n아직 키도, 다리도 다 자란 게 아니니까.`,
-    later: c => `고등학교 졸업 사진을 찍는 날, 사진사가 뒷줄로 가라고 손짓했다. 중학교 때는 늘 맨 앞줄이었다.\n\n${c.schoolName}에서 보낸 3년 동안 키가 한 뼘 가까이 컸다. 공을 받는 자리도, 경기를 보는 눈도 그만큼 달라졌다.\n\n대학 축구부 합격 문자는 졸업식 전날 왔다. 이번에도 운동장 끝에 오래 앉아 있었다.` },
-
-  { id: "study", grade: "B", title: "공부형 학생선수", img: "ending_study",
-    cond: c => c.tier === "general" && c.academic >= 70,
-    story: c => `${c.schoolName}에 진학했다. 축구부가 아니라 일반 진학이다.\n\n후회는 없다. 3년 동안 배운 건 공 차는 법만이 아니었다. 지는 법, 버티는 법, 다시 일어나는 법.\n\n주말이면 여전히 고흥대서중 운동장에 나가 후배들 공을 받아 준다.`,
-    later: c => `대학 도서관에서 밤을 새우고 나오는 길. 학교 운동장에서 누군가 공을 차고 있다.\n\n가방을 내려놓고 한 번만 차 달라고 했다. 발등에 맞는 감각이 그대로다.\n\n${c.friendName ? `${c.friendName}한테 사진을 보냈다. "아직 안 죽었네 ㅋㅋ" 답장이 바로 왔다.` : "몸은 기억하고 있었다."}` },
-
-  { id: "ordinary", grade: "B", title: "평범한 학생선수", img: "ending_graduate",
-    cond: () => true,
-    story: c => `특별한 기록은 없었다. ${c.apps}경기, ${c.goals}골, 그리고 3년.\n\n그래도 운동장에서 웃던 날이 훨씬 많았다. ${c.friendName ? `친구 ${c.friendName}하고` : "친구하고"} 바닷가를 걷던 저녁도, 비 맞으며 찼던 공도 다 남았다.\n\n${c.tier === "general" ? `고등학교에서는 축구부 대신 교실을 골랐다. 그래도 주말 운동장은 그대로 있다.` : `${c.schoolName}에서도 공은 계속 찬다.`}`,
-    later: c => `명절에 고흥에 내려왔다. ${c.friendName ? `${c.friendName}${batchim(c.friendName) ? "이랑" : "랑"}` : "친구랑"} 방파제에 앉아 캔 음료를 딴다.\n\n"우리 그때 진짜 열심히 했다." "그치. 근데 골은 네가 더 못 넣었어." "아니거든."\n\n바다 위로 해가 진다. 운동장 조명이 하나둘 켜지는 게 보인다. 누군가 아직 공을 차고 있다.` },
-];
-
-const GRADE_INFO = {
-  L: { label: "전설", cls: "gL" },
-  S: { label: "S", cls: "gS" },
-  H: { label: "숨겨진 엔딩", cls: "gH" },
-  A: { label: "A", cls: "gA" },
-  B: { label: "B", cls: "gB" },
-  C: { label: "C", cls: "gC" },
-  D: { label: "D", cls: "gD" },
-};
-
-return { ENDINGS, GRADE_INFO };
-})();
-(__fix["data/endings.js"] || []).forEach(f => f());
-
-// ── js/engine/career.js
-__m["js/engine/career.js"] = (function () {
-const {HIGH_SCHOOLS, HS_TIERS} = __m["data/world.js"];
-const {ENDINGS} = __m["data/endings.js"];
-const {DETAIL_POS, POSITIONS} = __m["data/player.js"];
-const {STAFF} = __m["data/roster.js"];
-const {mail, mailFrom} = __m["js/state.js"];
-const {ovr} = __m["js/engine/team.js"];
-const {person} = __m["js/engine/relations.js"];
-const {clamp, getPath} = __m["js/rng.js"];
-const {ukey} = __m["js/userkey.js"];
-// 진로: 진학 상담(중3 10월), 국가대표 선발(중3 12월), 엔딩 판정(졸업)
-
-
-
-
-
-
-
-
-
-const MILESTONES = {
-  guide:     { grade: 3, month: 9,  week: 1 },
-  admission: { grade: 3, month: 10, week: 4 },
-  national:  { grade: 3, month: 12, week: 2 },
-  detail:    { grade: 2, month: 9,  week: 1 },     // 세부 포지션 면담 (2학년 하계대회가 끝난 뒤). 그 뒤에 불러온 저장도 다음 주에 면담
-};
-const at = (info, m) => info && info.grade === m.grade && info.month === m.month && info.week === m.week;
-
-const TIER_NEED = { proYouth: 82, national: 74, regional: 63, footballHS: 48 };
-const BEST_RANK = { "우승": 6, "준우승": 5, "결승": 5, "4강": 4, "8강": 3, "16강": 2, "토너먼트 진출": 1, "조별리그 탈락": 0, "조별리그": 0 };
-
-const has = w => { const c = String(w).charCodeAt(String(w).length - 1); if (/[0-9]/.test(String(w).at(-1))) return "013678".includes(String(w).at(-1)); return c >= 0xAC00 && c <= 0xD7A3 && (c - 0xAC00) % 28 !== 0; };
-const j = (w, a, b) => w + (has(w) ? a : b);
-
-// 주가 넘어갈 때 호출: 진로 관련 일정 처리
-function careerMilestones(state, info) {
-  const p = state.player;
-  if (at(info, MILESTONES.guide)) {
-    mail(state, "coach", "진학 이야기 좀 하자",
-      `이제 슬슬 고등학교 생각을 해야 할 때다.\n\n10월 말에 진학 상담을 한다. 그때까지 보여 주는 게 전부라고 생각해라. 고등학교 감독님들은 경기만 보지 않는다. 훈련 태도, 성적표, 다 물어보신다.\n\n${outlook(state)}`);
-  }
-  if (at(info, MILESTONES.admission)) {
-    state.pending = { type: "admission" };
-    mail(state, "coach", "진학 상담", "상담실로 와라. 네가 갈 수 있는 학교들 정리해 뒀다. 마지막엔 네가 정하는 거다.");
-  }
-  if (at(info, MILESTONES.national)) {
-    const r = nationalSelection(state);
-    state.flags.nationalTeam = r.selected;
-    state.career.national = r;
-    state.pending = { type: "national" };
-  }
-}
-
-// 세부 포지션 면담: 2학년 하계대회가 끝난 뒤 (그 주에 다른 이야기가 있으면 다음 주로). 예전 저장도 이 시기가 지났으면 다음 주에
-function detailMeeting(state, info) {
-  const p = state.player;
-  if (state.pending || state.pendingEvent || p.detailPos || !info) return;
-  if (!(info.grade > 2 || (info.grade === 2 && (info.month >= 9 || info.month <= 2)))) return;
-  state.pending = { type: "detail" };
-  mail(state, "coach", "감독실로 와라", `${info.grade === 2 && info.month === 9 ? "하계대회 끝났으니 " : ""}이야기 좀 하자. 겁먹을 일은 아니다. 네가 앞으로 어디서 뛸지 정하려고 부르는 거다.`);
-}
-
-// ── 세부 포지션 (2학년 하계대회 뒤 면담) ──
-// 포지션마다 고를 수 있는 자리. 윙어·풀백은 왼쪽·오른쪽을 한 번 더 고름
-const DETAIL_GROUPS = {
-  FW: [["poacher"], ["target"], ["second"]],
-  MF: [["winger_l", "winger_r"], ["am"], ["b2b"], ["dm"]],
-  DF: [["cb"], ["bcb"], ["fb_l", "fb_r"]],
-};
-const GROUP_LABEL = { winger: "윙어", fb: "풀백" };
-// 최근 경기 기록이 어울리는 자리 (골이 많으면 포처·타깃형, 도움이 많으면 패스하는 자리, 막아 낸 게 많으면 수비 쪽)
-const REC_FIT = { poacher: "goals", target: "goals", second: "assists", winger: "assists", am: "assists", b2b: "involved", dm: "stops", cb: "stops", bcb: "assists", fb: "assists" };
-function detailOptions(state, pos = state.player.position) {
-  const p = state.player;
-  const recent = state.record.matches.filter(x => x.minutes > 0).slice(-12);          // 최근 12경기
-  const n = Math.max(1, recent.length), sum = k => recent.reduce((a, x) => a + (x[k] || 0), 0);
-  const rec = { games: recent.length, goals: sum("goals"), assists: sum("assists"), stops: sum("stops"), involved: sum("involved"),
-    rating: recent.length ? Math.round(recent.reduce((a, x) => a + (x.rating || 6), 0) / recent.length * 100) / 100 : null };
-  const per = { goals: rec.goals / n, assists: rec.assists / n, stops: rec.stops / n, involved: rec.involved / n };
-  const scale = { goals: 12, assists: 14, stops: 2.5, involved: 1.2 };
-  const list = (DETAIL_GROUPS[pos] || []).map(keys => {
-    const d = DETAIL_POS[keys[0]], g = d.group || keys[0];
-    const fit = Object.entries(d.fit).reduce((a, [k, w]) => a + getPath(p.stats, k) * w, 0);
-    const bonus = Math.min(4, per[REC_FIT[g]] * scale[REC_FIT[g]]);
-    return { keys, group: g, label: GROUP_LABEL[g] || d.label, desc: d.desc, why: d.why,
-      score: Math.round((fit + bonus) * 10) / 10, side: keys.length > 1 };
-  }).sort((a, b) => b.score - a.score);
-  const sideRec = p.foot === "L" ? "L" : "R";                 // 왼발잡이는 왼쪽, 오른발잡이는 오른쪽에서 크로스 올리기 편함
-  // 다른 큰 포지션: 그 포지션 기준 종합 능력치 (지금보다 2 넘게 높으면 감독님이 먼저 권함)
-  const now = ovr(p);
-  const others = ["FW", "MF", "DF"].filter(x => x !== pos).map(x => ({ pos: x, label: POSITIONS[x].label, ovr: Math.round(ovr(p, x)), diff: Math.round(ovr(p, x) - now) })).sort((a, b) => b.ovr - a.ovr);
-  return { list, rec, sideRec, others, suggest: others[0].diff >= 2 ? others[0] : null };
-}
-function chooseDetail(state, key) {
-  const d = DETAIL_POS[key], p = state.player;
-  if (!d) return { ok: false };
-  const moved = d.pos !== p.position ? { from: p.position, to: d.pos } : null;   // 포지션 변경 (공격수 ↔ 미드필더 ↔ 수비수)
-  if (moved) {
-    p.position = d.pos;
-    (state.flags.posChanges ||= []).push({ turn: state.calendar.turn, ...moved });
-    mail(state, "assist", "포지션 바꾼 첫 주", `${POSITIONS[moved.from].label}에서 ${POSITIONS[moved.to].label}로 옮겼으니, 한동안은 주전 경쟁부터 다시다.\n\n훈련은 새 포지션 기준으로 잡아라. 몸이 기억하는 습관은 금방 안 빠진다. 서두르지 말고.`);
-  }
-  p.detailPos = key;
-  state.pending = null;
-  mail(state, "coach", `오늘부터 ${d.label}`, `오늘부터 너는 ${j(d.label, "이다", "다")}. 경기장에서 서는 자리도, 해야 할 일도 조금씩 달라진다.\n\n자리가 정해졌다고 다른 걸 놓으면 안 된다. 그 자리에서 제일 잘하는 선수가 돼라.`);
-  return { ok: true, d, moved };
-}
-const detailLabel = p => (p?.detailPos && DETAIL_POS[p.detailPos]?.pos === p.position ? DETAIL_POS[p.detailPos].label : null);
-
-// 감독님이 돌려서 말하는 진학 전망
-function outlook(state) {
-  const o = ovr(state.player);
-  if (o >= 75) return "솔직히 말하면, 너를 궁금해하는 곳이 꽤 있다. 들뜨지만 마라.";
-  if (o >= 67) return "좋은 학교 문 앞까지는 왔다. 마지막 한 걸음은 남은 경기에서 만들어라.";
-  if (o >= 57) return "지역에서 이름 있는 학교들은 충분히 노려 볼 만하다. 다만 방심하면 순식간이다.";
-  return "지금은 선택지가 많지 않다. 그래도 아직 시간이 있다. 남은 두 달을 버리지 마라.";
-}
-
-function bestTournament(state) {
-  return state.record.tournaments.reduce((b, t) => Math.max(b, BEST_RANK[t.best] ?? 0), 0);
-}
-
-// 학교별 진학 문턱 (진학 상담·스카우트 리포트가 같은 계산을 씀)
-// 반환 items: 가산 항목마다 { label, d(문턱 변화), ok(지금 충족) } (리포트에서 아직 못 채운 항목도 보여 줌)
-function schoolNeed(state, s, ctx = needCtx(state)) {
-  const p = state.player, sc = state.scouting[s.id];
-  const { recommend, best } = ctx;
-  let need = TIER_NEED[s.tier];
-  const notes = [], items = [];
-  const item = (label, d, ok) => { items.push({ label, d, ok }); if (ok) { need += d; notes.push(`${label} ${d > 0 ? "+" : "−"}${Math.abs(d)}`); } };
-  item("감독님 추천서", -3, recommend);
-  item("학업 우수 추천 가산", -2, p.stats.student.academic >= 80);
-  item("전남 대표 경력", -2, !!state.flags.jnSelected);
-  item("담임 선생님 추천서", -1, !!(state.marks?.book_read && (state.relations.teacher ?? 50) >= 60));
-  item("우수선수상", -1, !!state.goals?.done?.award);
-  if (p.stats.student.attitude < 40) { need += 3; notes.push("생활태도 부족 +3"); }
-  if (p.stats.student.academic < 30) { need += 2; notes.push("학업 부족 +2"); }
-  if (sc?.interest) { const d = Math.min(5, Math.floor(sc.interest / 15)); if (d) { need -= d; notes.push(`관심도 −${d}`); } }
-  if (s.tier === "national" || s.tier === "proYouth") item("전국대회 8강 이상", -2, best >= 3);
-  const base = TIER_NEED[s.tier], cap = { proYouth: 6, national: 8 }[s.tier];       // 상위 학교는 가산을 다 모아도 이만큼까지만 낮아짐 (실력이 모자란데 서류로만 가지 않게)
-  if (cap != null && base - need > cap) { need = base - cap; notes.push(`가산 최대 −${cap}`); }
-  return { need, notes, items, base };
-}
-function needCtx(state) {
-  const p = state.player;
-  return { recommend: state.relations.coach >= 70 && p.stats.student.attitude >= 60, best: bestTournament(state) };
-}
-
-// 학교별 진학 가능 여부
-function schoolOptions(state) {
-  const p = state.player, o = ovr(p);
-  const ctx = needCtx(state);
-  const list = HIGH_SCHOOLS.map(s => {
-    const sc = state.scouting[s.id];
-    const { need, notes } = schoolNeed(state, s, ctx);
-    const offered = !!sc?.offered;
-    return { ...s, tierLabel: HS_TIERS[s.tier].label, need, ok: offered || o >= need, offered, notes, interest: sc?.interest || 0 };
-  });
-  list.push({ id: "general", name: "순천 일반고 (일반 진학)", tier: "general", tierLabel: "일반고",
-    need: null, ok: true, notes: [p.stats.student.academic >= 70 ? "성적이 좋아 원하는 학교를 고를 수 있음" : "축구부 없이 공부로 진학"] });
-  return { ovr: o, recommend: ctx.recommend, list };
-}
-
-function chooseSchool(state, id) {
-  const opts = schoolOptions(state).list;
-  const s = opts.find(x => x.id === id && x.ok);
-  if (!s) return { ok: false };
-  const rank = t => ["proYouth", "national", "regional", "footballHS", "general"].indexOf(t);
-  const skipped = opts.filter(x => x.ok && x.tier !== "general" && rank(x.tier) < rank(s.tier)).sort((x, y) => rank(x.tier) - rank(y.tier))[0];
-  state.career.school = { id: s.id, name: s.name, tier: s.tier, tierLabel: s.tierLabel, ...(skipped ? { skipped: skipped.tier } : {}) };   // skipped: 더 높은 학교도 갈 수 있었는데 이 학교를 골랐을 때 (엔딩 판정)
-  state.pending = null;
-  if (s.tier !== "general") {
-    mailFrom(state, s.coach || "고등학교", "scout", `${s.name} 합격`,
-      `${state.player.name}, 반갑다. 내년 봄부터 같이 운동한다.\n\n중학교에서 했던 대로만 해라. 졸업할 때까지 몸 관리 잘하고.`);
-  }
-  mail(state, "coach", "결정했구나",
-    s.tier === "general"
-      ? "축구를 그만두는 게 아니라, 다른 길로 가는 거다. 3년 동안 고생 많았다. 운동장은 언제든 열려 있다."
-      : `${j(s.name, "이면", "면")} 좋은 선택이다. 거기서도 지금처럼만 해라. 졸업할 때까지는 아직 고흥FC 선수다. 끝까지 뛰어라.`);
-  return { ok: true, school: s };
-}
-
-// U-15 국가대표 선발 평가
-function nationalSelection(state) {
-  const p = state.player, o = ovr(p);
-  const g3 = state.record.matches.filter(m => m.grade === 3 && m.rating != null);
-  const avg = g3.length ? g3.reduce((a, m) => a + m.rating, 0) / g3.length : 6;
-  const best = bestTournament(state);
-  const mental = (p.stats.mental.focus + p.stats.mental.competitive + p.stats.mental.teamwork + p.stats.mental.confidence) / 4;
-  const score = o * 0.6 + (avg - 6.5) * 8 + best * 1.2 + (mental - 50) * 0.15 + (g3.filter(m => m.mom).length) * 0.4;
-  return { score: Math.round(score * 10) / 10, selected: score >= 60 && o >= 77, ovr: Math.round(o), avg: Math.round(avg * 100) / 100, best };
-}
-
-// 3년 요약 (엔딩 판정과 문장에 씀)
-function summarize(state) {
-  const p = state.player, r = state.record;
-  const g3 = r.matches.filter(m => m.grade === 3 && m.official);
-  const g3Played = g3.filter(m => m.rating != null);
-  const school = state.career.school || { name: "고등학교", tier: "none" };
-  const played = r.matches.filter(m => m.official && m.minutes > 0), subs = played.filter(m => m.status !== "start");
-  const cleanName = String(school.name).replace(/\s*\(.*?\)\s*$/, "");      // "순천 일반고 (일반 진학)" → "순천 일반고" (엔딩 문장에 괄호가 들어가지 않게)
-  return {
-    name: p.name, nameEun: j(p.name, "은", "는"), nameEul: j(p.name, "을", "를"), nameIrane: j(p.name, "이라는", "라는"),
-    schoolName: cleanName, schoolEun: j(cleanName, "은", "는"), tier: school.tier, skippedHigher: school.skipped || null, skippedLabel: { proYouth: "프로 유스", national: "전국 강호", regional: "지역 강호" }[school.skipped] || "",
-    subApps: subs.length, subGoals: subs.reduce((a, m) => a + (m.goals || 0), 0),
-    ovr: Math.round(ovr(p)), apps: r.apps, goals: r.goals, assists: r.assists,
-    g3StartRatio: g3.length ? g3.filter(m => m.status === "start").length / g3.length : 0,
-    g3Rating: g3Played.length ? g3Played.reduce((a, m) => a + m.rating, 0) / g3Played.length : 6,
-    g3LeagueTitle: r.leagues.some(l => l.grade === 3 && l.rank === 1),
-    captain: !!state.flags.captain, wore10: !!state.flags.wore10, nationalChampion: !!state.flags.nationalChampion,
-    nationalTeam: !!state.flags.nationalTeam, wasBenchInG1: !!state.flags.wasBenchInG1,
-    academic: p.stats.student.academic, attitude: p.stats.student.attitude,
-    injuryWeeks: r.injuryWeeks || 0, suspended: r.matches.filter(m => m.reason?.includes("학업")).length,
-    teacherName: STAFF.teacher, friendName: person(state, "friend")?.name, juniorName: person(state, "junior")?.name, rivalName: person(state, "rival")?.name,
-    height: p.body.height, titles: r.titles, awards: r.awards || [], teacher: state.relations.teacher ?? 50,
-    earned: (r.earned || []).length,
-  };
-}
-
-function decideEnding(state) {
-  const c = summarize(state);
-  const e = ENDINGS.find(x => { try { return x.cond(c); } catch { return false; } });
-  state.career.ending = e.id;
-  return { ending: e, c };
-}
-
-// 졸업식 날 담임 선생님 편지 (관계에 따라 다름)
-function teacherLetter(state) {
-  const t = state.relations.teacher ?? 50, n = state.player.name;
-  const sign = `— ${STAFF.teacher.replace(/\s*선생님$/, "")}`;
-  if (t >= 70) return `${n}에게.\n\n3년 동안 운동장에서 제일 먼저 뛰고, 교실에서도 끝까지 버티던 너를 기억한다. 넘어지는 날도 있었지. 그래도 너는 매번 일어났다.\n\n고등학교에 가서도 그 모습 그대로면 된다. 그리고 나중에, 어른이 되어서 꼭 선생님을 찾아와라. 어떻게 컸는지 직접 보고 싶다.\n\n${sign}`;
-  if (t >= 45) return `${n}에게.\n\n축구화 끈 묶는 손이 3년 사이에 많이 커졌더라. 운동장에서 보낸 시간만큼 교실에서 보낸 시간도 너를 만들었다는 걸, 언젠가는 알게 될 거다.\n\n어디서 뛰든 응원한다. 시간이 지나 생각나면 꼭 한번 선생님을 찾아와라.\n\n${sign}`;
-  return `${n}에게.\n\n솔직히 말하면, 교실에서는 너와 이야기할 기회가 많지 않았다. 그게 내내 마음에 걸렸다. 그래도 운동장에서 뛰는 너를 창문으로 자주 봤다.\n\n다음 3년은 공도 사람도 조금 더 가까이 두고 지내라. 그렇게 될 거라고 믿는다. 그리고 언제든 좋으니 꼭 선생님을 찾아와라. 그때는 못다 한 이야기를 길게 하자.\n\n${sign}`;
-}
-
-// 엔딩 도감 (이 기기에 저장)
-const KEY = "gfc_endings";
-function seenEndings() { try { return JSON.parse(localStorage.getItem(ukey(KEY)) || "[]"); } catch { return []; } }
-function markEnding(id) {
-  try { const s = new Set(seenEndings()); s.add(id); localStorage.setItem(ukey(KEY), JSON.stringify([...s])); } catch {}
-}
-
-return { MILESTONES, careerMilestones, detailMeeting, DETAIL_GROUPS, detailOptions, chooseDetail, detailLabel, bestTournament, schoolNeed, schoolOptions, chooseSchool, nationalSelection, summarize, decideEnding, teacherLetter, seenEndings, markEnding };
-})();
-(__fix["js/engine/career.js"] || []).forEach(f => f());
 
 // ── js/engine/scoutReport.js
 __m["js/engine/scoutReport.js"] = (function () {
@@ -15430,6 +16090,7 @@ const {birthdayWeek} = __m["js/engine/birthday.js"];
 const {careerMilestones, detailMeeting} = __m["js/engine/career.js"];
 const {settleAwards, raceChat} = __m["js/engine/awards.js"];
 const {scoutReportWeekly} = __m["js/engine/scoutReport.js"];
+const {finaleWeekly, finaleGraduate} = __m["js/engine/finale.js"];
 const {nemesisWeekly, nemesisSummary} = __m["js/engine/nemesis.js"];
 const {STAT_LABEL, POSITIONS} = __m["data/player.js"];
 const {getPath} = __m["js/rng.js"];
@@ -15441,6 +16102,7 @@ const {checkTraits} = __m["js/engine/traits.js"];
 const {kickerWeekly} = __m["js/engine/kicker.js"];
 const {normal, chance, clamp, int, weighted, range} = __m["js/rng.js"];
 // 한 주 진행: 행동 → 경기 → 시험 → 부상 → 학업 체크 → 다음 주
+
 
 
 
@@ -15660,6 +16322,7 @@ function endWeek(state, ctx, matchResult) {
   state.calendar.turn++;
   const next = turnInfo(state);
   if (!next) {
+    finaleGraduate(state);                          // 입학 전 과제 판정 (§140)
     state.finished = true;
     report.graduation = true;
     report.recap = seasonRecap(state, 3);           // 졸업식 전에 중3 시즌 결산
@@ -15690,6 +16353,7 @@ function endWeek(state, ctx, matchResult) {
     careerMilestones(state, next);
     const sr = scoutReportWeekly(state, next);     // 고교 스카우트 리포트 (중2 12월·중3 9월) (§135)
     if (sr) report.scoutReport = sr;
+    finaleWeekly(state, next);                      // 중3 11월 소집·예비 고1 소식 (§140)
     birthdayWeek(state, next);
     goalsWeekly(state, next);
     rollEvent(state);
@@ -17582,7 +18246,7 @@ function noticeModal(app, n, kind = "all", done) {
 function meetingModal(app, fx, done) {
   const state = app.state;
   const sc = meetingScript(state, fx);
-  const WHO = fx.jn ? { assist: { name: JN_STAFF.assistant, face: "npc_jn_assistant" }, coach: { name: JN_STAFF.coach, face: "npc_jn_coach" } }   // 소년체전: 전남 대표 스태프 (§83)
+  const WHO = sc.who ? sc.who : fx.jn ? { assist: { name: JN_STAFF.assistant, face: "npc_jn_assistant" }, coach: { name: JN_STAFF.coach, face: "npc_jn_coach" } }   // 소년체전: 전남 대표 스태프 (§83)
     : { assist: { name: STAFF.assistant, face: "npc_assistant" }, coach: { name: STAFF.coach, face: "npc_coach" } };
   let i = 0;
   const lineHtml = l => {
@@ -17635,7 +18299,7 @@ function meetingModal(app, fx, done) {
       ctl.querySelector("[data-k]")?.focus({ preventScroll: true });
     };
     show();
-  }, { dismissable: false, onClose: done, scene: fx.jn ? "ev_jn_prematch" : "ev_prematch", cls: "event meeting" });
+  }, { dismissable: false, onClose: done, scene: sc.scene || (fx.jn ? "ev_jn_prematch" : "ev_prematch"), cls: "event meeting" });
 }
 
 return { seasonBg, openModal, ask, actionPicker, weekReport, mailModal, saveModal, numberModal, yearModal, eventModal, noticeModal, meetingModal };
@@ -20294,7 +20958,9 @@ const {sfx} = __m["js/ui/sfx.js"];
 const {bgm} = __m["js/ui/bgm.js"];
 const {createPitch} = __m["js/ui/pitch.js"];
 const {assignLooks, figSvg} = __m["js/ui/looks.js"];
+const {SEL_INTRO} = __m["data/finale.js"];
 // 경기 화면: 전광판 → 22명이 움직이는 경기장 → 문자 중계 → 내 장면 선택지
+
 
 
 
@@ -20334,8 +21000,16 @@ function buildPlayers(m) {
     x: m.sim.P[i].x, y: m.sim.P[i].y }));
 }
 
+// 말하는 사람 얼굴: 선발팀 경기는 fx.staff (§140), 소년체전은 전남 대표 스태프, 평소엔 고흥FC
+function staffFace(m, who) {
+  const s = m.fx?.staff;
+  if (s) return who === "coach" ? s.coachFace : s.assistantFace;
+  if (m.fx?.jn) return who === "coach" ? "npc_jn_coach" : "npc_jn_assistant";
+  return who === "coach" ? "npc_coach" : "npc_assistant";
+}
 // 우리 팀 유니폼: 평소엔 고흥FC 주황(css 기본값). 소년체전은 전남 대표 노랑·남색, 상대가 노란색이면 남색 원정 유니폼 (§83)
 function usKitOf(fx) {
+  if (fx?.usKit) return fx.usKit;                  // 소집 경기·예비 고1 유니폼 (§140)
   if (!fx?.jn) return null;
   const o = String(fx.opponent?.color || "").toUpperCase(), n = parseInt(o.slice(1) || "0", 16);
   const yellowish = o && ((n >> 16) > 200 && ((n >> 8) & 255) > 170 && (n & 255) < 120);
@@ -20436,7 +21110,7 @@ function showMatch(app, m, onDone) {
     <header class="board">
       <div class="comp">${esc(fx.compLabel)}${fx.round ? ` ${esc(fx.round)}` : ""}</div>
       <div class="teams">
-        <span class="tm home">${fx.jn ? `${crest(fx.usName, { size: 26, cls: "bcrest" })}${esc(fx.usName)}` : `<img src="assets/img/logo.png" alt="">${esc(fx.usName || TEAM_NAME)}`}</span>
+        <span class="tm home">${fx.jn || fx.sel ? `${crest(fx.usName, { size: 26, cls: "bcrest" })}${esc(fx.usName)}` : `<img src="assets/img/logo.png" alt="">${esc(fx.usName || TEAM_NAME)}`}</span>
         <span class="sc num" id="sc">0 : 0</span>
         <span class="tm away">${crest(fx.opponent.name, { size: 26, cls: "bcrest" })}${esc(fx.opponent.name)}</span>
       </div>
@@ -20444,7 +21118,7 @@ function showMatch(app, m, onDone) {
       <div class="clock num" id="clock">경기 전</div>
     </header>
     <div class="match-body">
-      <div class="pitch-wrap sky-${m.sky || "day"} wx-${m.weather || "clear"}" id="pitch">${pitchSvg(players, kitOf(fx.opponent), usKitOf(fx), assignLooks(players, { grade: state.calendar.grade, myFace: p.face, captainMe: !!state.flags.captain, jn: !!fx.jn }))}${m.weather && m.weather !== "clear" ? `<div class="wx-layer" aria-hidden="true"></div>` : ""}<div class="goal-flash" id="flash" hidden>GOAL</div><div class="atk-dir" id="atk">공격 방향 ▶</div></div>
+      <div class="pitch-wrap sky-${m.sky || "day"} wx-${m.weather || "clear"}" id="pitch">${pitchSvg(players, kitOf(fx.opponent), usKitOf(fx), assignLooks(players, { grade: state.calendar.grade, myFace: p.face, captainMe: !!state.flags.captain && !fx.sel, jn: !!(fx.jn || fx.sel) }))}${m.weather && m.weather !== "clear" ? `<div class="wx-layer" aria-hidden="true"></div>` : ""}<div class="goal-flash" id="flash" hidden>GOAL</div><div class="atk-dir" id="atk">공격 방향 ▶</div></div>
       <ol class="feed" id="feed" aria-live="polite"></ol>
     </div>
     <footer class="ctl" id="ctl"></footer>
@@ -20728,15 +21402,15 @@ function showMatch(app, m, onDone) {
       const sk = { night: "🌙 조명 경기", dusk: "🌇 해 질 녘" }[m.sky];
       return `<div class="pm-tags"><span class="cond ${c.cls}">컨디션 ${c.label}</span><span class="mute">선택 성공률 ${mp > 0 ? "+" : ""}${mp}%p</span>
         ${wx ? `<span class="chip wx">${wx}</span>` : ""}${sk ? `<span class="chip wx">${sk}</span>` : ""}
-        ${m.status === "start" && kickerBadges(state).length ? `<span class="chip kit" title="세트피스 전담">세트피스 ${kickerBadges(state).map(x => x.badge).join("·")}</span>` : ""}
+        ${m.status === "start" && !fx.sel && kickerBadges(state).length ? `<span class="chip kit" title="세트피스 전담">세트피스 ${kickerBadges(state).map(x => x.badge).join("·")}</span>` : ""}
         ${role ? `<span class="chip ${m.star >= 1 ? "kit" : ""}">영향력: ${role}</span>` : ""}</div>`; })()}
     ${m.talk ? `<div class="talk">
-      <div class="talk-face">${img(m.fx.jn ? (m.talk.who === "coach" ? "npc_jn_coach" : "npc_jn_assistant") : m.talk.who === "coach" ? "npc_coach" : "npc_assistant", "")}</div>
+      <div class="talk-face">${img(staffFace(m, m.talk.who), "")}</div>
       <div><div class="talk-who">${esc(staffOf(m, m.talk.who))}</div>
         <p>"${esc(m.talk.text)}"</p>
         ${m.talk.tag ? `<span class="chip kit">지시: ${TAG_LABEL[m.talk.tag]}</span> <span class="mute" style="font-size:12px">같은 종류를 고르면 성공률 +4%p</span>` : ""}</div></div>` : ""}
     ${voiceOn ? `<div class="tac-pick" id="tacPick">
-      <div class="tac-talk"><div class="talk-face">${img(m.fx.jn ? "npc_jn_coach" : "npc_coach", "")}</div>
+      <div class="tac-talk"><div class="talk-face">${img(staffFace(m, "coach"), "")}</div>
         <div><div class="talk-who">${esc(staffOf(m, "coach"))}</div>
         <p>"오늘은 어떻게 풀어가면 좋겠나? 상대는 ${esc(styleOf(m.fx.opponent.name).label)}. 네가 보기에 맞는 걸 골라 봐라."</p></div></div>
       <div class="tac-opts">${PRE_TACTICS.map(t => `<button class="tac-btn" data-tac="${t.k}"><b>${esc(t.label)}</b><small>${esc(t.desc)}</small></button>`).join("")}</div>
@@ -20745,6 +21419,8 @@ function showMatch(app, m, onDone) {
     ${fx.school ? `<div class="alert gold">🎓 오늘 ${esc(fx.school.name)}(${tierLabel(fx.school.tier)}) ${esc(fx.school.coach)}님이 직접 보러 오셨습니다. 상대는 고등학생이라 몸싸움이 버겁습니다.</div>` : ""}
     ${m.oppAce ? `<div class="alert">👀 주목할 상대: ${m.oppAce.pos} ${m.oppAce.number}번 ${esc(m.oppAce.name)} (${m.oppAce.grade}학년${m.oppAce.trait ? `, ${esc(m.oppAce.trait)}` : ""})</div>`
       : m.oppAceAbsent ? `<div class="alert">${esc(fillText("상대 에이스 {a|이/가} 오늘은 나오지 않습니다.", { a: m.oppAceAbsent }))}</div>` : ""}
+    ${fx.sel && SEL_INTRO[fx.finale] ? `<div class="alert gold">${esc(fillText(SEL_INTRO[fx.finale], { coach: staffOf({ fx }, "coach"), school: fx.usName.replace(/ 1학년$/, ""), opp: fx.opponent.name.replace(/ 2학년$/, "") }))}</div>` : ""}
+    ${fx.finale === "farewell" ? `<div class="alert gold">🧡 고흥FC 유니폼을 입는 마지막 경기. 관중석에 후배들과 부모님들이 와 있습니다.</div>` : ""}
     ${fx.jn ? `<div class="alert gold">🎽 전남 대표로 나선 전국소년체전 ${esc(fx.round)}. 도내 여러 학교에서 뽑힌 선수들과 함께 뜁니다. 감독은 ${esc(staffOf({ fx }, "coach"))}님이 맡으셨습니다.</div>` : ""}
     ${fx.ko ? `<div class="alert gold">지면 탈락입니다. 비기면 승부차기.</div>` : ""}
     ${fx.elementary ? `<div class="alert gold">🧒 오늘은 초등학교 팀과의 연습경기. 이겨야 본전, 지면 한동안 놀림감이다.</div>` : ""}
@@ -20865,7 +21541,7 @@ function showMatch(app, m, onDone) {
     const lead = Math.sign(m.score[0] - m.score[1]);
     const htImg = m.fx.jn ? ["ev_jn_halftime_lose", "ev_jn_halftime", "ev_jn_halftime_win"][lead + 1] : ["ev_halftime", "ev_halftime_draw", "ev_halftime_win"][lead + 1];
     root.querySelector("#pitch").insertAdjacentHTML("beforeend", `<div class="ht-scene" aria-hidden="true"><img src="assets/img/${htImg}.webp" data-name="${htImg}" alt="" onerror="__bgFallback(this)"></div>`);
-    const face = `<div class="talk-face">${img(m.fx.jn ? "npc_jn_coach" : "npc_coach", "")}</div>`;
+    const face = `<div class="talk-face">${img(staffFace(m, "coach"), "")}</div>`;
     ctl.innerHTML = `<div class="ht-talk ${t.mood}">
       <div class="ht-tag">${{ praise: "하프타임 · 칭찬", scold: "하프타임 · 쓴소리", calm: "하프타임 · 주문", off: "하프타임 · 교체" }[t.mood]}</div>
       <div class="talk">${face}<div><div class="talk-who">${esc(staffOf(m, "coach"))}</div><p>"${esc(t.text)}"</p></div></div>
@@ -20951,7 +21627,7 @@ function showMatch(app, m, onDone) {
       <div class="pm-hero">
         <div class="pm-comp">${esc([res.comp, res.round].filter(Boolean).join(" · "))}</div>
         <div class="pm-score">
-          <div class="pm-tm">${fx.jn ? crest(us, { size: 44 }) : `<img class="pm-logo" src="assets/img/logo.png" alt="">`}<span>${esc(us)}</span></div>
+          <div class="pm-tm">${fx.jn || fx.sel ? crest(us, { size: 44 }) : `<img class="pm-logo" src="assets/img/logo.png" alt="">`}<span>${esc(us)}</span></div>
           <div class="pm-big num"><span class="a">${res.gf}</span><i>:</i><span class="b">${res.ga}</span></div>
           <div class="pm-tm">${crest(res.opponent, { size: 44 })}<span>${esc(res.opponent)}</span></div>
         </div>
@@ -21480,7 +22156,9 @@ const {goalProgress} = __m["js/engine/goals.js"];
 const {jnFixture, JN_WEEK} = __m["js/engine/jn.js"];
 const {leagueRace, cardHonor, AWARD_ICON} = __m["js/engine/awards.js"];
 const {reportsOf, goalStatus} = __m["js/engine/scoutReport.js"];
+const {taskStatus} = __m["js/engine/finale.js"];
 // 게임 안 화면들: 홈, 선수, 팀, 일정, 메시지
+
 
 
 
@@ -21781,7 +22459,7 @@ function goalsPanel(state) {
     <ul class="goal-list">${list.map(g => `<li class="${g.state} ${g.main ? "is-main" : ""}">
       <span class="gi" aria-hidden="true">${g.icon}</span>
       <div class="gb"><div class="gt">${esc(g.label)}${g.main ? ` <span class="chip kit">목표</span>` : ""}${g.state === "done" ? ` <span class="chip ok">달성</span>` : g.state === "fail" ? ` <span class="chip">아쉽게 실패</span>` : ""}</div>
-      <div class="gs mute">${g.state === "done" ? esc(g.desc) : esc(g.text)}</div></div></li>`).join("")}${reportGoalItem(state)}</ul></section>`;
+      <div class="gs mute">${g.state === "done" ? esc(g.desc) : esc(g.text)}</div></div></li>`).join("")}${reportGoalItem(state)}${hsTaskItem(state)}</ul></section>`;
 }
 // 스카우트 리포트에서 고른 보완 목표 (§135)
 function reportGoalItem(state) {
@@ -21791,6 +22469,24 @@ function reportGoalItem(state) {
   return `<li class="${st}"><span class="gi" aria-hidden="true">📋</span>
     <div class="gb"><div class="gt">리포트 보완 목표: ${esc(g.label)}${st === "done" ? ` <span class="chip ok">달성</span>` : st === "fail" ? ` <span class="chip">아쉽게 실패</span>` : ""}</div>
     <div class="gs mute">${esc(g.label)} ${fl(g.from)} → <b>${fl(g.now)}</b> / ${fl(g.target)} (중3 9월 최종 리포트 때 확인)</div></div></li>`;
+}
+
+// 중3 리그 뒤 연습경기 자리의 이름 (§140). 해당 없으면 null → 평소 '연습경기'
+function finaleLabel(state, t) {
+  const fin = state.finale || {}, k = `${t.month}-${t.week}`;
+  if (k === "11-2") return fin.call ? ({ u15: "U-15 한일 교류전", golden: "골든에이지 훈련", allstar: "리그 올스타전" }[fin.call.tier] || null) : "대표·골든에이지·올스타 발표";
+  if (k === "11-3") return fin.trial?.none ? null : "예비 고1 합류";
+  if (k === "12-1") return "고흥FC 마지막 경기";
+  return null;
+}
+// 진학할 고등학교 감독님의 입학 전 과제 (§140)
+function hsTaskItem(state) {
+  const t = taskStatus(state);
+  if (!t) return "";
+  const st = t.closed ? (t.done ? "done" : "fail") : t.done ? "done" : "open";
+  return `<li class="${st}"><span class="gi" aria-hidden="true">🎒</span>
+    <div class="gb"><div class="gt">입학 전 과제: ${esc(t.label)}${st === "done" ? ` <span class="chip ok">달성</span>` : st === "fail" ? ` <span class="chip">입학하고 같이</span>` : ""}</div>
+    <div class="gs mute">${esc(t.school)} ${esc(t.coach)} · ${esc(t.label)} ${t.from} → <b>${t.now}</b> / ${t.target} (졸업식 날 확인)</div></div></li>`;
 }
 
 // 리그 득점·도움 순위 (§135)
@@ -22047,7 +22743,9 @@ function scheduleView(state, grade = state.calendar.grade) {
         const info = turnInfo({ calendar: { turn: t.turn } });
         const cls = t.turn === now ? "now" : t.turn < now ? "past" : "";
         const items = [];
-        if (info.match) items.push(`<span class="chip ${info.comp.tournament ? "kit" : info.match.comp === "hs" ? "gold" : "turf"}">${info.comp.label}</span>${info.match.round || (info.leagueRound != null ? `${info.leagueRound + 1}라운드` : info.match.hsChance?.[grade] ? (info.match.elemChance?.[grade] ? "고교·초등 팀일 수도" : "고교 팀일 수도") : "")}`);
+        const finLab = grade === 3 && info.match?.comp === "friendly" ? finaleLabel(state, t) : null;   // 중3 리그 뒤 특별한 경기 (§140)
+        if (finLab) items.push(`<span class="chip kit">중3</span>${finLab}`);
+        else if (info.match) items.push(`<span class="chip ${info.comp.tournament ? "kit" : info.match.comp === "hs" ? "gold" : "turf"}">${info.comp.label}</span>${info.match.round || (info.leagueRound != null ? `${info.leagueRound + 1}라운드` : info.match.hsChance?.[grade] ? (info.match.elemChance?.[grade] ? "고교·초등 팀일 수도" : "고교 팀일 수도") : "")}`);
         if (state.jnCup?.grade === grade && t.month === JN_WEEK.month && t.week === JN_WEEK.week && (state.jnCup.alive || state.jnCup.medal)) items.push(`<span class="chip kit">전국소년체전</span>전남 대표${state.jnCup.medal ? ` (${{ gold: "금메달", silver: "은메달", bronze: "동메달", first: "1회전" }[state.jnCup.medal]})` : ""}`);
         if (info.exam) items.push(`<span class="chip gold">시험</span>${info.exam.name}`);
         if (t.week === 1 && (t.month === 3 || t.month === 9)) items.push(`<span class="chip">측정</span>신체 측정`);
@@ -22336,6 +23034,7 @@ const {esc, img, faceOf, fillText} = __m["js/ui/util.js"];
 const {crest: teamCrest} = __m["js/ui/crest.js"];
 const {nemesisSummary} = __m["js/engine/nemesis.js"];
 const {addHallCard, checkAchievements} = __m["js/ui/hall.js"];
+const {finaleSummary} = __m["js/engine/finale.js"];
 // 진로 화면: 진학 상담, 국가대표 발표, 엔딩, 엔딩 도감
 
 
@@ -22353,6 +23052,31 @@ const turnMonth = state => turnInfo(state)?.month;
 
 
 
+
+
+// 중3 겨울 (§140): 엔딩 요약 줄과 이야기 끝 한 단락
+function finaleRecap(state) {
+  const f = finaleSummary(state);
+  if (!f) return [];
+  const parts = [];
+  if (f.callLabel) parts.push(f.callPlayed ? `${f.callLabel} ${f.callResult}` : `${f.callLabel} (부상으로 불참)`);
+  if (f.school) parts.push(`예비 고1 합류${f.task ? `, 과제 ${f.task.done ? "달성" : "미달"}` : ""}`);
+  if (f.farewell) parts.push(`마지막 경기 ${f.farewell.gf}:${f.farewell.ga}`);
+  const rows = parts.length ? [["중3 겨울", parts.join(" · ")]] : [];
+  if (f.heir) rows.push([f.heir.item.startsWith("주장") ? "완장을 넘긴 후배" : "등번호를 넘긴 후배", `${f.heir.name} (${f.heir.item})`]);
+  return rows;
+}
+function finaleStory(state, endingId) {
+  const f = finaleSummary(state), p = state.player;
+  if (!f) return "";
+  const out = [];
+  if (f.call === "u15" && f.callPlayed && !["national", "legend"].includes(endingId)) out.push("중3 11월, 한일 교류전에서 태극마크를 달고 뛰었다.");
+  else if (f.call === "golden" && f.callPlayed) out.push("중3 11월에는 벌교축구센터에서 골든에이지 훈련을 받았다. 처음 보는 호남 아이들과 사흘 만에 한 팀이 됐다.");
+  else if (f.call === "allstar" && f.callPlayed) out.push("리그 올스타전에서는 1년 내내 맞붙던 아이들과 같은 남색 유니폼을 입었다.");
+  if (f.heir) out.push(fillText("고흥FC에서의 마지막 경기가 끝나고, {item|은/는} 후배 {h}에게 넘어갔다.", { item: f.heir.item, h: f.heir.name }));
+  if (f.task?.done) out.push(fillText("{s} 감독님이 낸 입학 전 과제도 지켰다. 입학 첫 주부터 명단에 {n} 이름이 있었다.", { s: f.school, n: p.name }));
+  return out.length ? `\n\n${out.join(" ")}` : "";
+}
 
 // 학교 엠블럼 (그림 없이 이름 첫 글자로)
 function crest(name, tier) {
@@ -22527,6 +23251,7 @@ function showEnding(app) {
     ["진학", c.schoolName], ["최종 능력치", c.ovr], ["키", `${c.height.toFixed(1)}cm`],
     ["통산", `${c.apps}경기 ${c.goals}골 ${c.assists}도움`], ["등번호", p.numberHistory.map(h => h.number).join(" → ")],
     ["우승", c.titles.length ? c.titles.map(t => t.name).join(", ") : "없음"],
+    ...finaleRecap(state),
     ...(c.awards.length ? [["개인상", `${c.awards.length}개 · ${c.awards.slice(-3).map(a => a.name).join(", ")}${c.awards.length > 3 ? " 외" : ""}`]] : []),
     ...(ns && ns.games ? [["맞수", `${ns.name} (${ns.team}) ${ns.games}전 ${ns.W}승 ${ns.D}무 ${ns.L}패`]] : []),
   ];
@@ -22552,10 +23277,11 @@ function showEnding(app) {
   const story = app.root.querySelector("#story");
   const top = c.awards.find(a => a.kind === "mvp") || c.awards.find(a => a.kind === "scorer" || a.kind === "assist") || c.awards[0];   // 개인상 한 줄 (§135)
   const text = ending.story(c) + (top ? `\n\n${c.awards.length > 1 ? `3년 동안 개인상만 ${c.awards.length}개. ` : ""}${top.name}. 그 트로피는 지금도 고흥FC 사무실 진열장에 있다.` : "");
+  const textAll = text + finaleStory(state, ending.id);   // 중3 겨울 한 줄 (§140)
   const reduce = matchMedia("(prefers-reduced-motion: reduce)").matches;
   let n = 0;
-  const finish = () => { story.textContent = text; const lt = app.root.querySelector("#later"); if (lt) lt.hidden = false; for (const k of ["#letter", "#recap", "#eb"]) { const el = app.root.querySelector(k); if (el) el.hidden = false; } };   // 엔딩 화면을 떠난 뒤 불려도 오류 없이
-  const t = setInterval(() => { n += 2; story.textContent = text.slice(0, n); if (n >= text.length) { clearInterval(t); finish(); } }, reduce ? 1 : 32);
+  const finish = () => { story.textContent = textAll; const lt = app.root.querySelector("#later"); if (lt) lt.hidden = false; for (const k of ["#letter", "#recap", "#eb"]) { const el = app.root.querySelector(k); if (el) el.hidden = false; } };   // 엔딩 화면을 떠난 뒤 불려도 오류 없이
+  const t = setInterval(() => { n += 2; story.textContent = textAll.slice(0, n); if (n >= textAll.length) { clearInterval(t); finish(); } }, reduce ? 1 : 32);
   app.root.querySelector(".ending").addEventListener("click", e => { if (!e.target.closest("button")) { clearInterval(t); finish(); } });
   app.root.querySelector("[data-gallery]").addEventListener("click", () => galleryModal());
   app.root.querySelector("[data-title]").addEventListener("click", () => showFinale(app));

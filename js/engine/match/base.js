@@ -5,13 +5,14 @@ import { SURNAMES, GIVEN_NAMES, LEAGUE_OPPONENTS, NATIONAL_OPPONENTS, ELEMENTARY
 import { POSITIONS, DETAIL_POS } from "../../../data/player.js";
 import { GOALKEEPERS, STAFF, ROSTER } from "../../../data/roster.js";
 import { JN_STAFF } from "../jn.js";
+import { SEL_TALK } from "../../../data/finale.js";
 import { rand, chance, pick, weighted, clamp, getPath } from "../../rng.js";
 import { ovr, mateGrade } from "../team.js";
 import { hasTrait, conditionOf } from "../growth.js";
 import { styleOf } from "../advice.js";
 
 // 벤치 사람 이름: 전남 대표 경기면 서 감독·한 코치
-export const staffOf = (m, who) => (m?.fx?.jn ? JN_STAFF : STAFF)[who === "coach" ? "coach" : "assistant"];
+export const staffOf = (m, who) => (m?.fx?.staff || (m?.fx?.jn ? JN_STAFF : STAFF))[who === "coach" ? "coach" : "assistant"];   // 선발팀 경기는 fx.staff (§140)
 
 export const LENGTH = 70;
 export const MY_SLOT = { FW: 0, MF: 1, DF: 1 };        // 경기장에서 내가 서는 자리 (포지션 안 순서). 세부 포지션이 정해지면 그 자리
@@ -105,6 +106,7 @@ export function pickTalk(state, fx, status, star) {
     if (star >= 1) keys.push("star");
   }
   if (!keys.length) return null;
+  if (fx.sel && status === "start") return pick(SEL_TALK.start.filter(t => !t.tag || tagFit(p.position, t.tag) >= 0.18));   // 소집 경기·예비 고1 (§140)
   if (fx.jn && status === "start") { const twice = (state.jnHistory || []).length > 0;
     return pick(JN_TALK.start.filter(t => (!t.tag || tagFit(p.position, t.tag) >= 0.18) && !(t.first && twice) && !(t.again && !twice))); }
   if (status === "start" && !(state.record.starts > 0))
@@ -302,7 +304,7 @@ export function pitchPlayers(state, m) {
         st: me ? myStats(p) : st(base, pos), tune: mySlot ? detailOf(p)?.tune : null, longShot: me ? p.stats.tech.shoot >= 62 && pos !== "DF" : pos === "MF" && (who?.ovr ?? 0) >= 64,
         qMul: me ? myShotMul(state, m) : null };
       if (me) myBody(state, m, u);
-      else if (pos !== "GK" && who?.name && !m.fx.jn) applyGroup(u, STYLE_GROUP[mateStyle(who.name)], 0.8);
+      else if (pos !== "GK" && who?.name && !m.fx.jn && !m.fx.sel) applyGroup(u, STYLE_GROUP[mateStyle(who.name)], 0.8);
       list.push(u);
       const opp = pos === "GK" ? { name: m.gk.them, number: 1 } : m.oppPlayers.filter(o => o.pos === pos)[i];
       const ace = !!(opp && m.oppAce && opp.name === m.oppAce.name);

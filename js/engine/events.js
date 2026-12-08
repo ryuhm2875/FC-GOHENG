@@ -1,5 +1,6 @@
 // 이벤트 엔진: 한 주가 끝나면 조건에 맞는 이벤트를 하나 골라 두고, 화면에서 선택을 받아 반영합니다.
 import { EVENTS, CAPTAIN_EVENT } from "../../data/events.js";
+import { finaleVars } from "./finale.js";
 import { STAT_LABEL } from "../../data/player.js";
 import { STAFF, CAPTAINS } from "../../data/roster.js";
 const _bat = w => { const c = String(w).charCodeAt(String(w).length - 1); return c >= 0xAC00 && c <= 0xD7A3 && (c - 0xAC00) % 28 !== 0; };
@@ -151,6 +152,7 @@ export function eventVars(state) {
     friend: person(state, "friend")?.name || "친구", rival: person(state, "rival")?.name || "동기",
     mentor: person(state, "mentor")?.name || "선배", junior: person(state, "junior")?.name || "후배",
     mom: "엄마",
+    ...finaleVars(state),                 // 완장 넘기기 (§140)
   };
 }
 

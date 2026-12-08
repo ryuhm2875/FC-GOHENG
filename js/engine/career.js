@@ -34,7 +34,7 @@ export function careerMilestones(state, info) {
     state.pending = { type: "admission" };
     mail(state, "coach", "진학 상담", "상담실로 와라. 네가 갈 수 있는 학교들 정리해 뒀다. 마지막엔 네가 정하는 거다.");
   }
-  if (at(info, MILESTONES.national)) {
+  if (at(info, MILESTONES.national) && !state.career.national) {   // 11월 2주에 이미 발표했으면 건너뜀 (finale.js, §140). 그 전 저장은 원래대로 12월 2주
     const r = nationalSelection(state);
     state.flags.nationalTeam = r.selected;
     state.career.national = r;
@@ -172,6 +172,7 @@ export function chooseSchool(state, id) {
 }
 
 // U-15 국가대표 선발 평가
+export const NAT_NEED = 74;
 export function nationalSelection(state) {
   const p = state.player, o = ovr(p);
   const g3 = state.record.matches.filter(m => m.grade === 3 && m.rating != null);
@@ -179,7 +180,8 @@ export function nationalSelection(state) {
   const best = bestTournament(state);
   const mental = (p.stats.mental.focus + p.stats.mental.competitive + p.stats.mental.teamwork + p.stats.mental.confidence) / 4;
   const score = o * 0.6 + (avg - 6.5) * 8 + best * 1.2 + (mental - 50) * 0.15 + (g3.filter(m => m.mom).length) * 0.4;
-  return { score: Math.round(score * 10) / 10, selected: score >= 60 && o >= 77, ovr: Math.round(o), avg: Math.round(avg * 100) / 100, best };
+  // 상위 약 5% (§140, simulate 150판: 점수 74 + 종합 66 → 7명). 예전 기준(점수 60 + 종합 77)은 종합 77까지 가는 판이 없어 대표 엔딩이 사실상 안 나왔음
+  return { score: Math.round(score * 10) / 10, selected: score >= NAT_NEED && o >= 66, ovr: Math.round(o), avg: Math.round(avg * 100) / 100, best };
 }
 
 // 3년 요약 (엔딩 판정과 문장에 씀)

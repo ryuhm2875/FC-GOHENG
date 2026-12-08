@@ -1,6 +1,8 @@
 // 전술·하프타임·킥오프 해설·흐름 규칙
 // 경기 해설·장면 선택(match.js)에서 역할별로 나눈 모듈
 import { GK_INTRO, LINES, SIGNATURE, ME_IN_PLAY, FLOW } from "../../../data/match.js";
+import { SEL_OPP_INTRO, FAREWELL } from "../../../data/finale.js";
+import { numberSince } from "../finale.js";
 import { pick, clamp, getPath } from "../../rng.js";
 import { depthChart } from "../team.js";
 import { TEAM_NAME } from "../season.js";
@@ -141,9 +143,18 @@ export function finishStaging(state, m) {
 export function kickoffLines(state, m) {
   const out = [], L = (t, k = "info", extra = {}) => out.push({ t, k, minute: 0, ts: m.sim.t, ...extra });
   const intro = STYLE_INTRO[styleOf(m.fx.opponent.name).key];
-  if (intro && !m.fx.elementary) L(`오늘 상대 · ${m.fx.opponent.name} — ${intro[0]}. ${intro[1]}`, "info");
+  if (m.fx.sel && SEL_OPP_INTRO[m.fx.finale]) L(`오늘 상대 · ${m.fx.opponent.name} — ${SEL_OPP_INTRO[m.fx.finale]}.`, "info");   // 소집 경기·예비 고1 (§140)
+  else if (intro && !m.fx.elementary) L(`오늘 상대 · ${m.fx.opponent.name} — ${intro[0]}. ${intro[1]}`, "info");
   if (m.gkStyle?.them && GK_INTRO[m.gkStyle.them] && !m.fx.elementary) L(`상대 골키퍼 · ${m.gk.them} — ${GK_INTRO[m.gkStyle.them]}`, "info");   // §132
   L(say(LINES.kickoff, { us: m.fx.usName || TEAM_NAME }), "whistle");
+  if (m.fx.finale === "farewell") {                                                  // 고흥FC 마지막 경기 (§140)
+    L(fill(FAREWELL.kickoff, { num: state.player.number, name: state.player.name, since: { 1: "중1 때부터", 2: "중2 때부터", 3: "올해" }[numberSince(state)] }), "info");
+    if (m.nemesisOn) L(fill(FAREWELL.kickoffNem, { team: m.fx.opponent.name, nem: m.nemesisOn }), "info");
+  }
+  if (m.fx.sel && m.status === "start") {                                            // 선발팀에서 맞수와 같은 편
+    const mate = m.lineup.find(x => x.name === state.finale?.call?.cup?.nemName && m.fx.finale !== "trial");
+    if (mate) L(fill("{n|이/가} 같은 유니폼을 입고 옆에 섰다. 눈이 마주치자 짧게 고개를 끄덕인다.", { n: mate.name }), "me");
+  }
   if (m.baseTacticKey && TACTIC_LINE[m.baseTacticKey]) L(TACTIC_LINE[m.baseTacticKey], "info");   // 감독님이 정한 오늘 전술 (§106)
   if (m.bond && m.status === "start") L(m.bond.line, "me");   // 예전 선택이 돌아오는 순간
   if (m.status !== "start") L(m.status === "bench" || m.status === "sub" ? "벤치에서 경기를 지켜본다. 언제 부를지 모른다." : (m.reason || "관중석에서 경기를 지켜본다."));
@@ -160,7 +171,7 @@ export function kickoffLines(state, m) {
   if (m.star >= 1 && m.status === "start") L(fill(pick(ME_IN_PLAY.marked), { me: m.me }), "me-auto");
   if (m.status === "start" && isBirthdayWeek(state, turnInfo(state)))
     L(fill("생일 주간에 선발 출전한 {me}. 벤치에서 {a|이/가} 손가락으로 케이크 모양을 그려 보인다.", { me: m.me, a: staffOf(m, "assistant") }), "coach");
-  if (state.flags.captain && m.status === "start") L(fill("주장 완장을 찬 {me|이/가} 상대 주장과 악수하고 동전 던지기에 나선다.", { me: m.me }), "me");
+  if (state.flags.captain && m.status === "start" && !m.fx.sel) L(fill("주장 완장을 찬 {me|이/가} 상대 주장과 악수하고 동전 던지기에 나선다.", { me: m.me }), "me");
   if (state.player.number === 10 && m.grade === 3 && m.status === "start" && !state.flags.played10) {
     state.flags.played10 = true;
     L("등에 10번을 단 첫 경기. 관중석에서 엄마가 휴대폰을 높이 든다.", "me");
