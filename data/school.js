@@ -114,7 +114,7 @@ export function festivalPoemLine(state) {
 
 export const SCHOOL_EVENTS = [
   // 중1 3월 2주 (data/calendar.js). 예전 t_diary와 같은 이름 — 문장만 네 가지로
-  { id: "t_diary", bg: "ev_classroom", fixed: true, who: "teacher",
+  { id: "t_diary", bg: "ev_diary1", fixed: true, who: "teacher",
     text: s => diary1Of(s).text,
     choices: [
       { mark: "diary_reply", label: "답을 적는다", fx: { teacher: 6, s: { "student.attitude": 1 } }, result: s => diary1Of(s).reply },
@@ -122,7 +122,7 @@ export const SCHOOL_EVENTS = [
     ] },
 
   // 중2 3월 2주 (data/calendar.js)
-  { id: "t_diary2", bg: "ev_classroom_talk", fixed: true, who: "teacher",
+  { id: "t_diary2", bg: "ev_diary2", fixed: true, who: "teacher",
     text: diary2Text,
     choices: [
       { label: "새 일기장 첫 장에 올해 목표를 적는다", fx: { teacher: 4, s: { "mental.focus": 1, "student.attitude": 1 } },
@@ -134,7 +134,7 @@ export const SCHOOL_EVENTS = [
     ] },
 
   // 중3 3월 4주 (data/calendar.js). 3월 2주는 주장 선거라 뒤로 뺌
-  { id: "t_lastyear", bg: "ev_counsel", fixed: true, who: "teacher",
+  { id: "t_lastyear", bg: "ev_lastyear", fixed: true, who: "teacher",
     text: "방과 후, 텅 빈 교실. {teacher}께서 책상 두 개를 마주 붙이고 앉으신다. \"중학교 마지막 1년이다. 거창한 계획 말고. 딱 하나만 남기고 간다면, 뭘 남길래?\"",
     choices: [
       { label: "축구. 운동장에 다 쏟고 가겠습니다", act: s => { s.flags.lastWish = "soccer"; },
@@ -149,7 +149,7 @@ export const SCHOOL_EVENTS = [
     ] },
 
   // 중2·중3 3월 1주: 진단평가
-  { id: "diag_test", bg: "ev_exam", trigger: onWeeks("diag", [[3, 1], [3, 2]]), school: true, who: "narr", when: { grades: [2, 3] },
+  { id: "diag_test", bg: "ev_diag_test", trigger: onWeeks("diag", [[3, 1], [3, 2]]), school: true, who: "narr", when: { grades: [2, 3] },
     text: s => gradeOf(s) === 2
       ? "새 학기 진단평가. 겨울방학 내내 공만 찼다. 시험지 첫 장을 넘기는데 작년에 배운 공식이 하나도 안 떠오른다. 옆자리 샤프 딸깍이는 소리만 크다."
       : "중3 진단평가. 시험지를 받자마자 뒤에서 누가 한숨을 쉰다. 마지막 1년의 첫 시험이다. 동계훈련 끝난 지 얼마 안 돼서, 다리보다 머리가 더 굳어 있다.",
@@ -165,7 +165,7 @@ export const SCHOOL_EVENTS = [
     ]) },
 
   // 중1·중2 4월 3주: 학부모 상담 주간 (중3은 9월 3자 진로 상담이 따로 있음)
-  { id: "parent_talk", bg: "ev_family_table", trigger: onWeeks("parent", [[4, 3], [4, 4]]), school: true, who: "mom", when: { grades: [1, 2] },
+  { id: "parent_talk", bg: "ev_parent_talk", trigger: onWeeks("parent", [[4, 3], [4, 4]]), school: true, who: "mom", when: { grades: [1, 2] },
     text: "저녁 식탁. 엄마가 숟가락을 내려놓으신다. \"오늘 상담 주간이라 학교 가서 선생님 뵙고 왔다잉.\" 아빠가 국을 뜨다 말고 나를 본다. 엄마 얼굴만 봐서는 좋은 얘기인지 아닌지 모르겠다.",
     choices: withMark("parent", [
       { label: "\"선생님이 뭐라셔?\" 하고 먼저 묻는다", fx: { morale: 3, teacher: 2 },
@@ -177,7 +177,7 @@ export const SCHOOL_EVENTS = [
     ]) },
 
   // 5월 3주: 스승의 날 (학년마다 다른 장면. 소년체전에 가 있으면 다음 주 teacher_day_late)
-  { id: "teacher_day1", bg: "ev_present", trigger: onWeeks("tday", [[5, 3], [5, 4]], s => !(late(s) && jnAway(s))), school: true, who: "narr", when: { grades: [1] }, once: true,
+  { id: "teacher_day1", bg: "ev_teacher_day1", trigger: onWeeks("tday", [[5, 3], [5, 4]], s => !(late(s) && jnAway(s))), school: true, who: "narr", when: { grades: [1] }, once: true,
     text: s => (late(s) ? "스승의 날이 주말에 걸려서 월요일 아침으로 미룬 작전. " : "스승의 날 아침. ") + "반 아이 하나가 가방에서 풍선 한 봉지를 몰래 꺼낸다. \"칠판 위쪽에 붙여야 하는데, 키 큰 사람이…\" 반 아이들 눈이 전부 나한테 꽂힌다. 선생님 오시기까지 10분.",
     choices: withMark("tday", [
       { label: "의자를 밟고 올라가 풍선을 붙인다", fx: { morale: 5, teacher: 3, s: { "mental.teamwork": 1 } },
@@ -187,7 +187,7 @@ export const SCHOOL_EVENTS = [
       { label: "롤링페이퍼 내 칸을 고민해서 채운다", fx: { teacher: 5, s: { "student.academic": 0.5 } },
         result: "한 줄 쓰고 지우고, 또 지웠다. 결국 남긴 건 '국어 시간에 덜 졸겠습니다.' 선생님이 그 칸 앞에서 오래 멈춰 계셨다." },
     ]) },
-  { id: "teacher_day2", bg: "ev_present", trigger: onWeeks("tday", [[5, 3], [5, 4]], s => !(late(s) && jnAway(s))), school: true, who: "narr", when: { grades: [2] }, once: true,
+  { id: "teacher_day2", bg: "ev_teacher_day2", trigger: onWeeks("tday", [[5, 3], [5, 4]], s => !(late(s) && jnAway(s))), school: true, who: "narr", when: { grades: [2] }, once: true,
     text: s => (late(s) ? "원정 일정에 밀려 한 주 늦어진 스승의 날 준비. 훈련 끝에 " : "스승의 날을 하루 앞둔 훈련 끝. ") + "축구부 2학년끼리 둘러앉았다. {teacher}께 사인볼을 드리자는 데까진 금방 정했는데, 공에 뭐라고 쓸지로 10분째 시끄럽다.",
     choices: withMark("tday", [
       { label: "다 같이 등번호와 사인으로 채운다", fx: { morale: 3, teacher: 4, s: { "mental.teamwork": 1.5 } },
@@ -197,7 +197,7 @@ export const SCHOOL_EVENTS = [
       { label: "공을 들고 교무실 앞에서 리프팅을 한다", fx: { morale: 5, teacher: 3, s: { "mental.confidence": 1 } },
         result: "교무실 앞 복도에서 리프팅 스무 개. 스물한 번째에 공을 선생님 품으로 띄웠다. 받으셨다. 의외로." },
     ]) },
-  { id: "teacher_day3", bg: "ev_present", trigger: onWeeks("tday", [[5, 3], [5, 4]], s => !(late(s) && jnAway(s))), school: true, who: "narr", when: { grades: [3] }, once: true,
+  { id: "teacher_day3", bg: "ev_teacher_day3", trigger: onWeeks("tday", [[5, 3], [5, 4]], s => !(late(s) && jnAway(s))), school: true, who: "narr", when: { grades: [3] }, once: true,
     text: s => (late(s) ? "스승의 날이 주말이라 월요일로 미뤘다. 아침 교실, " : "스승의 날 아침. ") + "칠판 가득 반 아이들 글씨다. '{teacher}, 3년 동안 고생하셨습니다.' 교실에 들어오신 선생님이 칠판만 보고 서 계신다. 아무도 먼저 입을 못 뗀다. 누군가는 시작해야 하는데.",
     choices: withMark("tday", [
       { label: "먼저 박수를 친다", fx: { morale: 5, teacher: 4, s: { "mental.teamwork": 1 } },
@@ -208,7 +208,7 @@ export const SCHOOL_EVENTS = [
         result: "\"차렷! 선생님께 경례!\" 반 아이들이 운동부처럼 우렁차게 따라 했다. 선생님이 웃음을 참다 결국 터지셨다. \"국어 시간에도 이렇게 대답 좀 해라.\"" },
     ]) },
   // 소년체전에 가 있느라 스승의 날을 놓친 해 (돌아온 주는 체전 이야기가 먼저라, 밀리면 6월 1주)
-  { id: "teacher_day_late", bg: "ev_classroom_talk", school: true, who: "teacher", cool: 30,
+  { id: "teacher_day_late", bg: "ev_teacher_day_late", school: true, who: "teacher", cool: 30,
     trigger: onWeeks("tlate", [[5, 4], [6, 1]], jnAway),
     text: "소년체전에서 돌아와 정신없이 며칠이 지났다. 교탁 옆 게시판에 롤링페이퍼가 아직 붙어 있다. 스승의 날에 반 아이들이 쓴 거다. 딱 한 칸이 비어 있다. 내 이름이 적힌 칸.",
     choices: withMark("tlate", [
@@ -221,7 +221,7 @@ export const SCHOOL_EVENTS = [
     ]) },
 
   // 6·9월 비 오는 날: 체육 시간이 국어 시간으로
-  { id: "rainy_pe", bg: "ev_umbrella", school: true, who: "teacher", when: { months: [6, 9] }, weight: 8, cool: 30,
+  { id: "rainy_pe", bg: "ev_rainy_pe", school: true, who: "teacher", when: { months: [6, 9] }, weight: 8, cool: 30,
     text: "아침부터 장대비. 운동장이 호수가 됐다. 체육이 국어로 바뀌었다는 말에 반 전체가 책상에 엎어지는데, {teacher}께서 노트북을 켜신다. 화면에 축구 경기가 뜬다. \"오늘 해설은 축구부가 한다.\"",
     choices: [
       { label: "목소리를 깔고 해설을 시작한다", fx: { morale: 5, teacher: 3, s: { "mental.confidence": 1.5 } },
@@ -233,7 +233,7 @@ export const SCHOOL_EVENTS = [
     ] },
 
   // 공결 노트: 학교를 비우고 돌아온 뒤 짝이 내미는 공책
-  { id: "gongyeol_note", bg: "ev_seatmate", school: true, who: "narr", cool: 20,
+  { id: "gongyeol_note", bg: "ev_gongyeol_note", school: true, who: "narr", cool: 20,
     trigger: s => !!awayKind(s) && !doneThisGrade(s, "note"),
     text: s => {
       const k = awayKind(s) || "jn";
@@ -252,7 +252,7 @@ export const SCHOOL_EVENTS = [
     ]) },
 
   // 중2 9월 2주: 국어 시간 시 쓰기 → 게시판에 붙으면 12월 봉두예술제에 한 줄
-  { id: "poem_class", bg: "ev_classroom", trigger: onWeeks("poem", [[9, 2], [9, 3]]), school: true, who: "teacher", when: { grades: [2] }, once: true,
+  { id: "poem_class", bg: "ev_poem_write", trigger: onWeeks("poem", [[9, 2], [9, 3]]), school: true, who: "teacher", when: { grades: [2] }, once: true,
     text: "국어 시간, {teacher}께서 원고지를 한 장씩 나눠 주신다. \"오늘 주제는 축구다. 축구부만 쓰라는 거 아니고, 다 같이.\" 반 아이들이 일제히 나를 돌아본다. \"{given|아/야}, 너는 세 편 써도 된다.\"",
     choices: [
       { label: "골 넣던 순간을 쓴다", ...poemChoice("goal", { teacher: 3, s: { "mental.confidence": 1, "student.academic": 0.8 } }) },
