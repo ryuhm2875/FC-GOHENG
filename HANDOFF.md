@@ -2420,3 +2420,22 @@ Firebase 프로젝트 `fcgoheung` (무료 Spark). SDK 없이 REST로 직접 부�
 - CSS: `.ev-text`·`.ev-result`·`.vn-choice`에 `word-break: keep-all` (이벤트 글이 어절 단위로 줄바꿈)
 - 개발 도구: `tools/dev/award-test.html?view=event&ev=이벤트id` (`&bet=keeper` 등으로 내기 결과 장면)
 - 확인: simulate 40판 이벤트 문장 전부 채움 확인(`{`·undefined·NaN 0건), 판당 내기 5번·묶음 안 겹침, 피켓 킥오프 줄·문자, 편지 추신, 예술제 한 줄. 구버전 저장(main 코드로 중1 3월 1주·중2 4월 4주·중2 5월 1주·중3 3월 3주·중3 9월 4주 → 새 코드로 졸업) 모두 OK. index(http·file) 오류 0
+## §143 학교 이야기 일러스트 21장 연결 (12/9, 사용자: 그림 21장 완성 → 연결·병합·배포)
+- 요청: `downloads/fc-goheng-school-illustrations/webp/`의 21장(1376×768 webp, 합 1.8MB)을 `assets/img/`에 넣고 §142 학교 이야기의 실제 장면에 연결. 규격·파일 이름은 §140과 같음
+- 시험 내기(`data/events5.js` BET) — 결과 장면만 바꿈. 제안 장면은 그대로(새 그림 없음)
+  - ice: lose `ev_classroom` → `ev_bet_morning` (7시 55분, 불 꺼진 교실) / win은 ev_teacher_bet 그대로(아이스크림)
+  - tteok: win `ev_cafeteria` → `ev_bet_tteok` (교실 뒤 떡볶이 파티), lose `ev_hallway` → `ev_bet_clean` (노을 지는 교실 청소)
+  - keeper: win `ev_kids` → `ev_bet_keeper` (체육 시간, 선생님 골키퍼), lose `ev_present` → `ev_poem_recite` (시 암송)
+  - picket: win `ev_classroom_talk` → `ev_bet_picket` (종례, 하드보드지), lose `ev_present` → `ev_bet_board` (화이트보드에 그림으로 정리)
+  - letter: win `ev_note` → `ev_bet_letter` (밤, 주인공의 방에서 편지), lose `ev_library` → `ev_bet_essay` (창가에서 원고지)
+- 학교 이야기(`data/school.js`, bg만 교체 — 조건·문장·효과 그대로)
+  - 3월: `t_diary` → `ev_diary1`, `t_diary2` → `ev_diary2`, `t_lastyear` → `ev_lastyear`, `diag_test` → `ev_diag_test`
+  - `parent_talk` → `ev_parent_talk` / `teacher_day1·2·3` → `ev_teacher_day1·2·3` / `teacher_day_late` → `ev_teacher_day_late`
+  - `rainy_pe` → `ev_rainy_pe` / `gongyeol_note` → `ev_gongyeol_note` / `poem_class` → `ev_poem_write`
+- 21장 모두 코드에서 부르는 곳이 생김(전에는 새 이름이라 아무 데서도 안 불렸음). `BG_STANDIN`은 손대지 않음 — 파일이 있으니 대체 그림까지 안 감
+- 번들: `node tools/bundle.mjs` → `offline-files.js` 330 → 354개(그림 21장 + 그 사이 늘어난 파일), `sw.js` BUILD `26396131b9f0`. 그림 폴더 23.5MB → 25.3MB
+- 확인
+  - `node --check` 저장소의 모든 `.js`·`.mjs` 통과, `tools/simulate.mjs 8` 정상(이벤트/판 177, 문장 자리표시 0건), `tools/dev/audit.mjs 60` "문제 없음"
+  - 이벤트 21종을 실제 `eventModal`로 띄워 모바일(390×844)·데스크톱(1366×768) 42회: 그림 이름 일치·`naturalWidth 1376` 로드, 문장·선택지 정상, 콘솔 오류 0, 404 0, 가로 넘침 0
+  - 실제 `index.html` 플레이 45주(페이지가 죽으면 '이어하기'로 다시 붙여 계속): ev_diary1·ev_teacher_day1·ev_bet_picket 등이 게임 안에서 그대로 뜸. 이 환경(헤드리스 셸, GPU 없음)은 13주쯤부터 `ERR_INSUFFICIENT_RESOURCES`로 렌더러가 죽는데, main에서도 똑같이 죽어 게임 코드 문제가 아님을 확인
+- 남은 것: 제안 장면(내기를 거는 순간)은 기존 그림 그대로. 필요하면 다섯 묶음 제안용 그림을 따로 만들면 됨

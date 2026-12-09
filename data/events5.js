@@ -70,7 +70,7 @@ const GAP = s => Math.max(1, T(s) - betScore(s));
 // 선택지는 [이름, 효과, 결과 문장]. 이름에 쓰는 {betW0} 같은 자리는 js/engine/events.js eventVars가 채움
 const BET = {
   ice: {
-    bg: "ev_teacher_bet", winBg: "ev_teacher_bet", loseBg: "ev_classroom",
+    bg: "ev_teacher_bet", winBg: "ev_teacher_bet", loseBg: "ev_bet_morning",
     offer: (o) => `종례 끝 무렵, {teacher}께서 교탁 위에 아이스크림 컵 하나를 올려놓으신다. 반 아이들 눈이 일제히 거기로 쏠린다. "{given|아/야}, 다음 주 ${o.exam}. 평균 ${o.target}점 넘기면 우리 반 전원 이거다. 못 넘기면? 2주 동안 아침 8시에 나랑 자습."`,
     yes: o => `선생님이 출석부 귀퉁이에 '${o.target}점'이라고 적으셨다. 반 아이들이 책상을 두드린다. 등 뒤에서 누가 속삭였다. "야, 진짜 해라."`,
     no: "\"그래, 억지로 걸 내기는 아니지.\" 선생님이 아이스크림을 도로 가방에 넣으셨다. 반 아이들 한숨이 교실 바닥에 깔렸다.",
@@ -86,7 +86,7 @@ const BET = {
         "자습 첫날, 틀린 문제를 들고 갔다. 선생님이 한참 보시더니 빨간 펜을 꺼내셨다. \"이건 실수고, 이건 모르는 거다. 모르는 것부터 하자.\""]]],
   },
   tteok: {
-    bg: "ev_classroom_talk", winBg: "ev_cafeteria", loseBg: "ev_hallway",
+    bg: "ev_classroom_talk", winBg: "ev_bet_tteok", loseBg: "ev_bet_clean",
     offer: (o) => `종례 시간, {teacher}께서 칠판 구석에 떡볶이를 그리신다. 솜씨가 별로라 누가 "그거 김밥이에요?" 하고 묻는다. "떡볶이다. {given|아/야}, 다음 주 ${o.exam} 평균 ${o.target}점. 넘기면 시험 끝나는 날 우리 반 떡볶이 파티. 못 넘기면 일주일 동안 교실 청소는 너 혼자."`,
     yes: o => `대답이 나가기도 전에 반 아이들이 먼저 소리를 질렀다. 선생님이 떡볶이 그림 밑에 '${o.target}점'이라고 쓰시고, 시험 끝날 때까지 아무도 지우지 말라고 하셨다.`,
     no: "\"알았다.\" 선생님이 칠판의 떡볶이를 손바닥으로 쓱 지우셨다. 뒷자리에서 누가 아깝다고 중얼거렸다.",
@@ -102,7 +102,7 @@ const BET = {
         "대걸레질 한 번에 단어 하나. 일주일에 백이십 개가 남았다. \"바닥보다 네 머리가 더 반짝이겠다.\" 선생님 말씀이다."]]],
   },
   keeper: {
-    bg: "ev_classroom_talk", winBg: "ev_kids", loseBg: "ev_present",
+    bg: "ev_classroom_talk", winBg: "ev_bet_keeper", loseBg: "ev_poem_recite",
     offer: (o) => `{teacher}께서 칠판에 골대 하나를 그리시더니 분필을 내려놓으신다. "다음 주 ${o.exam}. {given|이/가} 평균 ${o.target}점 넘기면, 그다음 체육 시간에 우리 반 대 선생님 팀 축구한다. 골키퍼는… 내가 선다." 교실이 뒤집어졌다. "대신 못 넘기면 국어 시간에 시 한 편 통째로 외워서 앞에 나와 읊는다."`,
     yes: () => "\"선생님, 다치셔도 몰라요.\" 누가 그러자 선생님이 안경을 고쳐 쓰셨다. \"대학 때 과 대표 골키퍼였다.\" 믿는 사람은 아무도 없었다.",
     no: "\"그래? 아쉽네. 장갑도 사 놨는데.\" 선생님이 진짜로 서랍에서 골키퍼 장갑을 꺼내 보이셨다. 반 아이들이 일제히 나를 쳐다봤다.",
@@ -118,7 +118,7 @@ const BET = {
         "세 쪽짜리 시를 골랐다. 버스에서, 샤워하면서, 잠들기 전에 외웠다. 금요일, 마지막 줄까지 한 번도 막히지 않았다. 박수는 선생님이 제일 먼저 치셨다."]]],
   },
   picket: {
-    bg: "ev_classroom_talk", winBg: "ev_classroom_talk", loseBg: "ev_present",
+    bg: "ev_classroom_talk", winBg: "ev_bet_picket", loseBg: "ev_bet_board",
     offer: (o) => `"{given|아/야}, 선생님이 요즘 네 경기를 한 번도 못 봤다." {teacher}께서 출석부를 덮으신다. "다음 주 ${o.exam}, 평균 ${o.target}점. 넘기면 다음 경기에 선생님이 직접 간다. 피켓 들고. 못 넘기면 일주일 동안 국어 시간 판서는 네가 한다."`,
     yes: () => "반 아이들이 벌써 피켓 문구를 짜기 시작했다. \"'고흥의 메시' 어때요?\" 선생님이 고개를 저으셨다. \"문구는 내가 쓴다. 국어 선생님이다.\"",
     no: "\"부끄러워서 그러냐? 알았다.\" 선생님이 웃으며 출석부를 집어 드셨다. 그래도 문 앞에서 한 번 돌아보셨다. \"경기 일정은 알려 줘라.\"",
@@ -134,7 +134,7 @@ const BET = {
         "시에 나오는 장면을 칠판에 그렸다. 바다, 배, 그리고 왜인지 골대. 선생님이 한참 보시더니 지우지 말라고 하셨다. \"골대는 빼고.\""]]],
   },
   letter: {
-    bg: "ev_classroom_talk", winBg: "ev_note", loseBg: "ev_library",
+    bg: "ev_classroom_talk", winBg: "ev_bet_letter", loseBg: "ev_bet_essay",
     offer: (o) => `종례 뒤 반 아이들이 다 나가고, {teacher}께서 부르신다. "{given|아/야}, 선생님이랑 하는 내기, 이번이 마지막이다." 교탁 위에 편지 봉투가 하나 놓인다. 아직 비어 있다. "${o.exam}, 평균 ${o.target}점. 넘기면 이 봉투 채워서 준다. 못 넘기면 졸업 문집에 원고 한 장 더 써라."`,
     yes: () => "\"하겠습니다.\" 선생님이 봉투를 도로 서랍에 넣으셨다. 서랍 닫히는 소리가 이상하게 오래 남았다.",
     no: "\"그래. 마지막이라 더 부담됐구나.\" 선생님은 봉투를 서랍에 넣으셨다. \"그래도 이건 버리지 않고 둔다.\"",
