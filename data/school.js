@@ -135,7 +135,7 @@ export const SCHOOL_EVENTS = [
 
   // 중3 3월 4주 (data/calendar.js). 3월 2주는 주장 선거라 뒤로 뺌
   { id: "t_lastyear", bg: "ev_lastyear", fixed: true, who: "teacher",
-    text: "방과 후, 텅 빈 교실. {teacher}께서 책상 두 개를 마주 붙이고 앉으신다. \"중학교 마지막 1년이다. 거창한 계획 말고. 딱 하나만 남기고 간다면, 뭘 남길래?\"",
+    text: "방과 후, 텅 빈 교실. 노을이 창으로 길게 들어온다. {teacher}께서 옆자리 의자를 끌어와 앉으신다. \"중학교 마지막 1년이다. 거창한 계획 말고. 딱 하나만 남기고 간다면, 뭘 남길래?\"",
     choices: [
       { label: "축구. 운동장에 다 쏟고 가겠습니다", act: s => { s.flags.lastWish = "soccer"; },
         fx: { teacher: 2, s: { "mental.competitive": 1, "mental.focus": 0.5 } },
