@@ -8059,13 +8059,14 @@ function shape(S, team) {
   const st = S.style[team] || {};
   let line, W, cy;
   if (att) { line = clamp(bx - 31, 12, 58); W = st.wide || st.cross ? 33 : st.keep ? 31 : 29;   // 측면형은 넓게, 점유형은 조금 넓게 (패스 길을 많이)
-      cy = 34 + (by - 34) * 0.15; }   // wide: 감독 지시 "넓게 벌려라"
+      cy = 34 + (by - 34) * 0.2; }   // wide: 감독 지시 "넓게 벌려라"   // §147 0.15 → 0.2: 공격 팀도 공 쪽으로 조금 더 모임
   else {
     const B = BLOCK[S.block[team]] || BLOCK.mid;
     line = clamp(bx - B[0], B[1], Math.min(B[2], Math.max(B[1], bx - 4)));
     const pr = st.press || S.t < S.surge[team];
     W = S.dw * (st.compact ? 0.88 : S.block[team] === "deep" ? 0.9 : pr ? 0.95 : 1);   // 역습형은 가운데를 잠그고, 압박형은 공 쪽으로 좁힘
-    cy = clamp(34 + (by - 34) * 0.55, 19, 49);
+    cy = clamp(34 + (by - 34) * 0.85, 16, 52);   // §147 0.55 → 0.85: 수비 블록 전체가 공 쪽으로 더 쏠림 (실제 경기처럼 반대편을 비우고 공 쪽을 두껍게)
+    W *= 1 - 0.1 * clamp((Math.abs(by - 34) - 8) / 18, 0, 1);     // 공이 측면이면 수비 폭도 조금 좁혀 공 쪽에 모임
     if (bx > 62 && S.block[team] !== "low" && S.block[team] !== "deep") line = Math.max(line, Math.min(bx - 37, B[2] + 9));   // 높은 곳에서 압박할 때는 수비 라인도 따라 올라가 팀을 짧게 (앞뒤 40m 안쪽)
     if (st.press && bx > 45 && S.block[team] !== "low") line = Math.min(line + 4, Math.max(B[1], bx - 4));   // 몰아치기(surge)는 라인은 그대로, 압박 거리·되찾기 압박만   // 압박형: 라인을 한 칸 더 올려 팀을 앞으로 (공보다 앞으로는 안 감)
   }
@@ -8201,6 +8202,8 @@ function targets(S) {
     x += a * (1.6 * Math.sin(c * 0.33 + f[0]) + 0.7 * Math.sin(c * 0.87 + f[1]));
     y += a * (1.3 * Math.sin(c * 0.29 + f[2]) + 0.6 * Math.sin(c * 0.71 + f[3]));
     p.tx = clamp(x, 1.5, 103.5); p.ty = clamp(y, 1.5, 66.5); p.v = p.boxRun ? RUN + 0.8 : p.cRun ? SPRINT : p.runUntil > c || p.overlap ? RUN : JOG; p.press = false;
+    // §147 완급: 공에서 먼 선수는 걷듯이 자리를 맞춤 (24m부터 줄어 40m 넘으면 조깅의 55%, 자기 자리에서 8~16m 벗어나면 다시 조깅). 뛰는 이유가 있는 선수(침투·오버래핑·전환·압박)는 뒤에서 다시 정함
+    if (p.v === JOG && p.ri && S.phase === "play") { const db = hyp(p.x - S.ball.x, p.y - S.ball.y), dt2 = hyp(p.tx - p.x, p.ty - p.y); if (db > 24) p.v = JOG * (1 - 0.45 * Math.min(1, (db - 24) / 16) * clamp((16 - dt2) / 8, 0, 1)); }   // 자리에서 8m 넘게 벗어나면 점점 다시 조깅 속도로 (팀이 한 덩어리로 올라가고 내려가게)
     if (!A && p.ri) {                                     // 수비 전환: 공보다 앞(상대 골 쪽)에 남은 선수는 뛰어서, 막 뺏긴 직후엔 전력으로 돌아옴
       const ahead = ox(def, p.x) - ox(def, S.ball.x), far = hyp(p.tx - p.x, p.ty - p.y);
       if (ahead > 3 || far > 12) p.v = S.wonAt != null && c - S.wonAt < 5 ? SPRINT : RUN;
