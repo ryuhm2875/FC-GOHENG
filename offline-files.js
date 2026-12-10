@@ -46,7 +46,7 @@ self.OFFLINE_FILES = [
   ["js/engine/sim/plan.js","703177cd19"],
   ["js/engine/sim/possession.js","ee5f96019c"],
   ["js/engine/sim/restart.js","20769524c0"],
-  ["js/engine/sim/shape.js","df0235bb30"],
+  ["js/engine/sim/shape.js","6990b57f2c"],
   ["js/engine/sim/shoot.js","505f523cb9"],
   ["js/engine/sim/shootout.js","1b5a85d4a5"],
   ["js/engine/sim/stage.js","38d0f44693"],
