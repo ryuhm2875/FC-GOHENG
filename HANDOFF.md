@@ -2445,3 +2445,10 @@ Firebase 프로젝트 `fcgoheung` (무료 Spark). SDK 없이 REST로 직접 부�
   - `ev_bet_board`는 화이트보드에 마커 → 판서 벌칙 "분필 통" → "보드 마커 한 통"
   - `ev_bet_letter`는 밤 자기 방에서 펜으로 쓰는 손 → 결과 장면을 "다음 날 아침 책상 서랍" → "그날 밤 가방 속 봉투"로, 둘째 선택지 "집에 가서 혼자 읽는다" → "다 읽고 답장을 쓴다"
   - `ev_lastyear`는 나란히 앉은 두 사람 → "책상 두 개를 마주 붙이고" → "노을, 옆자리 의자를 끌어와 앉으신다"
+## §144 이벤트 그림 전수 점검 (12/10, 사용자: "어울림 문화캠프는 체육관에 침낭 깔고 자는 건데 그림이 이상함. 이벤트와 그림 연결 확인")
+- 이벤트 218종·그림 126장을 장면 문장과 하나씩 대조
+- 이번에 고친 것
+  - `harmony_camp`(어울림 문화캠프): 문장을 체육관·침낭으로 (복도 → 침낭 사이, 교실 바닥 이불 → 침낭, 복도 창가 → 체육관 문 앞 계단). 그림 `ev_dorm_night`은 축구부 합숙 숙소라 안 맞음 → 새 그림 필요(아래). 그때까지는 그대로
+  - 류봉두 선생님(남성) 장면인데 그림 속 선생님이 여성: `t_poem` ev_present → `ev_poem_recite`, `t_report`(교무실로 부르심) ev_counsel → `ev_teacher_call`, `t_counsel_week` ev_counsel → `ev_lastyear`(문장 "마주 앉으셨다" → "방과 후 빈 교실, 옆자리 의자를 끌어와 앉으셨다")
+- 새 그림이 있으면 좋은 곳 (지금 그림이 어긋남): `harmony_camp`(체육관 침낭) · `t_doze`·`t_sixth`(ev_doze 속 선생님이 여성) · `late_school`(bg_school 학교 전경인데 집에서 알람) · `c_jinx`(ev_note는 가방 속 쪽지, 문장은 서랍 뒤져 양말 찾기) · `pay_kids`(bg_stadium 밤 경기장, 문장은 경기 날 아침 관중석 초등학생 현수막)
+- 조금 어긋나지만 둘 만한 곳: `f_sibling_ball`(ev_kids 학교 운동장, 문장은 동생) · `r_g1_end`(ev_measure 봄 키 재기, 문장은 겨울 체력 측정표) · `pay_mom_reply`(ev_note) · `comic_confiscated`(ev_classroom 빈 교실) · `t_counsel`(ev_counsel 여성 어른 — 3자 상담이라 엄마로 읽혀서 둠)
