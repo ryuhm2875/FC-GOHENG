@@ -507,7 +507,7 @@ export const EVENTS_MORE = [
       { label: "선수들 사인을 모은 응원 카드를 드린다", fx: { s: { "mental.teamwork": 1 }, coach: 1 },
         result: "{assistant}님이 카드를 지갑에 넣고 다니신다는 걸 나중에 알았다." },
     ] },
-  { id: "c_jinx", bg: "ev_note", who: "narr", cond: matchWeek,
+  { id: "c_jinx", bg: "ev_jinx_socks", who: "narr", cond: matchWeek,
     text: s => `경기 전날 밤, ${s.record.goals > 0 ? "지난번에 골을 넣은 날" : "지난번에 몸이 유난히 가벼웠던 날"} 신었던 양말을 찾느라 서랍을 다 뒤집었다.`,
     choices: [
       { label: "끝까지 찾아낸다", fx: { s: { "mental.confidence": 0.5 }, morale: 2 },
@@ -662,7 +662,7 @@ export const EVENTS_MORE = [
       { label: "짧은 편지를 써서 구두 옆에 둔다", fx: { morale: 4, s: { "student.attitude": 0.5 } },
         result: "저녁에 보니 편지가 아빠 지갑 속에 들어가 있었다." },
     ] },
-  { id: "f_sibling_ball", bg: "ev_kids", family: true, who: "narr",
+  { id: "f_sibling_ball", bg: "ev_sibling_ball", family: true, who: "narr",
     text: "동생이 공을 들고 와서 축구를 가르쳐 달라고 한다.",
     choices: [
       { label: "인사이드 패스부터 가르친다", fx: { s: { "tech.pass": 0.4, "mental.teamwork": 0.5 } },
