@@ -21118,6 +21118,7 @@ function createPitch({ svg, players, dotEls, ballEl, shadowEl, trailEl = null, c
     }
   }
   function render() {
+    if (!calm && S.buf.length > 2) scan();
     for (let k = 0; k < N; k++) { PX[k] = SX(pos[4 + k * 2]); PY[k] = SY(pos[5 + k * 2]); }
     spread(S.buf.length ? Math.round(S.buf[S.i][4 + N * 2] ?? -1) : -1);
     const bx0 = SX(pos[1]), by0 = SY(pos[2]), dc = S.clock - figClock;
@@ -21132,6 +21133,7 @@ function createPitch({ svg, players, dotEls, ballEl, shadowEl, trailEl = null, c
       pose(k, el, X, Y, dc, bx0, by0, hk0);
     }
     figClock = S.clock;
+    if (!calm) dustTick();
     const x = SX(pos[1]), y = SY(pos[2]), z = pos[3];
     put(ballEl, `translate(${x.toFixed(2)} ${(y - z).toFixed(2)}) scale(${(1 + z * 0.06).toFixed(3)})`);
     put(shadowEl, `translate(${x.toFixed(2)} ${(y + 0.7).toFixed(2)}) scale(${Math.max(0.5, 1 - z * 0.07).toFixed(3)})`);
@@ -21185,6 +21187,66 @@ function createPitch({ svg, players, dotEls, ballEl, shadowEl, trailEl = null, c
   const GKF = Uint8Array.from(players, p => (p.pos === "GK" ? 1 : 0));
   let figClock = -1, holdTeam = null, holdCand = null, holdSince = 0; const DBG = location.search.includes("dev") ? {} : null, NAIVE = location.search.includes("naive");
   const wrap = a => Math.atan2(Math.sin(a), Math.cos(a));
+  // ── §148 동작: 패스 킥·슈팅·헤더·골키퍼 다이빙·서서 하는 태클·슬라이딩 ──
+  // 경기 엔진은 그대로, 재생 중인 경기장 기록(공의 속도가 확 바뀐 순간, 공 주인이 상대 팀으로 바뀐 순간)을 몇 칸 앞서 읽어 그림만 바꿈
+  // ACT: 동작 종류, ACT_T: 시작 시각(경기 시계, 공에 닿는 순간보다 조금 앞), ACT_A: 동작 방향(화면 기준 각도), ACT_S: 다이빙 방향(몸 기준 ±1)
+  const A_PASS = 1, A_SHOT = 2, A_HEAD = 3, A_DIVE = 4, A_TACKLE = 5, A_SLIDE = 6;
+  const DUR = [0, 0.34, 0.46, 0.38, 0.72, 0.36, 0.62], LEAD = [0, 0.12, 0.16, 0.1, 0.12, 0.1, 0.14];   // LEAD: 공에 닿기 전 준비 동작 시간
+  const ACT = new Uint8Array(N), ACT_T = new Float32Array(N).fill(-99), ACT_A = new Float32Array(N), ACT_S = new Float32Array(N);
+  const HI = 4 + N * 2;
+  let scanBuf = null, scanI = 0, lastH = -1, lastHt = -99, lastHf = null;
+  const dirA = (vx, vy) => (S.flipped ? Math.atan2(-vy, -vx) : Math.atan2(vy, vx));
+  function act(k, type, t, ang) {
+    const cur = ACT[k], busy = cur && t - ACT_T[k] < DUR[cur];
+    if (busy && type <= cur) return;                         // 하던 동작이 더 크면 그대로 (슈팅 중에 패스로 바뀌지 않게)
+    ACT[k] = type; ACT_T[k] = t - LEAD[type]; ACT_A[k] = ang; ACT_S[k] = 0;
+  }
+  function detect(i) {
+    const B = S.buf, a = B[i - 2], b = B[i - 1], c = B[i];
+    const dt0 = b[0] - a[0], dt1 = c[0] - b[0];
+    if (!(dt0 > 0 && dt1 > 0 && dt0 < 0.3 && dt1 < 0.3)) return;
+    const v0x = (b[1] - a[1]) / dt0, v0y = (b[2] - a[2]) / dt0, v1x = (c[1] - b[1]) / dt1, v1y = (c[2] - b[2]) / dt1;
+    const s0 = Math.hypot(v0x, v0y), s1 = Math.hypot(v1x, v1y), dv = Math.hypot(v1x - v0x, v1y - v0y);
+    const h0 = Math.round(b[HI] ?? -1), h1 = Math.round(c[HI] ?? -1);
+    // 태클: 공 주인이 바로 옆(3.5m) 상대에게 넘어감 (공이 0.5초 안 떠 있다가 넘어가도). 빠르게 달려들었으면 슬라이딩
+    if (h0 >= 0) { lastH = h0; lastHt = b[0]; lastHf = b; }
+    if (h1 >= 0 && h1 !== h0 && lastH >= 0 && lastH !== h1 && c[0] - lastHt < 0.5 && players[lastH].team !== players[h1].team && players[h1].pos !== "GK") {
+      const L = lastHf, d = Math.hypot(L[4 + lastH * 2] - L[4 + h1 * 2], L[5 + lastH * 2] - L[5 + h1 * 2]);
+      if (d < 3.5) {
+        const q = B[Math.max(0, i - 4)], sp = Math.hypot(c[4 + h1 * 2] - q[4 + h1 * 2], c[5 + h1 * 2] - q[5 + h1 * 2]) / Math.max(0.05, c[0] - q[0]);
+        act(h1, sp > 5.4 ? A_SLIDE : A_TACKLE, L[0], dirA(L[1] - L[4 + h1 * 2], L[2] - L[5 + h1 * 2]));
+      }
+      lastH = -1;
+    }
+    // 공을 찬 순간: 공 속도가 확 바뀌고 빨라짐 → 공 가까이(2.4m) 있던 선수
+    if (dv < 7 || s1 < 7) return;
+    let kk = -1, kd = 2.4;
+    for (let k = 0; k < N; k++) { const d = Math.hypot(b[4 + k * 2] - b[1], b[5 + k * 2] - b[2]); if (d < kd || (k === h0 && d < 2.4)) { kd = k === h0 ? -1 : d; kk = k; } }
+    if (kk < 0) return;
+    const pl = players[kk], gk = pl.pos === "GK", ang = dirA(v1x, v1y);
+    if (gk) {                                                  // 골키퍼: 자기 골문 쪽으로 빠르게 오던 공을 쳐 냄 → 다이빙
+      const own = pl.team === "us" ? 0 : 105;
+      if (s0 > 10 && (own - b[1]) * v0x > 0 && Math.abs(b[1] - own) < 20 && Math.hypot(b[4 + kk * 2] - b[1], b[5 + kk * 2] - b[2]) > 0.8) act(kk, A_DIVE, b[0], dirA(b[1] - b[4 + kk * 2], b[2] - b[5 + kk * 2]));
+      else act(kk, A_PASS, b[0], ang);
+      return;
+    }
+    if (b[3] > 0.7) return act(kk, A_HEAD, b[0], ang);        // 공이 떠 있을 때 튕겨 나감 (경기장 기록의 공 높이는 낮게 잡혀 있어 0.7m부터 머리로 봄)
+    const gx = pl.team === "us" ? 105 : 0, toGoal = (gx - b[1]) * v1x > 0, yAt = b[2] + v1y * (gx - b[1]) / (v1x || 1e-6);
+    act(kk, toGoal && s1 > 16 && Math.abs(gx - b[1]) < 45 && Math.abs(yAt - 34) < 10 ? A_SHOT : A_PASS, b[0], ang);
+  }
+  function scan() {
+    if (S.buf !== scanBuf) { scanBuf = S.buf; scanI = Math.max(1, S.i); lastH = -1; }   // 기록이 새로 시작되거나 앞부분을 버렸으면 지금 자리부터
+    if (scanI < S.i - 1) scanI = S.i - 1;
+    const to = Math.min(S.buf.length - 1, S.i + 3);
+    for (let i = Math.max(2, scanI + 1); i <= to; i++) detect(i);
+    scanI = Math.max(scanI, to);
+  }
+  // 슬라이딩 때 잔디 자국 (몇 개를 돌려 씀)
+  const DUST = [];
+  for (let i = 0; i < 4; i++) { const e = document.createElementNS("http://www.w3.org/2000/svg", "ellipse"); e.setAttribute("class", "dust"); e.setAttribute("rx", "0.9"); e.setAttribute("ry", "0.45"); e.setAttribute("opacity", "0"); svg.insertBefore(e, svg.querySelector(".dot")); DUST.push({ e, t: -99, k: -1 }); }
+  let dustN = 0;
+  const puff = (X, Y, ang) => { const d = DUST[dustN++ % DUST.length]; d.t = S.clock; d.e.setAttribute("transform", `translate(${X.toFixed(2)} ${Y.toFixed(2)}) rotate(${(ang * 57.2958).toFixed(0)})`); };
+  const dustTick = () => { for (const d of DUST) { const e = S.clock - d.t, o = e >= 0 && e < 0.8 ? (0.5 * (1 - e / 0.8)).toFixed(2) : "0"; if (d.e._o !== o) { d.e._o = o; d.e.setAttribute("opacity", o); } } };
   const figOf = el => el._f || (el._f = { rot: el.querySelector(".fig"), hd: el.querySelector(".fig .hd"), tor: el.querySelector(".fig .tor"), bob: el.querySelector(".fig .bob"), lg: el.querySelectorAll(".fig .lg"), am: el.querySelectorAll(".fig .am") });
   function pose(k, el, X, Y, dc, bx, by, hold) {
     const f = figOf(el); if (!f.rot) return;
@@ -21231,6 +21293,69 @@ function createPitch({ svg, players, dotEls, ballEl, shadowEl, trailEl = null, c
     const sx = s1 * 0.78 * fw, spread = side * 0.32 * amp * (0.5 + 0.5 * Math.sin(PH[k] * 2)) + (STAND[k] ? 0.1 : 0);   // 서 있으면 발을 어깨너비로
     CEL[k] += ((el.classList.contains("cele") ? 1 : 0) - CEL[k]) * (calm ? 1 : Math.min(1, (jump ? 0.1 : dc) * 5));
     const c = CEL[k], out = (1 - fw) * 0.12 * Math.min(1, sp / 2), ay = 1.45 + out + c * 1.05, ax = -s1 * 0.45 * Math.max(0, fw) * (1 - c);
+    // §148 동작 중이면 몸 방향·팔다리를 덮어씀 (끝나면 위의 평소 모습으로 자연스럽게 돌아옴)
+    const at = ACT[k] && !calm ? S.clock - ACT_T[k] : -1, ty = ACT[k];
+    if (at >= 0 && at < DUR[ty]) {
+      const u = at / DUR[ty], w = Math.sin(Math.PI * u);
+      if (ty !== A_DIVE && !jump) {                         // 차는 쪽·공 쪽으로 몸을 조금 돌림 (최대 30~43도, 초당 10rad까지: 홱 돌았다 돌아오며 몸이 들썩이지 않게)
+        const lim = ty === A_SHOT || ty === A_SLIDE ? 0.75 : ty === A_PASS ? 0.5 : 0.65, want = Math.max(-lim, Math.min(lim, wrap(ACT_A[k] - ANG[k])));
+        const cap = 10 * dc; ANG[k] = wrap(ANG[k] + Math.max(-cap, Math.min(cap, want * Math.min(1, dc * 12))));
+      }
+      const deg = (ANG[k] * 57.2958).toFixed(0);
+      if (ty === A_PASS || ty === A_SHOT) {
+        const amp = ty === A_SHOT ? 1.75 : 1.05, c0 = LEAD[ty] / DUR[ty];   // c0: 공에 닿는 순간
+        const sw = u < c0 * 0.7 ? -0.65 * (u / (c0 * 0.7)) : u < c0 ? -0.65 + (amp + 0.65) * ((u - c0 * 0.7) / (c0 * 0.3)) : amp * (1 - Math.pow((u - c0) / (1 - c0), 2));   // 뒤로 뺐다가 → 차고 → 앞에 남았다 돌아옴
+        put(f.rot, `rotate(${deg})`);
+        put(f.lg[0], `translate(-0.2 -0.66)`); put(f.lg[1], `translate(${sw.toFixed(2)} 0.5)`);
+        const sp2 = 1.45 + 0.55 * w * amp;
+        put(f.am[0], `translate(${(0.2 * w).toFixed(2)} ${(-sp2).toFixed(2)}) rotate(${(-28 * w).toFixed(0)})`); put(f.am[1], `translate(${(-0.25 * w).toFixed(2)} ${sp2.toFixed(2)}) rotate(${(22 * w).toFixed(0)})`);
+        if (f.tor) put(f.tor, `rotate(${(-(ty === A_SHOT ? 24 : 12) * Math.max(-0.4, Math.min(1, sw / amp))).toFixed(0)})`);
+        if (f.bob) put(f.bob, `scale(${(1 + (ty === A_SHOT ? 0.05 : 0.02) * w).toFixed(3)})`);
+        return;
+      }
+      if (ty === A_TACKLE) {                                   // 서서 하는 태클: 공 쪽으로 한 다리를 쭉, 몸은 조금 낮게
+        const ext = 1.85 * Math.sin(Math.PI * Math.min(1, u * 1.4));
+        put(f.rot, `rotate(${deg})`);
+        put(f.lg[0], `translate(-0.35 -0.62)`); put(f.lg[1], `translate(${ext.toFixed(2)} 0.62)`);
+        put(f.am[0], `translate(-0.2 ${(-1.6 - 0.3 * w).toFixed(2)}) rotate(${(-20 * w).toFixed(0)})`); put(f.am[1], `translate(-0.2 ${(1.6 + 0.3 * w).toFixed(2)}) rotate(${(20 * w).toFixed(0)})`);
+        if (f.tor) put(f.tor, `rotate(${(-14 * w).toFixed(0)})`);
+        if (f.bob) put(f.bob, `scale(${(1 - 0.07 * w).toFixed(3)})`);
+        return;
+      }
+      if (ty === A_SLIDE) {                                    // 슬라이딩: 몸을 눕혀 두 다리를 앞으로, 뒤에 잔디 자국
+        const lie = Math.min(1, u * 4) * (u > 0.75 ? (1 - u) / 0.25 : 1);
+        put(f.rot, `rotate(${deg}) translate(${(-0.5 * lie).toFixed(2)} 0) scale(${(1 + 0.22 * lie).toFixed(3)} ${(1 - 0.2 * lie).toFixed(3)})`);
+        put(f.lg[0], `translate(${(1.35 * lie).toFixed(2)} -0.4)`); put(f.lg[1], `translate(${(1.6 * lie).toFixed(2)} 0.4)`);
+        put(f.am[0], `translate(${(-0.7 * lie).toFixed(2)} -1.7) rotate(${(-35 * lie).toFixed(0)})`); put(f.am[1], `translate(${(-0.7 * lie).toFixed(2)} 1.7) rotate(${(35 * lie).toFixed(0)})`);
+        if (f.tor) put(f.tor, "rotate(0)");
+        if (f.bob) put(f.bob, `scale(${(1 - 0.06 * lie).toFixed(3)})`);
+        if (f.hd) put(f.hd, `translate(${(-0.45 * lie).toFixed(2)} 0)`);
+        if (u > 0.1 && u < 0.7 && (!el._dust || S.clock - el._dust > 0.12)) { el._dust = S.clock; puff(X - Math.cos(ANG[k]) * 1.2, Y - Math.sin(ANG[k]) * 1.2, ANG[k]); }
+        return;
+      }
+      if (ty === A_HEAD) {                                     // 헤더: 뛰어올라 몸이 잠깐 커짐, 팔은 위로
+        put(f.rot, `rotate(${deg})`);
+        put(f.lg[0], `translate(-0.3 -0.45)`); put(f.lg[1], `translate(-0.3 0.45)`);
+        put(f.am[0], `translate(${(0.35 * w).toFixed(2)} ${(-1.5 - 0.35 * w).toFixed(2)}) rotate(${(-50 * w).toFixed(0)})`); put(f.am[1], `translate(${(0.35 * w).toFixed(2)} ${(1.5 + 0.35 * w).toFixed(2)}) rotate(${(50 * w).toFixed(0)})`);
+        if (f.tor) put(f.tor, "rotate(0)");
+        if (f.bob) put(f.bob, `scale(${(1 + 0.3 * w).toFixed(3)})`);
+        return;
+      }
+      if (ty === A_DIVE) {                                     // 골키퍼 다이빙: 공 쪽 옆으로 몸을 던짐 (그림만 1.6m까지 옮겼다 돌아옴)
+        if (!ACT_S[k]) ACT_S[k] = Math.sin(wrap(ACT_A[k] - ANG[k])) >= 0 ? 1 : -1;
+        const sd = ACT_S[k], fly = u < 0.35 ? u / 0.35 : u < 0.6 ? 1 : 1 - (u - 0.6) / 0.4, e2 = fly * fly * (3 - 2 * fly);
+        const off = 1.6 * e2, nx = -Math.sin(ANG[k]) * sd * off, ny = Math.cos(ANG[k]) * sd * off;
+        put(el, `translate(${(X + nx).toFixed(2)} ${(Y + ny).toFixed(2)})`);
+        put(f.rot, `rotate(${deg}) scale(${(1 - 0.12 * e2).toFixed(3)} ${(1 + 0.28 * e2).toFixed(3)})`);
+        const reach = (1.45 + 0.9 * e2) * sd;
+        put(f.am[sd > 0 ? 1 : 0], `translate(0.25 ${reach.toFixed(2)}) rotate(${(sd * 60 * e2).toFixed(0)})`);
+        put(f.am[sd > 0 ? 0 : 1], `translate(0.25 ${(sd * (0.3 + 0.5 * e2)).toFixed(2)}) rotate(${(sd * 40 * e2).toFixed(0)})`);
+        put(f.lg[0], `translate(-0.2 ${(-0.52 - 0.3 * sd * e2).toFixed(2)})`); put(f.lg[1], `translate(-0.2 ${(0.52 - 0.3 * sd * e2).toFixed(2)})`);
+        if (f.tor) put(f.tor, "rotate(0)");
+        if (f.bob) put(f.bob, `scale(${(1 + 0.06 * e2).toFixed(3)})`);
+        return;
+      }
+    } else if (ACT[k] && at >= DUR[ty]) { ACT[k] = 0; if (f.hd) f.hd._t = null; }
     put(f.rot, `rotate(${(ANG[k] * 57.2958).toFixed(0)})`);
     if (f.hd) put(f.hd, `rotate(${(HEAD[k] * 57.2958).toFixed(0)})`);
     // 어깨 비틀기(걸음과 반대로, 최대 10도)·서 있을 때 무게 옮기기, 달릴 때 위아래 흔들림(위에서 보면 살짝 커졌다 작아짐)
@@ -21311,7 +21436,7 @@ function createPitch({ svg, players, dotEls, ballEl, shadowEl, trailEl = null, c
     destroy() { S.dead = true; cancelAnimationFrame(raf); raf = 0; document.removeEventListener("visibilitychange", onVis); },
     render,
     _state: S,
-    _fig: { DBG, ANG, MODE, FVX, FVY, HEAD, LX, LY, PX, PY, BACK, players },   // 점검용 (tools/dev/pose-audit.mjs)
+    _fig: { DBG, ANG, MODE, FVX, FVY, HEAD, LX, LY, PX, PY, BACK, players, ACT, ACT_T, ACT_A, pos },   // 점검용 (tools/dev/pose-audit.mjs)
   };
 }
 
