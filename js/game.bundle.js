@@ -14406,7 +14406,7 @@ const EVENTS_MORE = [
       { label: "선수들 사인을 모은 응원 카드를 드린다", fx: { s: { "mental.teamwork": 1 }, coach: 1 },
         result: "{assistant}님이 카드를 지갑에 넣고 다니신다는 걸 나중에 알았다." },
     ] },
-  { id: "c_jinx", bg: "ev_note", who: "narr", cond: matchWeek,
+  { id: "c_jinx", bg: "ev_jinx_socks", who: "narr", cond: matchWeek,
     text: s => `경기 전날 밤, ${s.record.goals > 0 ? "지난번에 골을 넣은 날" : "지난번에 몸이 유난히 가벼웠던 날"} 신었던 양말을 찾느라 서랍을 다 뒤집었다.`,
     choices: [
       { label: "끝까지 찾아낸다", fx: { s: { "mental.confidence": 0.5 }, morale: 2 },
@@ -14561,7 +14561,7 @@ const EVENTS_MORE = [
       { label: "짧은 편지를 써서 구두 옆에 둔다", fx: { morale: 4, s: { "student.attitude": 0.5 } },
         result: "저녁에 보니 편지가 아빠 지갑 속에 들어가 있었다." },
     ] },
-  { id: "f_sibling_ball", bg: "ev_kids", family: true, who: "narr",
+  { id: "f_sibling_ball", bg: "ev_sibling_ball", family: true, who: "narr",
     text: "동생이 공을 들고 와서 축구를 가르쳐 달라고 한다.",
     choices: [
       { label: "인사이드 패스부터 가르친다", fx: { s: { "tech.pass": 0.4, "mental.teamwork": 0.5 } },
@@ -14739,7 +14739,7 @@ const EVENTS_STORY = [
       { label: "대꾸하지 않고 공을 챙겨 나간다", fx: { s: { "mental.focus": 0.5 }, rel: { rival: -2 } },
         result: "등 뒤에서 {rival|이/가} 혀를 차는 소리가 들렸다. 말보다 훈련으로 답하기로 했다." },
     ] },
-  { id: "r_g1_end", needs: "rival", once: true, date: [[2, 3]], when: { grades: [1] }, bg: "ev_measure", who: "rival",
+  { id: "r_g1_end", needs: "rival", once: true, date: [[2, 3]], when: { grades: [1] }, bg: "ev_fitness_board", who: "rival",
     text: s => `1학년 마지막 동계훈련. 코치님이 체력 측정 결과를 벽에 붙이셨다. ${gapText(s,
       "내 이름이 {rival}보다 위에 있다. {rival|이/가} 한참 그 종이를 보다가 말없이 나간다.",
       "내 이름 바로 옆에 {rival}의 이름이 있다. 기록 차이는 소수점 하나다.",
@@ -14899,7 +14899,7 @@ const EVENTS_STORY = [
         act: s => { const r = person(s, "rival")?.name || "라이벌"; bond(s, 0.05, `킥오프 직전, ${r}${bat(r) ? "이" : "가"} 내 등을 두 번 두드린다. 그 새벽의 신호다.`, 4); },
         result: "\"너도 만만치 않았거든.\" 공을 주고받는 소리가 해 질 때까지 이어졌다." },
     ] },
-  { id: "pay_mom_reply", once: true, family: true, bg: "ev_note", who: "narr",
+  { id: "pay_mom_reply", once: true, family: true, bg: "ev_mom_wallet", who: "narr",
     trigger: s => { const i = turnInfo(s); return marked(s, "mom_reply", 10) && i?.grade === 3 && [11, 12].includes(i.month); },
     text: "엄마 지갑에서 코팅된 종이 한 장이 떨어졌다. 2학년 겨울, 냉장고에 붙여 두었던 내 답장이다. 글씨가 삐뚤빼뚤하다.",
     choices: [
@@ -14926,7 +14926,7 @@ const EVENTS_STORY = [
       { label: "말없이 고개를 숙인다", fx: { coach: 3, s: { "mental.teamwork": 0.5 } },
         result: "감독님은 더 말씀하지 않으셨다. 대신 마지막 정리 운동 구령을 나에게 맡기셨다." },
     ] },
-  { id: "pay_kids", once: true, bg: "bg_stadium", who: "narr",
+  { id: "pay_kids", once: true, bg: "ev_kids_banner", who: "narr",
     trigger: s => marked(s, "kids", 30) && !!turnInfo(s)?.match,
     text: "경기 날 아침. 관중석 앞줄에 초등학생 몇 명이 삐뚤빼뚤한 현수막을 들고 서 있다. 예전에 운동장 앞에서 슈팅을 보여 줬던 그 아이들이다.",
     choices: [
@@ -15249,7 +15249,7 @@ const EVENTS = [
       { label: "허리를 낮추고 줄을 어깨에 감는다", req: { "phys.strength": 60 }, fx: { s: { "phys.strength": 0.5, "mental.teamwork": 0.5 }, morale: 3, teacher: 1 },
         result: "웨이트로 다진 허리가 버텼다. 첫 당김에 상대편이 한 걸음 끌려왔다. 반 아이들이 내 이름을 연호한다." },
     ] },
-  { id: "comic_confiscated", bg: "ev_classroom", school: true, who: "teacher", cond: s => s.player.stats.student.attitude < 60,
+  { id: "comic_confiscated", bg: "ev_comic_caught", school: true, who: "teacher", cond: s => s.player.stats.student.attitude < 60,
     text: "교과서 사이에 축구 만화책을 끼워 몰래 보다가 {teacher}께 걸렸다. 하필 주인공이 결승골 넣기 직전이었다. \"이건 종례 때 찾아가.\"",
     choices: [
       { label: "죄송합니다. 반성문 쓰겠습니다", fx: { s: { "student.attitude": 1.5 } }, result: "반성문 한 장. 선생님이 \"다음엔 쉬는 시간에 봐\" 하며 만화책을 돌려주셨다. 결승골은 들어갔다." },
@@ -15267,7 +15267,7 @@ const EVENTS = [
       { label: "체험학습에 끝까지 간다", fx: { morale: 8, fatigue: -8, s: { "student.academic": 1 } }, result: "로켓 발사대 앞에서 친구들과 사진을 찍었다. 오랜만에 축구 생각이 안 났다." },
       { label: "오후엔 빠져서 훈련한다", fx: { s: { "position": 0.6 }, coach: 1.5, morale: -3 }, result: "혼자 먼저 학교로 돌아와 슈팅 50개. 감독님이 멀리서 보고 계셨다." },
     ] },
-  { id: "late_school", bg: "bg_school", school: true, who: "narr", cond: s => s.player.condition.fatigue >= 55,
+  { id: "late_school", bg: "ev_late_alarm", school: true, who: "narr", cond: s => s.player.condition.fatigue >= 55,
     text: "아침 알람을 세 번 껐다. 눈을 뜨니 8시 25분.",
     choices: [
       { label: "택시 타고 간다 (용돈 손해)", fx: { morale: -2 }, result: "겨우 출석. 이번 달 용돈이 반으로 줄었다." },
@@ -15550,7 +15550,7 @@ const EVENTS = [
       { label: "축구 선수의 꿈을 솔직하게 쓴다", fx: { teacher: 4, s: { "student.academic": 1, "mental.focus": 1 } }, result: "선생님이 빨간 펜으로 한 줄 남기셨다. \"꿈을 이렇게 구체적으로 쓴 글은 처음이다.\"" },
       { label: "축구 말고 다른 꿈도 함께 쓴다", fx: { teacher: 3, s: { "student.academic": 1.5 } }, result: "쓰다 보니 축구 말고도 해 보고 싶은 게 있었다. 선생님은 그 부분에 밑줄을 그어 주셨다." },
     ] },
-  { id: "t_doze", bg: "ev_doze", who: "teacher", school: true, cond: s => s.player.condition.fatigue >= 55,
+  { id: "t_doze", bg: "ev_doze_class", who: "teacher", school: true, cond: s => s.player.condition.fatigue >= 55,
     text: "5교시 국어 시간. 눈꺼풀이 자꾸 내려온다. {teacher}께서 내 책상 옆을 지나가시다 멈추셨다.",
     choices: [
       { label: "벌떡 일어나 뒤에 서서 듣는다", fx: { teacher: 3, s: { "student.attitude": 1 }, fatigue: 2 }, result: "\"그래, 그 정신이면 됐다.\" 반 아이들이 킥킥 웃었다." },
@@ -15587,7 +15587,7 @@ const EVENTS = [
       { label: "응원단장을 한다", fx: { s: { "mental.teamwork": 1.5 }, morale: 5, teacher: 2, rel: { friend: 4 } }, result: "목이 쉬도록 소리를 질렀다. 우리 학교가 계주 2등을 했다." },
       { label: "다칠까 봐 빠진다", fx: { fatigue: -5, teacher: -2 }, result: "응원석에 앉아 박수만 쳤다. 그날 저녁, 반 단톡방이 유난히 조용했다." },
     ] },
-  { id: "harmony_camp", bg: "ev_dorm_night", fixed: true, who: "teacher",
+  { id: "harmony_camp", bg: "ev_harmony_camp", fixed: true, who: "teacher",
     text: "1학기 마지막 날, 대서어울림문화캠프. 학교에서 하룻밤을 잔다. 체육관 바닥에 반 아이들 침낭이 줄줄이 깔렸다. 밤 11시, {teacher}께서 손전등을 들고 침낭 사이를 도신다. \"{given|아/야}, 아직 안 자냐?\"",
     choices: [
       { label: "선생님께 고민을 꺼낸다", fx: { s: { "mental.focus": 1, "mental.confidence": 1 }, teacher: 8 }, result: "체육관 문 앞 계단에 나란히 앉았다. 선생님은 끝까지 듣기만 하셨다. \"넌 생각보다 단단한 애야.\" 그 말이 오래 남았다." },
@@ -15752,7 +15752,7 @@ const EVENTS = [
     ] },
   // ── 류봉두 선생님 ──────────────────────────────
   // t_diary(중1 첫 생활 일기)는 data/school.js 로 옮김 (§142, 문장 네 가지)
-  { id: "t_sixth", bg: "ev_doze", who: "teacher", school: true, weight: 1.3, cond: s => s.player.condition.fatigue >= 55,
+  { id: "t_sixth", bg: "ev_doze_class", who: "teacher", school: true, weight: 1.3, cond: s => s.player.condition.fatigue >= 55,
     text: "6교시 국어 시간. 새벽 훈련 때문에 눈꺼풀이 무겁다. {teacher}께서 시를 읽고 계신다.",
     choices: [
       { label: "허벅지를 꼬집으며 버틴다", fx: { s: { "student.academic": 1, "mental.focus": 0.5 }, fatigue: 2, teacher: 2 }, result: "끝까지 버텼다. 선생님이 지나가며 책상을 톡 두드리셨다. 칭찬인지 경고인지 모르겠다." },

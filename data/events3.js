@@ -30,7 +30,7 @@ export const EVENTS_STORY = [
       { label: "대꾸하지 않고 공을 챙겨 나간다", fx: { s: { "mental.focus": 0.5 }, rel: { rival: -2 } },
         result: "등 뒤에서 {rival|이/가} 혀를 차는 소리가 들렸다. 말보다 훈련으로 답하기로 했다." },
     ] },
-  { id: "r_g1_end", needs: "rival", once: true, date: [[2, 3]], when: { grades: [1] }, bg: "ev_measure", who: "rival",
+  { id: "r_g1_end", needs: "rival", once: true, date: [[2, 3]], when: { grades: [1] }, bg: "ev_fitness_board", who: "rival",
     text: s => `1학년 마지막 동계훈련. 코치님이 체력 측정 결과를 벽에 붙이셨다. ${gapText(s,
       "내 이름이 {rival}보다 위에 있다. {rival|이/가} 한참 그 종이를 보다가 말없이 나간다.",
       "내 이름 바로 옆에 {rival}의 이름이 있다. 기록 차이는 소수점 하나다.",
@@ -190,7 +190,7 @@ export const EVENTS_STORY = [
         act: s => { const r = person(s, "rival")?.name || "라이벌"; bond(s, 0.05, `킥오프 직전, ${r}${bat(r) ? "이" : "가"} 내 등을 두 번 두드린다. 그 새벽의 신호다.`, 4); },
         result: "\"너도 만만치 않았거든.\" 공을 주고받는 소리가 해 질 때까지 이어졌다." },
     ] },
-  { id: "pay_mom_reply", once: true, family: true, bg: "ev_note", who: "narr",
+  { id: "pay_mom_reply", once: true, family: true, bg: "ev_mom_wallet", who: "narr",
     trigger: s => { const i = turnInfo(s); return marked(s, "mom_reply", 10) && i?.grade === 3 && [11, 12].includes(i.month); },
     text: "엄마 지갑에서 코팅된 종이 한 장이 떨어졌다. 2학년 겨울, 냉장고에 붙여 두었던 내 답장이다. 글씨가 삐뚤빼뚤하다.",
     choices: [
@@ -217,7 +217,7 @@ export const EVENTS_STORY = [
       { label: "말없이 고개를 숙인다", fx: { coach: 3, s: { "mental.teamwork": 0.5 } },
         result: "감독님은 더 말씀하지 않으셨다. 대신 마지막 정리 운동 구령을 나에게 맡기셨다." },
     ] },
-  { id: "pay_kids", once: true, bg: "bg_stadium", who: "narr",
+  { id: "pay_kids", once: true, bg: "ev_kids_banner", who: "narr",
     trigger: s => marked(s, "kids", 30) && !!turnInfo(s)?.match,
     text: "경기 날 아침. 관중석 앞줄에 초등학생 몇 명이 삐뚤빼뚤한 현수막을 들고 서 있다. 예전에 운동장 앞에서 슈팅을 보여 줬던 그 아이들이다.",
     choices: [

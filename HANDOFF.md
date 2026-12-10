@@ -2452,3 +2452,20 @@ Firebase 프로젝트 `fcgoheung` (무료 Spark). SDK 없이 REST로 직접 부�
   - 류봉두 선생님(남성) 장면인데 그림 속 선생님이 여성: `t_poem` ev_present → `ev_poem_recite`, `t_report`(교무실로 부르심) ev_counsel → `ev_teacher_call`, `t_counsel_week` ev_counsel → `ev_lastyear`(문장 "마주 앉으셨다" → "방과 후 빈 교실, 옆자리 의자를 끌어와 앉으셨다")
 - 새 그림이 있으면 좋은 곳 (지금 그림이 어긋남): `harmony_camp`(체육관 침낭) · `t_doze`·`t_sixth`(ev_doze 속 선생님이 여성) · `late_school`(bg_school 학교 전경인데 집에서 알람) · `c_jinx`(ev_note는 가방 속 쪽지, 문장은 서랍 뒤져 양말 찾기) · `pay_kids`(bg_stadium 밤 경기장, 문장은 경기 날 아침 관중석 초등학생 현수막)
 - 조금 어긋나지만 둘 만한 곳: `f_sibling_ball`(ev_kids 학교 운동장, 문장은 동생) · `r_g1_end`(ev_measure 봄 키 재기, 문장은 겨울 체력 측정표) · `pay_mom_reply`(ev_note) · `comic_confiscated`(ev_classroom 빈 교실) · `t_counsel`(ev_counsel 여성 어른 — 3자 상담이라 엄마로 읽혀서 둠)
+
+## §145 이벤트 일러스트 9종 반영 (12/10, 사용자: 27장 시안 중 9장 선택 → 반영·배포)
+- §144에서 "새 그림이 있으면 좋은 곳"으로 적어 둔 아홉 자리에 새 그림을 넣음. 시안 27장 중 사용자가 고른 9장(1376×768 PNG → WebP q87, 64~198KB)
+  - `harmony_camp` `ev_dorm_night` → **`ev_harmony_camp`** (체육관 바닥 침낭, 손전등 든 선생님)
+  - `t_doze`·`t_sixth` `ev_doze` → **`ev_doze_class`** (5교시 교실, 엎드린 아이와 남자 선생님 — `ev_doze` 속 선생님이 여성이라 둘 다 바꿈)
+  - `late_school` `bg_school` → **`ev_late_alarm`** (아침 침대, 알람 시계)
+  - `c_jinx` `ev_note` → **`ev_jinx_socks`** (밤, 서랍 뒤져 양말 찾기)
+  - `pay_kids` `bg_stadium` → **`ev_kids_banner`** (관중석 앞줄 초등학생 현수막)
+  - `f_sibling_ball` `ev_kids` → **`ev_sibling_ball`** (저녁 마당, 동생과 공)
+  - `r_g1_end` `ev_measure` → **`ev_fitness_board`** (겨울, 벽에 붙은 체력 측정표)
+  - `pay_mom_reply` `ev_note` → **`ev_mom_wallet`** (저녁 식탁, 엄마 지갑 속 쪽지)
+  - `comic_confiscated` `ev_classroom` → **`ev_comic_caught`** (교과서 사이 만화책, 뒤에서 본 선생님)
+- 바꾼 것은 `bg` 값뿐. 조건·문장·선택지·효과는 그대로
+- 번들: 이 작업 환경에 node가 없어 `tools/bundle.mjs`를 그대로 돌리지 못함. 같은 규칙을 옮긴 임시 스크립트로 `offline-files.js`(330 → 363개, 새 그림 9장 포함)·`sw.js` BUILD `a16217fbde8d`를 갱신하고, `js/game.bundle.js`에는 데이터와 같은 치환 10곳만 손으로 넣었음. 목록 규칙이 같은지는 HEAD의 offline-files.js와 비교(차이가 새 그림 9장 + 고친 data 3개 해시뿐)해서 확인. node가 있는 곳에서 `node tools/bundle.mjs`를 한 번 돌리면 같은 결과가 나와야 함
+- 확인
+  - 이벤트 10종(9장 + `t_sixth`)을 실제 `eventModal`로 띄워 모바일(390×844)·데스크톱(1366×768) 20회: 그림 이름 일치, `naturalWidth 1376×768` 로드(흐림 배경 포함), 문장·선택지 정상, 콘솔·페이지 오류 0, 404 0, 가로 넘침 0
+  - data와 번들의 이벤트 `bg` 213개를 전부 대조해 어긋난 곳 0
