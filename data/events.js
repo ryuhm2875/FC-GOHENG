@@ -385,11 +385,11 @@ export const EVENTS = [
       { label: "다칠까 봐 빠진다", fx: { fatigue: -5, teacher: -2 }, result: "응원석에 앉아 박수만 쳤다. 그날 저녁, 반 단톡방이 유난히 조용했다." },
     ] },
   { id: "harmony_camp", bg: "ev_dorm_night", fixed: true, who: "teacher",
-    text: "1학기 마지막 날, 대서어울림문화캠프. 학교에서 하룻밤을 잔다. 밤 11시, {teacher}께서 손전등을 들고 복도를 도신다. \"{given|아/야}, 아직 안 자냐?\"",
+    text: "1학기 마지막 날, 대서어울림문화캠프. 학교에서 하룻밤을 잔다. 체육관 바닥에 반 아이들 침낭이 줄줄이 깔렸다. 밤 11시, {teacher}께서 손전등을 들고 침낭 사이를 도신다. \"{given|아/야}, 아직 안 자냐?\"",
     choices: [
-      { label: "선생님께 고민을 꺼낸다", fx: { s: { "mental.focus": 1, "mental.confidence": 1 }, teacher: 8 }, result: "복도 창가에 나란히 섰다. 선생님은 끝까지 듣기만 하셨다. \"넌 생각보다 단단한 애야.\" 그 말이 오래 남았다." },
-      { label: "친구들과 밤새 논다", fx: { morale: 10, fatigue: 8, rel: { friend: 6 } }, result: "교실 바닥에 이불을 깔고 새벽까지 웃었다. 내일부터 방학이다." },
-      { label: "일찍 잔다", fx: { fatigue: -8 }, result: "다음 주부터 하계훈련이다. 눈을 감자마자 잠들었다." },
+      { label: "선생님께 고민을 꺼낸다", fx: { s: { "mental.focus": 1, "mental.confidence": 1 }, teacher: 8 }, result: "체육관 문 앞 계단에 나란히 앉았다. 선생님은 끝까지 듣기만 하셨다. \"넌 생각보다 단단한 애야.\" 그 말이 오래 남았다." },
+      { label: "친구들과 밤새 논다", fx: { morale: 10, fatigue: 8, rel: { friend: 6 } }, result: "침낭을 머리끝까지 뒤집어쓰고 새벽까지 소곤거렸다. 손전등 불빛이 지나갈 때마다 다 같이 숨을 죽였다. 내일부터 방학이다." },
+      { label: "일찍 잔다", fx: { fatigue: -8 }, result: "다음 주부터 하계훈련이다. 체육관 천장 불이 꺼지자마자 잠들었다." },
     ] },
   { id: "summer_camp", bg: "ev_summer", fixed: true, who: "coach",
     text: "{coach}: \"이번 주는 합숙이다. 휴대폰 걷는다. 하계대회 전까지 몸을 만든다.\" 이번 주 훈련은 효과가 큰 만큼 피로도 많이 쌓인다. 어디에 집중할까?",
@@ -595,7 +595,7 @@ export const EVENTS = [
       { label: "공부 계획을 말한다", fx: { s: { "student.academic": 1.5 }, morale: 4, teacher: 5 }, result: "선생님이 문제집 한 권을 꺼내 주셨다. \"다 풀면 가져와.\" 다리 대신 머리를 쓰는 몇 주가 됐다." },
       { label: "모르겠다고 한다", fx: { morale: 2, teacher: 2 }, result: "\"모르는 게 당연해. 근데 가만히 있지는 마.\" 선생님이 어깨를 두드리셨다." },
     ] },
-  { id: "t_report", bg: "ev_counsel", who: "teacher", weight: 3, cond: s => !!s.lastExam && s.calendar.turn - s.lastExam.turn <= 2 && s.lastExam.score < 50
+  { id: "t_report", bg: "ev_teacher_call", who: "teacher", weight: 3, cond: s => !!s.lastExam && s.calendar.turn - s.lastExam.turn <= 2 && s.lastExam.score < 50
       && !s.flags?.teacherBet && !(s.calendar.turn - (s.flags?.betResult?.turn ?? -99) <= 2),   // 시험 내기 결과 장면과 같은 성적표 이야기가 겹치지 않게 (§142)
     text: "시험 성적표가 나왔다. {teacher}께서 교무실로 부르신다. \"축구 그만두라는 얘기 아니다. 둘 다 하라는 거다.\"",
     choices: [

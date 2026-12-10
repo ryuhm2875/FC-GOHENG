@@ -279,7 +279,7 @@ export const EVENTS_MORE = [
       { label: "두 권만이라도 읽어 보겠습니다", fx: { s: { "student.academic": 0.7 }, teacher: 1 },
         result: "\"두 권이면 충분해. 세 번째는 네가 고를 거다.\" 선생님 말씀이 맞았다." },
     ] },
-  { id: "t_poem", bg: "ev_present", school: true, who: "teacher",
+  { id: "t_poem", bg: "ev_poem_recite", school: true, who: "teacher",
     text: "국어 시간, 시 한 편을 낭송하시던 {teacher}께서 갑자기 나를 지목하신다. \"다음 연은 {given|이가/가} 읽어 볼래?\"",
     choices: [
       { label: "또박또박 읽는다", fx: { s: { "mental.confidence": 0.5, "student.academic": 0.5 }, teacher: 2 },
@@ -297,8 +297,8 @@ export const EVENTS_MORE = [
       { label: "'되', '안'", fx: { s: { "student.academic": 0.6 }, teacher: 1 },
         result: "\"반만 맞았다. '안'은 정답. 앞 문장은 '되어'로 바꿔 넣어 봐. '이기면 되어', 말이 되지? 그러니까 '돼'.\"" },
     ] },
-  { id: "t_counsel_week", bg: "ev_counsel", date: [[10, 4]], cool: 70, school: true, who: "teacher", when: { months: [4, 10] },
-    text: "학기 상담 주간. {teacher}께서 마주 앉으셨다. \"요즘 제일 힘든 게 뭐야?\"",
+  { id: "t_counsel_week", bg: "ev_lastyear", date: [[10, 4]], cool: 70, school: true, who: "teacher", when: { months: [4, 10] },
+    text: "학기 상담 주간. 방과 후 빈 교실, {teacher}께서 옆자리 의자를 끌어와 앉으셨다. \"요즘 제일 힘든 게 뭐야?\"",
     choices: [
       { label: "성적이 걱정된다고 말한다", fx: { s: { "student.academic": 1 }, teacher: 2 },
         result: "선생님이 과목별로 무엇부터 하면 좋을지 종이에 적어 주셨다. 생각보다 할 게 분명해졌다." },
