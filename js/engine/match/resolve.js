@@ -13,6 +13,12 @@ import { scriptFor } from "./script.js";
 import { soResolve } from "./shootout.js";
 
 const SETPIECE = /^set:(corner|cornerKick|fkKick|fkShot|pk|so)$/;   // 세트피스 (스로인 빼고, 승부차기 포함)
+// §146 포지션·학년별 난이도. 능력치가 오르는 만큼 상대가 따라오지 않아 중3에는 거의 모든 선택이 '높음'이 되던 것을 맞춤
+//  tight: 성공 확률에서 빼는 값 [중1, 중2, 중3] (음수면 쉬워짐). 수비수는 실패가 곧 위기라 거의 그대로, 중1은 조금 쉽게
+//  safeCut: 공격수·미드필더의 안전한 선택(diff < 0) 최저 성공률을 낮추는 값 / bold: 과감한 선택(diff ≥ 6)이 성공했을 때 평점 덤
+//  dfDanger·dfConcede: 수비수가 뚫렸을 때 평점 감점 배율·실점 확률 배율 (동료가 커버하는 경우가 더 많게)
+export const BAL = { tight: { FW: [0, 0.03, 0.07], MF: [0, 0.01, 0.05], DF: [-0.04, 0, 0.01] }, safeCut: 0.05, bold: 0.12, dfDanger: 0.7, dfConcede: 0.8 };
+const tightOf = (state, m) => (BAL.tight[m.myPos] || [])[(state.calendar?.grade || 0) - 1] || 0;
 export function prob(state, m, c) {
   const p = state.player;
   let s = 0, w = 0;
@@ -46,8 +52,11 @@ export function prob(state, m, c) {
   if (hasTrait(p, "clutch") && m.score[0] < m.score[1] && m.minute > HALF) x += 0.07;
   if (c.physical) x -= m.physGap;
   x += m.formSwing;
+  const tight = tightOf(state, m);
+  x -= tight;
   // 안전한 선택(diff가 음수: 짧은 패스·자리 지키기·거리 두기)은 실력이 모자라도 웬만하면 됨 (쉬운 선택이 자주 끊겨 당황스럽지 않게)
-  if (c.diff < 0) x = Math.max(x + -c.diff * 0.01, Math.min(0.88, 0.62 + -c.diff * 0.03));
+  // §146 공격수·미드필더는 최저선을 조금 낮추고 학년 난이도도 같이 적용 (안전한 선택만 고르는 게 늘 정답이 되지 않게)
+  if (c.diff < 0) x = Math.max(x + -c.diff * 0.01, Math.min(0.88, 0.62 + -c.diff * 0.03) - (m.myPos === "DF" ? Math.max(0, tight) : tight + BAL.safeCut));
   return clamp(x, 0.05, 0.95);
 }
 
@@ -190,7 +199,9 @@ export function resolve(state, m, ci, timing = null) {
     diff: c.diff ?? 0, sc: Math.sign(m.score[0] - m.score[1]), auto: !!(m.autoAll || m.autoNext),
     nb: pd.list.filter(x => (x.diff ?? 0) >= 5).length, ns: pd.list.filter(x => (x.diff ?? 0) <= -4).length, no: pd.list.length });   // diff·sc·auto: 선택 성향 기록용
   m.autoNext = false;
-  m.my.delta += OUTCOMES[out].rating * (m.myPos === "MF" ? CAL.mfk : 1);      // 미드필더는 선택이 많은 만큼 하나하나의 몫을 조금 줄여 평점 수준을 맞춤
+  m.my.delta += OUTCOMES[out].rating * (m.myPos === "MF" ? CAL.mfk : 1)      // 미드필더는 선택이 많은 만큼 하나하나의 몫을 조금 줄여 평점 수준을 맞춤
+    * (out === "danger" && m.myPos === "DF" ? BAL.dfDanger : 1);               // §146 수비수가 뚫린 장면은 감점을 덜 (뚫려도 뒤에 동료가 있음)
+  if (ok && (c.diff ?? 0) >= 6 && m.myPos !== "DF") m.my.delta += BAL.bold * (m.myPos === "MF" ? CAL.mfk : 1);   // §146 과감한 선택이 성공하면 덤
   if (pd.sit.id === "penalty" && out === "miss") { m.stats.us.shots++; m.stats.us.on++; }
   else if (out === "miss" && isShotChoice(c) && !CLEAR_FIRST.test(outTpl)) m.stats.us.shots++;   // 빗나간 슈팅도 슈팅 수에
 
@@ -304,7 +315,7 @@ export function resolve(state, m, ci, timing = null) {
   // 공이 라인 밖으로 나간 결과 문장이면 그 자리에서 바로 실점하지 않음 (경기장에서는 다시 시작부터)
   const wentOut = /^out/.test(actOf(outTpl, out, pd.sit.poss || "us") || "");
   if (out === "turnover" && !wentOut) concede(0.1, pd.sit.poss === "them" ? LINES.leakGoal : LINES.turnoverGoal, null);
-  if (out === "danger" && !wentOut) concede(0.38, LINES.dangerGoal, SCENES[pd.sit.id]?.goalline ? GOALLINE_SAVE : LINES.dangerSave);   // 골키퍼가 쓰러진 장면은 골키퍼 선방 문장 없이
+  if (out === "danger" && !wentOut) concede(0.38 * (m.myPos === "DF" ? BAL.dfConcede : 1), LINES.dangerGoal, SCENES[pd.sit.id]?.goalline ? GOALLINE_SAVE : LINES.dangerSave);   // 골키퍼가 쓰러진 장면은 골키퍼 선방 문장 없이
   if (out === "pk" || out === "miss") { /* pk는 위에서, miss는 대본에서 */ }
   if (out === "miss" && pd.sit.id === "penalty") R = { who: "me", res: "save", kind: "pk" };
 

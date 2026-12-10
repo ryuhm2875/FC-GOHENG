@@ -16,14 +16,14 @@ const LABELS = {
   fw_1v1: "등지고 버티다 올라오는 동료에게 내준다",
   mf_cover: "말없이 풀백 자리로 내려가 대신 선다",
   penalty: "노트에 적어 둔 골키퍼 버릇대로 찬다",
-  fw_offside: "오프사이드 라인을 세고 반 박자 늦게 출발한다",
+  fw_offside: "오프사이드 라인을 보고 반 박자 늦게 출발한다",
   f4231_am_drop: "공부해 둔 대로 미드필더에게 넘기고 뒤를 지킨다",
   wx_wind_cross: "바람이 잦아드는 순간을 기다렸다 올린다",
   fw_mindgame: "고개 숙여 인사하고 돌아선다",
   df_player_down: "공을 밖으로 차 내 경기를 멈춘다",
   mate_yellow: "주심에게 먼저 손을 들어 사과하고 동료를 떼어 낸다",
   df_last: "손을 쓰지 않고 어깨로만 깨끗하게 막는다",
-  fw_far_post: "먼 쪽 포스트로 날아들어 헤더",
+  fw_far_post: "먼 쪽 포스트로 날아들어 헤더를 한다",
   f4231_pivot: "등진 채 돌아서며 반대편 측면으로 크게 벌린다",
 };
 const N = +process.argv[2] || 90, SHOW = +(process.env.SHOW || 2), SEED0 = +(process.env.SEED || 93000);

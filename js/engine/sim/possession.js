@@ -252,7 +252,8 @@ export function passTo(S, H, r, tp, { air = false, cross = false, force = false,
   if (space && S.ball.fl) { const need = hyp(r.x - tp2[0], r.y - tp2[1]) / 8.4 + 0.1; if (S.ball.fl.T < need) S.ball.fl.T = need; }
   const need = hyp(r.x - tp2[0], r.y - tp2[1]) / Math.max(0.2, S.ball.fl?.T ?? T);
   r.ov = OV(tp2[0] - dirOf(team) * 0.6, tp2[1], clamp(Math.max(space ? SPRINT : RUN, need * 1.05), RUN, 9.5), "recv");
-  if (cross) { let n = 0; for (const p of S.P) if (p.team === team && p !== H && p.ri && (p.boxRun || ox(team, p.x) > 86)) n++; if (n >= 2) emit(S, "boxRun", { by: H.name, team, n, me: H.me }); }
+  if (cross && d >= 14) { let n = 0;   // §146 몇 미터 굴러가는 짧은 크로스에는 "문전으로 뛰어든다"를 붙이지 않음
+    for (const p of S.P) if (p.team === team && p !== H && p.ri && (p.boxRun || ox(team, p.x) > 86)) n++; if (n >= 2) emit(S, "boxRun", { by: H.name, team, n, me: H.me }); }
 }
 function arrive(S, r, from, kind, offside, space = null) {
   const b = S.ball;
