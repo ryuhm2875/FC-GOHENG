@@ -15,6 +15,8 @@ import { setScene, enter, buzz } from "./fx.js";
 import { sfx } from "./sfx.js";
 import { bgm } from "./bgm.js";
 import { createPitch } from "./pitch.js";
+import { createIsoView } from "./pitchIso.js";
+import { saveSettings } from "../state.js";
 import { assignLooks, figSvg } from "./looks.js";
 import { SEL_INTRO } from "../../data/finale.js";
 
@@ -145,6 +147,7 @@ export function showMatch(app, m, onDone) {
   let soOn = false;                                      // 승부차기 중 (건너뛰기 없음)
   const calm = matchMedia("(prefers-reduced-motion: reduce)").matches;
   const players = buildPlayers(m);
+  const looks = assignLooks(players, { grade: state.calendar.grade, myFace: p.face, captainMe: !!state.flags.captain && !fx.sel, jn: !!(fx.jn || fx.sel) });
 
   app.root.innerHTML = `<div class="match-screen">
     <header class="board">
@@ -158,7 +161,7 @@ export function showMatch(app, m, onDone) {
       <div class="clock num" id="clock">경기 전</div>
     </header>
     <div class="match-body">
-      <div class="pitch-wrap sky-${m.sky || "day"} wx-${m.weather || "clear"}" id="pitch">${pitchSvg(players, kitOf(fx.opponent), usKitOf(fx), assignLooks(players, { grade: state.calendar.grade, myFace: p.face, captainMe: !!state.flags.captain && !fx.sel, jn: !!(fx.jn || fx.sel) }))}${m.weather && m.weather !== "clear" ? `<div class="wx-layer" aria-hidden="true"></div>` : ""}<div class="goal-flash" id="flash" hidden>GOAL</div><div class="atk-dir" id="atk">공격 방향 ▶</div></div>
+      <div class="pitch-wrap sky-${m.sky || "day"} wx-${m.weather || "clear"}" id="pitch">${pitchSvg(players, kitOf(fx.opponent), usKitOf(fx), looks)}${m.weather && m.weather !== "clear" ? `<div class="wx-layer" aria-hidden="true"></div>` : ""}<div class="goal-flash" id="flash" hidden>GOAL</div><div class="atk-dir" id="atk">공격 방향 ▶</div></div>
       <ol class="feed" id="feed" aria-live="polite"></ol>
     </div>
     <footer class="ctl" id="ctl"></footer>
@@ -198,6 +201,15 @@ export function showMatch(app, m, onDone) {
   // 움직임 줄이기(윈도우 '애니메이션 효과' 끔, 안드로이드 '애니메이션 삭제', 아이폰 '동작 줄이기')를 켜 둬도 경기장은 그대로 움직임.
   // 바둑알 움직임이 경기 자체라서. 골 장면 화면 확대·내 선수 고리 깜빡임 같은 꾸밈만 끔 (HANDOFF §46)
   const pitch = createPitch({ svg, players, dotEls, ballEl, shadowEl, trailEl, calm: false });
+  // §149 쿼터뷰 시험판: 경기장 오른쪽 위 버튼으로 켜고 끔 (설정에 기억). 경기 엔진·재생은 그대로, 그림만 덮어 그림
+  const iso = createIsoView({ wrap: pitchWrap, svg, pitch, players, looks });
+  const isoBtn = document.createElement("button");
+  isoBtn.type = "button"; isoBtn.className = "iso-btn";
+  const isoLabel = () => { isoBtn.textContent = iso.on ? "위에서 보기" : "쿼터뷰 (시험판)"; isoBtn.setAttribute("aria-pressed", String(iso.on)); };
+  isoBtn.addEventListener("click", () => { iso.setOn(!iso.on); app.settings.pitchView = iso.on ? "iso" : "top"; saveSettings(app.settings); isoLabel(); });
+  pitchWrap.append(isoBtn);
+  if (app.settings.pitchView === "iso") iso.setOn(true);
+  isoLabel();
   if (location.search.includes("dev")) window.__pitch = pitch;   // 점검 도구용 (tools/dev/pose-audit.mjs)
   // 선택 창이 뜰 때: 문장에 이름이 나온 선수의 바둑알 위에 이름표를 띄움 (한 번에 셋까지, 나는 '나' 표시가 있어 뺌). 평소에는 공 가진 선수 이름만 뜸 (pitch.js)
   const saying = [];                                                    // 지금 이름표가 떠 있는 바둑알 (오래된 것부터)
@@ -691,7 +703,7 @@ export function showMatch(app, m, onDone) {
       </div>
     </div>`;
     if (res.mom) setTimeout(() => sfx.play("stamp"), 1350);         // 도장이 내려앉는 순간
-    ctl.querySelector("[data-done]").addEventListener("click", () => { stopGuide?.(); ro?.disconnect(); removeEventListener("resize", fitPitch); pitch.destroy(); onDone(res); });
+    ctl.querySelector("[data-done]").addEventListener("click", () => { stopGuide?.(); ro?.disconnect(); removeEventListener("resize", fitPitch); iso.destroy(); pitch.destroy(); onDone(res); });
     ctl.querySelector("[data-done]").focus({ preventScroll: true });
   }
 }

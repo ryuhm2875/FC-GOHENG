@@ -528,3 +528,8 @@ body:has(.backdrop.mg-tall) #app { visibility: hidden; }
 /* §148 슬라이딩 태클 잔디 자국 */
 .pitch .dust { fill: #d8c79a; pointer-events: none; }
 @media (prefers-reduced-motion: reduce) { .pitch .dust { display: none; } }
+/* §149 쿼터뷰 시험판 */
+.pitch-wrap .iso-cv { position: absolute; left: 0; top: 0; width: 100%; height: 100%; display: block; pointer-events: none; }
+.pitch-wrap .iso-cv[hidden] { display: none; }
+.pitch-wrap .iso-btn { position: absolute; right: 6px; top: 6px; z-index: 3; font-size: 11px; padding: 3px 8px; border-radius: 999px; border: 1px solid rgba(255,255,255,.45); background: rgba(10,30,18,.6); color: #fff; }
+.pitch-wrap.iso-on .atk-dir { display: none; }

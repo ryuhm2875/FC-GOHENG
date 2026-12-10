@@ -100,6 +100,7 @@ export function createPitch({ svg, players, dotEls, ballEl, shadowEl, trailEl = 
       if (trailEl._d !== d) { trailEl._d = d; trailEl.setAttribute("d", d); if (glowEl) glowEl.setAttribute("d", d); }
       if (trailEl._o !== o) { trailEl._o = o; trailEl.setAttribute("opacity", o); if (glowEl) glowEl.setAttribute("opacity", (o * 0.55).toFixed(2)); }
     }
+    S.after?.();                                          // §149 쿼터뷰 시험판이 같은 순간을 덮어 그림
   }
   // 위에서 본 선수의 몸 방향과 팔다리 (§111·§112). 경기 시계 기준이라 배속·느린 화면에 맞춰 움직임
   // 속도 = 화면 위치 변화(겹침 풀기 포함). 0.5초 넘게 끊기거나 5m 넘게 튀면(후반 진영 교체 등) 새로 시작
@@ -371,6 +372,7 @@ export function createPitch({ svg, players, dotEls, ballEl, shadowEl, trailEl = 
     destroy() { S.dead = true; cancelAnimationFrame(raf); raf = 0; document.removeEventListener("visibilitychange", onVis); },
     render,
     _state: S,
+    _dots: dotEls,
     _fig: { DBG, ANG, MODE, FVX, FVY, HEAD, LX, LY, PX, PY, BACK, players, ACT, ACT_T, ACT_A, pos },   // 점검용 (tools/dev/pose-audit.mjs)
   };
 }
