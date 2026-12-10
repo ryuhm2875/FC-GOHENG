@@ -27,7 +27,7 @@ self.OFFLINE_FILES = [
   ["js/engine/match/narrate.js","5f4788c118"],
   ["js/engine/match/next.js","9997f0bf66"],
   ["js/engine/match/prepare.js","d78da2187e"],
-  ["js/engine/match/resolve.js","4f385eeb19"],
+  ["js/engine/match/resolve.js","d00fc85c65"],
   ["js/engine/match/script.js","298f738086"],
   ["js/engine/match/shootout.js","195e0a997b"],
   ["js/engine/match/situation.js","5318f1fccc"],
