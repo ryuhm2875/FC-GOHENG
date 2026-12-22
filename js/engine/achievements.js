@@ -30,8 +30,8 @@ export const ACHIEVEMENTS = [
   { id: "bench_captain", icon: "🪑", label: "벤치에서 주장까지", desc: "중1 선발 30% 미만에서 주장이 된다", check: s => !!s.flags.captain && g1StartRatio(s) < 0.3 },
   { id: "number_10", icon: "👕", label: "등번호 10번", desc: "10번을 단다", check: s => s.player.number === 10 || !!s.player.numberHistory?.some(h => h.number === 10) },
   { id: "ovr_80", icon: "💪", label: "에이스의 몸", desc: "종합 능력치 80", check: s => ovr(s.player) >= 80 },
-  { id: "no_injury", icon: "🩹", label: "3년 무부상", desc: "한 번도 다치지 않고 졸업", check: (s, c) => c.end && !(s.record.injuryWeeks > 0) },
-  { id: "scholar", icon: "📚", label: "우등생", desc: "학업 80 이상으로 졸업", check: (s, c) => c.end && s.player.stats.student.academic >= 80 },
+  { id: "no_injury", icon: "🩹", label: "3년 무부상", desc: "한 번도 다치지 않고 졸업", check: (s, c) => c.end && !s.career?.early && !(s.record.injuryWeeks > 0) },
+  { id: "scholar", icon: "📚", label: "우등생", desc: "학업 80 이상으로 졸업", check: (s, c) => c.end && !s.career?.early && s.player.stats.student.academic >= 80 },
   { id: "pro_youth", icon: "🏟️", label: "프로의 문", desc: "프로 유스팀에 입단한다", check: s => s.career?.school?.tier === "proYouth" },
   // ── 이야기 ──
   { id: "parents", icon: "🍙", label: "효자", desc: "부모님 장면 여섯 개를 모두 본다", check: s => seen(s, ["p_lunchbox", "p_dad_car", "p_mom_stands", "p_dad_injury", "p_mom_note", "p_admission"]) },
@@ -43,7 +43,7 @@ export const ACHIEVEMENTS = [
   // ── 여러 판 ──
   { id: "endings_5", icon: "🎬", label: "다섯 갈래 길", desc: "서로 다른 엔딩 다섯 개", check: (s, c) => (c.endings || []).length >= 5 },
   { id: "endings_all", icon: "👑", label: "모든 길", desc: `엔딩 ${ENDINGS.length}개를 모두 본다`, check: (s, c) => ENDINGS.every(e => (c.endings || []).includes(e.id)) },
-  { id: "three_pos", icon: "🔄", label: "멀티 플레이어", desc: "공격수·미드필더·수비수로 각각 졸업한다", check: (s, c) => ["FW", "MF", "DF"].every(p => (c.hall || []).some(h => h.position === p)) },
+  { id: "three_pos", icon: "🔄", label: "멀티 플레이어", desc: "공격수·미드필더·수비수로 각각 졸업한다", check: (s, c) => ["FW", "MF", "DF"].every(p => (c.hall || []).some(h => h.position === p && !h.early)) },
 ];
 
 // 아직 없는 업적 가운데 이번에 새로 달성한 것들

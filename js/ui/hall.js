@@ -27,7 +27,7 @@ export function addHallCard(state, ending, c) {
     ending: ending.id, endingTitle: ending.title, grade: ending.grade,
     apps: r.apps, goals: r.goals, assists: r.assists, rating: rated.length ? Math.round(rated.reduce((a, b) => a + b, 0) / rated.length * 100) / 100 : null,
     school: c.schoolName, captain: !!state.flags.captain, medal: bestJnMedal(state), jnTimes: jnTimes(state) || 0, nt: !!state.flags.nationalTeam,
-    titles: r.titles.length, ovr: c.ovr,
+    titles: r.titles.length, ovr: c.ovr, ...(c.early ? { early: c.early, earlyWhen: c.earlyWhen } : {}),
   });
   write(HALL, hall.slice(0, 60));
 }
@@ -59,7 +59,7 @@ export function hallModal() {
         <div class="hc-top"><b>${esc(h.name)}</b><span class="pos-tag ${h.position}">${h.position}</span><span class="mute">${esc(h.numbers.join(" → "))}번</span></div>
         <div class="hc-end"><span class="gal-grade ${g.cls || ""}">${esc(g.label || h.grade)}</span>${esc(h.endingTitle)}</div>
         <div class="hc-stats num">${h.apps}경기 ${h.goals}골 ${h.assists}도움${h.rating ? ` · 평점 ${h.rating.toFixed(2)}` : ""} · 능력치 ${h.ovr}</div>
-        <div class="hc-school mute">진학: ${esc(h.school)} · ${esc(h.at)}</div>
+        <div class="hc-school mute">${h.early ? `${esc(h.earlyWhen || "")} ${h.early === "quit" ? "그만둠" : "퇴부"}` : `진학: ${esc(h.school)}`} · ${esc(h.at)}</div>
         ${tags.length ? `<div class="hc-tags">${tags.map(t => `<span class="chip">${esc(t)}</span>`).join("")}</div>` : ""}
       </div></article>`;
   }).join("")}</div>` : `<p class="mute hall-empty">아직 졸업한 선수가 없습니다. 3년을 마치면 이곳에 선수 카드가 남습니다.</p>`;

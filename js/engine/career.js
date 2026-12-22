@@ -190,7 +190,7 @@ export function summarize(state) {
   const p = state.player, r = state.record;
   const g3 = r.matches.filter(m => m.grade === 3 && m.official);
   const g3Played = g3.filter(m => m.rating != null);
-  const school = state.career.school || { name: "고등학교", tier: "none" };
+  const school = state.career.school || { name: state.career?.early ? "축구부를 떠남" : "고등학교", tier: "none" };
   const played = r.matches.filter(m => m.official && m.minutes > 0), subs = played.filter(m => m.status !== "start");
   const cleanName = String(school.name).replace(/\s*\(.*?\)\s*$/, "");      // "순천 일반고 (일반 진학)" → "순천 일반고" (엔딩 문장에 괄호가 들어가지 않게)
   return {
@@ -208,7 +208,32 @@ export function summarize(state) {
     teacherName: STAFF.teacher, friendName: person(state, "friend")?.name, juniorName: person(state, "junior")?.name, rivalName: person(state, "rival")?.name,
     height: p.body.height, titles: r.titles, awards: r.awards || [], teacher: state.relations.teacher ?? 50,
     earned: (r.earned || []).length,
+    ...earlyFacts(state),
+    ...crownFacts(state),
   };
+}
+
+// 졸업 전에 끝난 판 (§149): 퇴부·그만두기
+function earlyFacts(state) {
+  const e = state.career?.early;
+  if (!e) return { early: null };
+  const r = state.record, rated = r.matches.filter(m => m.official && m.rating != null);
+  const g = e.grade, gm = rated.filter(m => m.grade === g);
+  return {
+    number: state.player.number,
+    early: e.id, earlyWhy: e.why || e.reason || null, earlyGrade: g, earlyMonth: e.month,
+    earlyWhen: `중${g}${e.month ? ` ${e.month}월` : ""}`, earlyAvg: e.avg ?? null, earlyN: e.n ?? null, earlyYearGrade: e.yearGrade ?? g,
+    earlyBegged: !!e.begged, earlyFarewell: !!e.farewell, earlyThought: !!e.thought,
+    yearAvg: gm.length ? gm.reduce((a, m) => a + m.rating, 0) / gm.length : null,
+    lowGames: rated.filter(m => m.rating < 6).length, warns: (state.flags.warnTurns || []).length,
+    fatigue: Math.round(state.player.condition.fatigue), coach: Math.round(state.relations.coach),
+  };
+}
+
+// 무관의 에이스 (§149): 3년 동안 전국 무대 우승이 없음 (전국대회 우승·소년체전 금메달 모두 없음)
+function crownFacts(state) {
+  const t = state.record.titles;
+  return { noCrown: !t.some(x => x.national), leagueTitles: t.filter(x => !x.national).length };
 }
 
 export function decideEnding(state) {
@@ -226,6 +251,12 @@ export function teacherLetter(state) {
   return teacherLetterBody(state, t, n, sign) + (ps ? `\n\n${ps}` : "");
 }
 function teacherLetterBody(state, t, n, sign) {
+  const early = state.career?.early?.id;
+  if (early) {
+    const far = t < 45 ? "교실에서 너와 이야기할 기회가 많지 않았던 게 내내 마음에 걸린다. " : "";
+    if (early === "expelled") return `${n}에게.\n\n축구부 이야기는 감독님께 들었다. 유니폼을 반납하던 날, 교실 창가에서 운동장 쪽을 오래 보던 너를 봤다.\n\n${far}선생님은 그날의 너보다, 그 전에 운동장에서 웃던 너를 더 오래 기억할 거다. 한 번 넘어졌다고 끝나는 사람은 없다.\n\n교실에서는 아직 매일 본다. 할 말이 생기면 언제든 교무실로 와라.\n\n${sign}`;
+    return `${n}에게.\n\n축구를 그만두기로 했다는 이야기, 너한테 직접 듣고 싶었는데 감독님께 먼저 들었다. 서운해서 하는 말이 아니다. 그 결정까지 혼자 얼마나 오래 고민했을지가 마음에 걸려서다.\n\n${far}그만두는 것도 용기다. 그 용기를 다음에 고를 길에서도 한 번 더 써 봤으면 한다. 무엇을 하든 선생님은 네 편이다.\n\n${sign}`;
+  }
   if (t >= 70) return `${n}에게.\n\n3년 동안 운동장에서 제일 먼저 뛰고, 교실에서도 끝까지 버티던 너를 기억한다. 넘어지는 날도 있었지. 그래도 너는 매번 일어났다.\n\n고등학교에 가서도 그 모습 그대로면 된다. 그리고 나중에, 어른이 되어서 꼭 선생님을 찾아와라. 어떻게 컸는지 직접 보고 싶다.\n\n${sign}`;
   if (t >= 45) return `${n}에게.\n\n축구화 끈 묶는 손이 3년 사이에 많이 커졌더라. 운동장에서 보낸 시간만큼 교실에서 보낸 시간도 너를 만들었다는 걸, 언젠가는 알게 될 거다.\n\n어디서 뛰든 응원한다. 시간이 지나 생각나면 꼭 한번 선생님을 찾아와라.\n\n${sign}`;
   return `${n}에게.\n\n솔직히 말하면, 교실에서는 너와 이야기할 기회가 많지 않았다. 그게 내내 마음에 걸렸다. 그래도 운동장에서 뛰는 너를 창문으로 자주 봤다.\n\n다음 3년은 공도 사람도 조금 더 가까이 두고 지내라. 그렇게 될 거라고 믿는다. 그리고 언제든 좋으니 꼭 선생님을 찾아와라. 그때는 못다 한 이야기를 길게 하자.\n\n${sign}`;

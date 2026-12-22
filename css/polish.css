@@ -510,6 +510,9 @@ body:has(#modal-root .backdrop) .fs-btn { opacity: 0; pointer-events: none; }
 .end-later p { white-space: pre-line; line-height: 1.8; margin: 6px 0 0; font-size: 15px; color: rgba(255,255,255,.9); }
 @keyframes laterIn { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: none; } }
 @media (prefers-reduced-motion: reduce) { .end-later { animation: none; } }
+/* 엔딩: 다시 한다면 (배드엔딩, §149) */
+.end-hint { border-left-color: #7FD3FF; background: linear-gradient(90deg, rgba(127, 211, 255, .1), rgba(127, 211, 255, 0)); }
+.end-hint .eyebrow { color: #7FD3FF; }
 .kit-dot.jn-dot { background: #FFC93C; border-color: #1A237E; }
 
 /* 스프린트: 힘 게이지 */

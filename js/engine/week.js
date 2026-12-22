@@ -24,6 +24,7 @@ import { CAPTAINS, STAFF } from "../../data/roster.js";
 import { INJURIES, injure } from "./injury.js";
 import { checkTraits } from "./traits.js";
 import { kickerWeekly } from "./kicker.js";
+import { exitWeekly } from "./exit.js";
 const _bat = w => { const c = String(w).charCodeAt(String(w).length - 1); return c >= 0xAC00 && c <= 0xD7A3 && (c - 0xAC00) % 28 !== 0; };
 
 import { normal, chance, clamp, int, weighted, range } from "../rng.js";
@@ -140,7 +141,7 @@ export function beginWeek(state) {
   state.history.push({ turn: info.turn, acts: chosen.map(a => a.id) });
   if (state.history.length > 12) state.history.shift();
   const fx = currentFixture(state);
-  return { info, fx, report, before, coachBefore, mailStart, chosen, risk, didSchool, didTeam, rehab, sprint };
+  return { info, fx, report, before, coachBefore, mailStart, chosen, risk, didSchool, didTeam, rehab, sprint, injured: !!p.condition.injury };
 }
 
 // 2부: 경기 결과를 받아 시험·부상·학업·다음 주 처리
@@ -257,6 +258,7 @@ export function endWeek(state, ctx, matchResult) {
     finaleWeekly(state, next);                      // 중3 11월 소집·예비 고1 소식 (§141)
     birthdayWeek(state, next);
     goalsWeekly(state, next);
+    exitWeekly(state, info, next, { ...ctx, injured: ctx.injured || !!report.injury }, matchResult);   // 퇴부 경고·그만두기 면담 (§149)
     rollEvent(state);
     detailMeeting(state, next);                    // 세부 포지션 면담 (다른 이야기가 없는 주에)
     nemesisWeekly(state, next);                    // 다른 학교 맞수 (지역 → 전국)
