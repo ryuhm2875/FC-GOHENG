@@ -242,3 +242,13 @@ export const DETAIL_POS = {
     fit: { "phys.speed": 0.3, "phys.stamina": 0.25, "tech.cross": 0.25, "tech.defense": 0.2 },
     taste: { fb_overlap: 2.4, df_overlap: 1.8, df_bait_press: 0.2, df_fullback_duel: 1.7, df_1v1: 1.5, df_corner_attack: 0.5, df_target_man: 0.5, df_race: 0.7 } },
 };
+
+// 축구화 (§150): 선수 만들기에서 그림만 보고 고름. 경기장 위 내 선수 신발색이 이 색 (능력치 효과 없음)
+export const BOOTS = [
+  { id: "orange", img: "boot_orange", color: "#FF7A1A", alt: "주황색 축구화" },
+  { id: "yellow", img: "boot_yellow", color: "#F2E51C", alt: "노란색 축구화" },
+  { id: "purple", img: "boot_purple", color: "#7B2FD9", alt: "보라색 축구화" },
+  { id: "red", img: "boot_red", color: "#E5262B", alt: "빨간색 축구화" },
+  { id: "white", img: "boot_white", color: "#F4F7FA", alt: "하얀색 축구화" },
+  { id: "blue", img: "boot_blue", color: "#1F4FD8", alt: "파란색 축구화" },
+];

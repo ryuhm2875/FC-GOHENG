@@ -10,7 +10,7 @@ import { ukey } from "./userkey.js";
 export const SAVE_VERSION = 3;
 const KEY = { slot: n => ukey(`gfc_slot_${n}`), get auto() { return ukey("gfc_auto"); }, settings: "gfc_settings" };
 
-export function rollPlayer({ name, face, position, foot, growthType, bloom = null }) {
+export function rollPlayer({ name, face, position, foot, growthType, bloom = null, boots = null }) {
   if (!GROWTH_TYPES[growthType]) { if (growthType === "late" && bloom == null) bloom = true; growthType = GROWTH_ALIAS[growthType] || "rookie"; }   // 예전 유형 이름 (점검 도구)
   const type = growthTypeOf(growthType);
   if (bloom == null) bloom = chance(BLOOM.chance);          // 숨은 재능 '늦게 피는 꽃' (처음엔 아무도 모름)
@@ -49,7 +49,7 @@ export function rollPlayer({ name, face, position, foot, growthType, bloom = nul
 
   const weight = weightFor(startHeight, 1, stats.phys.strength);
   return {
-    name, face, position, foot, growthType, bloom, potential, traits, number: 0,
+    name, face, position, foot, growthType, bloom, potential, traits, number: 0, boots,
     coachStars: stars,
     stats,
     body: { height: startHeight, weight, startHeight, finalHeight: Math.round(finalHeight * 10) / 10,
