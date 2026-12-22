@@ -250,7 +250,17 @@ const DETAIL_POS = {
     taste: { fb_overlap: 2.4, df_overlap: 1.8, df_bait_press: 0.2, df_fullback_duel: 1.7, df_1v1: 1.5, df_corner_attack: 0.5, df_target_man: 0.5, df_race: 0.7 } },
 };
 
-return { STAT_GROUPS, STAT_INFO, STAT_LABEL, POSITIONS, GROWTH_TYPES, GROWTH_ALIAS, growthTypeOf, BLOOM, TRAITS, EARNABLE, FACES, ROLES, DETAIL_POS };
+// 축구화 (§150): 선수 만들기에서 그림만 보고 고름. 경기장 위 내 선수 신발색이 이 색 (능력치 효과 없음)
+const BOOTS = [
+  { id: "orange", img: "boot_orange", color: "#FF7A1A", alt: "주황색 축구화" },
+  { id: "yellow", img: "boot_yellow", color: "#F2E51C", alt: "노란색 축구화" },
+  { id: "purple", img: "boot_purple", color: "#7B2FD9", alt: "보라색 축구화" },
+  { id: "red", img: "boot_red", color: "#E5262B", alt: "빨간색 축구화" },
+  { id: "white", img: "boot_white", color: "#F4F7FA", alt: "하얀색 축구화" },
+  { id: "blue", img: "boot_blue", color: "#1F4FD8", alt: "파란색 축구화" },
+];
+
+return { STAT_GROUPS, STAT_INFO, STAT_LABEL, POSITIONS, GROWTH_TYPES, GROWTH_ALIAS, growthTypeOf, BLOOM, TRAITS, EARNABLE, FACES, ROLES, DETAIL_POS, BOOTS };
 })();
 (__fix["data/player.js"] || []).forEach(f => f());
 
@@ -1010,7 +1020,7 @@ const {ukey} = __m["js/userkey.js"];
 const SAVE_VERSION = 3;
 const KEY = { slot: n => ukey(`gfc_slot_${n}`), get auto() { return ukey("gfc_auto"); }, settings: "gfc_settings" };
 
-function rollPlayer({ name, face, position, foot, growthType, bloom = null }) {
+function rollPlayer({ name, face, position, foot, growthType, bloom = null, boots = null }) {
   if (!GROWTH_TYPES[growthType]) { if (growthType === "late" && bloom == null) bloom = true; growthType = GROWTH_ALIAS[growthType] || "rookie"; }   // 예전 유형 이름 (점검 도구)
   const type = growthTypeOf(growthType);
   if (bloom == null) bloom = chance(BLOOM.chance);          // 숨은 재능 '늦게 피는 꽃' (처음엔 아무도 모름)
@@ -1049,7 +1059,7 @@ function rollPlayer({ name, face, position, foot, growthType, bloom = null }) {
 
   const weight = weightFor(startHeight, 1, stats.phys.strength);
   return {
-    name, face, position, foot, growthType, bloom, potential, traits, number: 0,
+    name, face, position, foot, growthType, bloom, potential, traits, number: 0, boots,
     coachStars: stars,
     stats,
     body: { height: startHeight, weight, startHeight, finalHeight: Math.round(finalHeight * 10) / 10,
@@ -21728,11 +21738,13 @@ return { createPitch };
 // ── js/ui/looks.js
 __m["js/ui/looks.js"] = (function () {
 const {ROSTER, GOALKEEPERS, CAPTAINS} = __m["data/roster.js"];
+const {BOOTS: BOOT_PICKS} = __m["data/player.js"];
 // 위에서 본 선수의 겉모습 (§116): 머리 모양·머리색·피부·축구화·긴팔 이너·헤어밴드·주장 완장·체격
 // 같은 팀 경기장 위 11명(+교체)은 머리 모양이 서로 겹치지 않게 나눔. 축구화 색은 한 색에 3명까지, 긴팔 이너 2명·헤어밴드 1명까지
 // 고흥FC 선수는 data/roster.js 의 얼굴 그림(face)을 따라 머리 모양을 먼저 고르고(같은 얼굴끼리 겹치면 다음 후보),
 // 키는 실제 학년(중1 작게 → 중3 크게), 어깨 폭은 성향(철벽·파이터 넓게, 스피드 날렵하게)으로 정함
 // 모든 선택은 이름으로 정해져서(무작위 아님) 같은 명단이면 경기마다 같은 모습
+
 
 const hsh = (str, salt) => { let h = 2166136261 ^ salt; for (const c of String(str)) h = Math.imul(h ^ c.charCodeAt(0), 16777619); return ((h >>> 0) % 100000) / 100000; };
 const order = (name, salt, list) => list.map(x => [x, hsh(name + x, salt)]).sort((a, b) => a[1] - b[1]).map(x => x[0]);
@@ -21753,7 +21765,8 @@ const COHORT_OFF = { "3학년선배": 2, "2학년선배": 1, "동기": 0, "1년�
 
 const roster = new Map([...ROSTER, ...GOALKEEPERS].map(r => [r.name, r]));
 
-// players: buildPlayers 결과(이름·팀·포지션·me). ctx: { grade, myFace, captainMe, jn }
+// players: buildPlayers 결과(이름·팀·포지션·me). ctx: { grade, myFace, myBoots, captainMe, jn }
+// myBoots: 선수 만들기에서 고른 축구화(§150). 내 선수 신발색만 그 색, 나머지는 아래 BOOTS에서
 function assignLooks(players, ctx = {}) {
   const grade = ctx.grade || 1, out = new Array(players.length);
   for (const team of ["us", "them"]) {
@@ -21774,7 +21787,7 @@ function assignLooks(players, ctx = {}) {
       const wide = r?.style ? BUILD[r.style] : (POS_W[p.pos] || 1) * (0.97 + hsh(key, 8) * 0.06);
       const cap = team === "us" && !ctx.jn && (ctx.captainMe ? p.me : !p.me && p.name === CAPTAINS?.[grade]);
       out[i] = { hair, hcol: FACE_HCOL[face] || (hair === "long" ? "#4A3326" : HCOL[Math.floor(hsh(key, 2) * HCOL.length)]), skin: FACE_SKIN[face] || SKIN[Math.floor(hsh(key, 6) * SKIN.length)],
-        boot: BOOTS[bootI], sleeve, band, cap, gk: p.pos === "GK", sc: Math.max(0.9, Math.min(1.1, sc)), wide };
+        boot: (p.me && BOOT_PICKS.find(b => b.id === ctx.myBoots)?.color) || BOOTS[bootI], sleeve, band, cap, gk: p.pos === "GK", sc: Math.max(0.9, Math.min(1.1, sc)), wide };
     }
   }
   return out;
@@ -21996,7 +22009,7 @@ function showMatch(app, m, onDone) {
       <div class="clock num" id="clock">경기 전</div>
     </header>
     <div class="match-body">
-      <div class="pitch-wrap sky-${m.sky || "day"} wx-${m.weather || "clear"}" id="pitch">${pitchSvg(players, kitOf(fx.opponent), usKitOf(fx), assignLooks(players, { grade: state.calendar.grade, myFace: p.face, captainMe: !!state.flags.captain && !fx.sel, jn: !!(fx.jn || fx.sel) }))}${m.weather && m.weather !== "clear" ? `<div class="wx-layer" aria-hidden="true"></div>` : ""}<div class="goal-flash" id="flash" hidden>GOAL</div><div class="atk-dir" id="atk">공격 방향 ▶</div></div>
+      <div class="pitch-wrap sky-${m.sky || "day"} wx-${m.weather || "clear"}" id="pitch">${pitchSvg(players, kitOf(fx.opponent), usKitOf(fx), assignLooks(players, { grade: state.calendar.grade, myFace: p.face, myBoots: p.boots, captainMe: !!state.flags.captain && !fx.sel, jn: !!(fx.jn || fx.sel) }))}${m.weather && m.weather !== "clear" ? `<div class="wx-layer" aria-hidden="true"></div>` : ""}<div class="goal-flash" id="flash" hidden>GOAL</div><div class="atk-dir" id="atk">공격 방향 ▶</div></div>
       <ol class="feed" id="feed" aria-live="polite"></ol>
     </div>
     <footer class="ctl" id="ctl"></footer>
@@ -22602,6 +22615,17 @@ const TALK = {
       memory: ["합격자 명단을 위에서부터 세 번 읽었다. 내 이름은 없었다.", "고흥으로 내려오는 아빠 차 뒷자리에서 축구화 끈만 만지작거렸다."],
       react: "떨어진 건 지난 일이다. 여기서는 다들 처음부터다. 기본기는 클럽에서 제대로 배웠겠지? 보여 줘 봐라." },
   },
+  // 축구화 고르기 (§150): 그림 여섯 장 중 내 축구화를 고름. 감독님 반응은 색 이야기 없이
+  boots: [
+    { who: "assistant", text: "측정하기 전에 축구화부터 신고 와. 운동화 신고 뛰면 기록 제대로 안 나온다." },
+    { who: "narr", text: "라커룸 신발장 앞. 축구화 여섯 켤레가 줄지어 놓여 있다. 입학 전에 사 둔 내 축구화도 저기 있다." },
+    { who: "coach", text: "네 축구화는 뭐냐? 다른 사람 거 잘못 신지 말고." },
+  ],
+  bootsReact: [
+    "좋은 신발이다. 신발값 하게 열심히 해라.",
+    "신발은 좋네. 이제 발만 따라오면 된다.",
+    "끈 단단히 묶어라. 오늘부터 그 신발로 뛰는 거다.",
+  ],
   testIntro: [
     { who: "coach", text: "{assistant}, 기초 체력 측정해." },
     { who: "assistant", text: "운동장 나가자. 금방 끝나." },
@@ -22741,7 +22765,7 @@ return { bgLayer, renderIntro };
 
 // ── js/ui/create.js
 __m["js/ui/create.js"] = (function () {
-const {POSITIONS, GROWTH_TYPES, FACES, TRAITS} = __m["data/player.js"];
+const {POSITIONS, GROWTH_TYPES, FACES, TRAITS, BOOTS} = __m["data/player.js"];
 const {TALK, TRAIT_REMARK, MEASURES} = __m["data/story.js"];
 const {ROSTER, STAFF} = __m["data/roster.js"];
 const {rollPlayer} = __m["js/state.js"];
@@ -22839,6 +22863,19 @@ function renderCreate(app) {
       ui.innerHTML = `<div class="vn-choices">${options.map((o, i) =>
         `<button class="vn-choice" data-i="${i}">${o.html || esc(o.label)}</button>`).join("")}</div>`;
       ui.querySelectorAll("[data-i]").forEach(b => b.addEventListener("click", () => resolve(options[+b.dataset.i])));
+      ui.querySelector("button")?.focus({ preventScroll: true });
+    });
+  }
+
+  function askBoots() {
+    return new Promise(resolve => {
+      more.hidden = true;
+      ui.innerHTML = `<div class="vn-boots">${BOOTS.map((b, i) =>
+        `<button class="vn-boot" style="--i:${i}" data-b="${b.id}" aria-label="${esc(b.alt)}">${img(b.img, b.alt)}</button>`).join("")}</div>`;
+      ui.querySelectorAll("[data-b]").forEach(btn => btn.addEventListener("click", () => {
+        ui.querySelectorAll("[data-b]").forEach(x => x.classList.toggle("on", x === btn));
+        setTimeout(() => resolve(btn.dataset.b), 260);
+      }));
       ui.querySelector("button")?.focus({ preventScroll: true });
     });
   }
@@ -22965,7 +23002,15 @@ function renderCreate(app) {
     for (const t of TALK.growthAnswers[d.growthType].memory || []) await say("narr", t);   // 회상
     await say("coach", TALK.growthAnswers[d.growthType].react);
 
-    await lines(TALK.testIntro);
+    // 축구화 고르기 (§150): 그림만 보고 고름. 경기장 위 내 신발색이 됨
+    setBg("bg_locker", "night");
+    await lines(TALK.boots);
+    d.boots = await askBoots();
+    await say("me", "이거요. 제 거예요.");
+    await say("coach", pick(TALK.bootsReact));
+    await lines(TALK.testIntro.slice(0, 2));
+    setBg("bg_field_day", "field");
+    await lines(TALK.testIntro.slice(2));
     while (alive) {
       d.rolled = rollPlayer(d);
       const p = d.rolled;
@@ -22997,7 +23042,7 @@ function renderCreate(app) {
     await say("coach", `넌 ${d.number}번이다.`);
     await say("narr", `${d.number}번. 아직 이름도 안 박힌 주황색 유니폼을 받았다.`);
     await lines(TALK.farewell);
-    if (alive) app.startGame({ ...d.rolled, name: d.name, number: d.number, birthday: d.birthday });
+    if (alive) app.startGame({ ...d.rolled, name: d.name, number: d.number, birthday: d.birthday, boots: d.boots });
   })();
 }
 

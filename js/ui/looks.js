@@ -4,6 +4,7 @@
 // 키는 실제 학년(중1 작게 → 중3 크게), 어깨 폭은 성향(철벽·파이터 넓게, 스피드 날렵하게)으로 정함
 // 모든 선택은 이름으로 정해져서(무작위 아님) 같은 명단이면 경기마다 같은 모습
 import { ROSTER, GOALKEEPERS, CAPTAINS } from "../../data/roster.js";
+import { BOOTS as BOOT_PICKS } from "../../data/player.js";
 
 const hsh = (str, salt) => { let h = 2166136261 ^ salt; for (const c of String(str)) h = Math.imul(h ^ c.charCodeAt(0), 16777619); return ((h >>> 0) % 100000) / 100000; };
 const order = (name, salt, list) => list.map(x => [x, hsh(name + x, salt)]).sort((a, b) => a[1] - b[1]).map(x => x[0]);
@@ -24,7 +25,8 @@ const COHORT_OFF = { "3학년선배": 2, "2학년선배": 1, "동기": 0, "1년�
 
 const roster = new Map([...ROSTER, ...GOALKEEPERS].map(r => [r.name, r]));
 
-// players: buildPlayers 결과(이름·팀·포지션·me). ctx: { grade, myFace, captainMe, jn }
+// players: buildPlayers 결과(이름·팀·포지션·me). ctx: { grade, myFace, myBoots, captainMe, jn }
+// myBoots: 선수 만들기에서 고른 축구화(§150). 내 선수 신발색만 그 색, 나머지는 아래 BOOTS에서
 export function assignLooks(players, ctx = {}) {
   const grade = ctx.grade || 1, out = new Array(players.length);
   for (const team of ["us", "them"]) {
@@ -45,7 +47,7 @@ export function assignLooks(players, ctx = {}) {
       const wide = r?.style ? BUILD[r.style] : (POS_W[p.pos] || 1) * (0.97 + hsh(key, 8) * 0.06);
       const cap = team === "us" && !ctx.jn && (ctx.captainMe ? p.me : !p.me && p.name === CAPTAINS?.[grade]);
       out[i] = { hair, hcol: FACE_HCOL[face] || (hair === "long" ? "#4A3326" : HCOL[Math.floor(hsh(key, 2) * HCOL.length)]), skin: FACE_SKIN[face] || SKIN[Math.floor(hsh(key, 6) * SKIN.length)],
-        boot: BOOTS[bootI], sleeve, band, cap, gk: p.pos === "GK", sc: Math.max(0.9, Math.min(1.1, sc)), wide };
+        boot: (p.me && BOOT_PICKS.find(b => b.id === ctx.myBoots)?.color) || BOOTS[bootI], sleeve, band, cap, gk: p.pos === "GK", sc: Math.max(0.9, Math.min(1.1, sc)), wide };
     }
   }
   return out;

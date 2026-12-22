@@ -1,5 +1,5 @@
 // 입단: 감독님과 대화하며 선수를 만듭니다 (비주얼 노벨 방식)
-import { POSITIONS, GROWTH_TYPES, FACES, TRAITS } from "../../data/player.js";
+import { POSITIONS, GROWTH_TYPES, FACES, TRAITS, BOOTS } from "../../data/player.js";
 import { TALK, TRAIT_REMARK, MEASURES } from "../../data/story.js";
 import { ROSTER, STAFF } from "../../data/roster.js";
 import { rollPlayer } from "../state.js";
@@ -89,6 +89,19 @@ export function renderCreate(app) {
       ui.innerHTML = `<div class="vn-choices">${options.map((o, i) =>
         `<button class="vn-choice" data-i="${i}">${o.html || esc(o.label)}</button>`).join("")}</div>`;
       ui.querySelectorAll("[data-i]").forEach(b => b.addEventListener("click", () => resolve(options[+b.dataset.i])));
+      ui.querySelector("button")?.focus({ preventScroll: true });
+    });
+  }
+
+  function askBoots() {
+    return new Promise(resolve => {
+      more.hidden = true;
+      ui.innerHTML = `<div class="vn-boots">${BOOTS.map((b, i) =>
+        `<button class="vn-boot" style="--i:${i}" data-b="${b.id}" aria-label="${esc(b.alt)}">${img(b.img, b.alt)}</button>`).join("")}</div>`;
+      ui.querySelectorAll("[data-b]").forEach(btn => btn.addEventListener("click", () => {
+        ui.querySelectorAll("[data-b]").forEach(x => x.classList.toggle("on", x === btn));
+        setTimeout(() => resolve(btn.dataset.b), 260);
+      }));
       ui.querySelector("button")?.focus({ preventScroll: true });
     });
   }
@@ -215,7 +228,15 @@ export function renderCreate(app) {
     for (const t of TALK.growthAnswers[d.growthType].memory || []) await say("narr", t);   // 회상
     await say("coach", TALK.growthAnswers[d.growthType].react);
 
-    await lines(TALK.testIntro);
+    // 축구화 고르기 (§150): 그림만 보고 고름. 경기장 위 내 신발색이 됨
+    setBg("bg_locker", "night");
+    await lines(TALK.boots);
+    d.boots = await askBoots();
+    await say("me", "이거요. 제 거예요.");
+    await say("coach", pick(TALK.bootsReact));
+    await lines(TALK.testIntro.slice(0, 2));
+    setBg("bg_field_day", "field");
+    await lines(TALK.testIntro.slice(2));
     while (alive) {
       d.rolled = rollPlayer(d);
       const p = d.rolled;
@@ -247,6 +268,6 @@ export function renderCreate(app) {
     await say("coach", `넌 ${d.number}번이다.`);
     await say("narr", `${d.number}번. 아직 이름도 안 박힌 주황색 유니폼을 받았다.`);
     await lines(TALK.farewell);
-    if (alive) app.startGame({ ...d.rolled, name: d.name, number: d.number, birthday: d.birthday });
+    if (alive) app.startGame({ ...d.rolled, name: d.name, number: d.number, birthday: d.birthday, boots: d.boots });
   })();
 }
