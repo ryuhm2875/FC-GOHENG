@@ -212,7 +212,7 @@ export function showEnding(app) {
   const g = GRADE_INFO[ending.grade];
   const p = state.player;
   const recap = [
-    ["진학", c.schoolName], ["최종 능력치", c.ovr], ["키", `${c.height.toFixed(1)}cm`],
+    c.early ? ["축구부", `${c.earlyWhen} ${c.early === "quit" ? "그만둠" : "퇴부"}`] : ["진학", c.schoolName], ["최종 능력치", c.ovr], ["키", `${c.height.toFixed(1)}cm`],
     ["통산", `${c.apps}경기 ${c.goals}골 ${c.assists}도움`], ["등번호", p.numberHistory.map(h => h.number).join(" → ")],
     ["우승", c.titles.length ? c.titles.map(t => t.name).join(", ") : "없음"],
     ...finaleRecap(state),
@@ -230,6 +230,7 @@ export function showEnding(app) {
       <div class="end-face">${img(faceOf(p, 3), p.name)}</div>
       <p class="end-story" id="story"></p>
       ${ending.later ? `<div class="end-later" id="later" hidden><span class="eyebrow">5년 후</span><p>${esc(ending.later(c))}</p></div>` : ""}
+      ${ending.hint ? `<div class="end-later end-hint" id="hint" hidden><span class="eyebrow">다시 한다면</span><p>${esc(ending.hint(c))}</p></div>` : ""}
       <div class="end-letter" id="letter" hidden><span class="eyebrow">LETTER</span><p>${esc(teacherLetter(state))}</p></div>
       <dl class="end-recap" id="recap" hidden>${recap.map(([k, v]) => `<dt>${k}</dt><dd>${esc(v)}</dd>`).join("")}</dl>
       <div class="end-btns" id="eb" hidden>
@@ -244,16 +245,16 @@ export function showEnding(app) {
   const textAll = text + finaleStory(state, ending.id);   // 중3 겨울 한 줄 (§141)
   const reduce = matchMedia("(prefers-reduced-motion: reduce)").matches;
   let n = 0;
-  const finish = () => { story.textContent = textAll; const lt = app.root.querySelector("#later"); if (lt) lt.hidden = false; for (const k of ["#letter", "#recap", "#eb"]) { const el = app.root.querySelector(k); if (el) el.hidden = false; } };   // 엔딩 화면을 떠난 뒤 불려도 오류 없이
+  const finish = () => { story.textContent = textAll; const lt = app.root.querySelector("#later"); if (lt) lt.hidden = false; for (const k of ["#hint", "#letter", "#recap", "#eb"]) { const el = app.root.querySelector(k); if (el) el.hidden = false; } };   // 엔딩 화면을 떠난 뒤 불려도 오류 없이
   const t = setInterval(() => { n += 2; story.textContent = textAll.slice(0, n); if (n >= textAll.length) { clearInterval(t); finish(); } }, reduce ? 1 : 32);
   app.root.querySelector(".ending").addEventListener("click", e => { if (!e.target.closest("button")) { clearInterval(t); finish(); } });
   app.root.querySelector("[data-gallery]").addEventListener("click", () => galleryModal());
-  app.root.querySelector("[data-title]").addEventListener("click", () => showFinale(app));
+  app.root.querySelector("[data-title]").addEventListener("click", () => showFinale(app, c.early));
   setTimeout(() => { try { checkAchievements(app, { end: true }); } catch (e) { console.warn(e); } }, 1500);
 }
 
 // 마지막 화면: 예전 시작 그림(바다 너머 발사체를 보는 아이) 위에 짧은 맺음말. 처음 화면과 짝이 됨 (§83)
-function showFinale(app) {
+function showFinale(app, early = null) {
   const name = app.state?.player?.name || "";
   app.view = "finale";
   app.root.innerHTML = `<div class="finale">
@@ -261,8 +262,9 @@ function showFinale(app) {
     <div class="finale-text">
       <span class="eyebrow">THE END</span>
       <h1>고흥FC 드림</h1>
-      <p>${esc(name)}의 중학교 3년이 끝났다.</p>
-      <p class="mute">바다 너머로 오늘도 뭔가가 올라간다.<br>이번엔 네 차례다.</p>
+      ${early ? `<p>${esc(name)}의 축구부 이야기는 여기서 멈췄다.</p>
+      <p class="mute">바다 너머로 오늘도 뭔가가 올라간다.<br>다른 길에서도, 네 차례는 온다.</p>` : `<p>${esc(name)}의 중학교 3년이 끝났다.</p>
+      <p class="mute">바다 너머로 오늘도 뭔가가 올라간다.<br>이번엔 네 차례다.</p>`}
     </div>
     <button class="btn btn-kit finale-btn" data-title>처음으로</button></div>`;
   app.root.querySelector("[data-title]").addEventListener("click", () => app.toTitle());

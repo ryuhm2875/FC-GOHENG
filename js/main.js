@@ -89,7 +89,11 @@ const app = {
   eventChain(done) {
     const s = this.state;
     if (!s?.pendingEvent) { done(); return; }
-    eventModal(this, () => { this.saveTo("auto"); this.render(); this.eventChain(done); });
+    eventModal(this, () => {
+      this.saveTo("auto");
+      if (s.finished) { showEnding(this); return; }   // 퇴부·그만두기: 졸업 전에 이 자리에서 엔딩 (§149)
+      this.render(); this.eventChain(done);
+    });
   },
   summary() { return summaryOf(this.state, turnInfo(this.state)); },
   saveTo(where) { return saveTo(where, this.state, this.summary()); },

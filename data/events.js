@@ -3,6 +3,7 @@ import { EVENTS_MORE } from "./events2.js";
 import { EVENTS_STORY } from "./events3.js";
 import { EVENTS_ORIGIN } from "./events4.js";
 import { EVENTS_NEW } from "./events5.js";
+import { EVENTS_EXIT } from "./events6.js";
 import { FINALE_EVENTS } from "./finale.js";
 import { SCHOOL_EVENTS, festivalPoemLine } from "./school.js";
 import { turnInfo } from "../js/engine/calendar.js";
@@ -618,6 +619,7 @@ export const EVENTS = [
   ...EVENTS_STORY,
   ...EVENTS_ORIGIN,
   ...EVENTS_NEW,          // 새 이벤트 3종 (data/events5.js)
+  ...EVENTS_EXIT,         // 퇴부 경고·그만두기 면담 (data/events6.js, §149)
   ...FINALE_EVENTS,       // 중3 마지막 경기 뒤 완장 넘기기 (data/finale.js, §141)
   ...SCHOOL_EVENTS,       // 학교 이야기: 3월 장면, 진단평가, 학부모 상담, 스승의 날, 비 오는 체육, 공결 노트, 시 쓰기 (data/school.js, §142)
 ];

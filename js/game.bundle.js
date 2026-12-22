@@ -2880,7 +2880,8 @@ return { seed01, diary1Of, lastWishPS, festivalPoemLine, SCHOOL_EVENTS };
 __m["data/endings.js"] = (function () {
 
 // 엔딩. 위에서부터 차례로 조건을 확인해, 먼저 맞는 엔딩이 나옵니다.
-// 순서: 특별한 경력(레전드·대표·프로) → 3년의 이야기(학업 부진·역전·주장·모범·부상·벤치) → 진학한 학교 → 일반 진학·평범
+// 순서: 졸업 전에 끝난 판(퇴부·그만두기) → 특별한 경력(레전드·대표·프로) → 무관의 에이스 → 3년의 이야기(학업 부진·역전·주장·모범·부상·벤치) → 진학한 학교 → 일반 진학·평범
+// hint(c): 배드엔딩 끝에 '다시 한다면' 한 단락 (그 판에서 어디가 갈림길이었는지)
 // grade: S, A, B, C, D, 숨겨진(H), 전설(L)
 // img: assets/img/ 안의 엔딩 그림 이름
 // cond(c): c는 엔진이 계산한 3년 요약 (아래 career.js의 summarize 참고)
@@ -2890,6 +2891,22 @@ __m["data/endings.js"] = (function () {
 const batchim = w => { const c = String(w).charCodeAt(String(w).length - 1); return c >= 0xAC00 && c <= 0xD7A3 && (c - 0xAC00) % 28 !== 0; };
 
 const ENDINGS = [
+  { id: "expelled", grade: "D", title: "반납한 유니폼", img: "bg_locker", early: true,
+    cond: c => c.early === "expelled",
+    story: c => `${c.earlyWhen}. 유니폼을 개어 감독실 책상 위에 올려놓았다. 등번호 ${c.number}번이 맨 위로 오게.\n\n감독님은 한참 보고만 계셨다. "몇 번을 불렀는데." 그 말이 다였다.\n\n${c.earlyFarewell ? `라커룸에서 동료들에게 고개를 숙였다. 아무도 뭐라고 하지 않았다. ${c.friendName ? `${c.friendName}만 끝까지 손을 흔들었다.` : "누군가 끝까지 손을 흔들었다."}\n\n` : c.earlyBegged ? "한 번만 더, 라는 말은 감독실 문을 닫고 나서야 다시 떠올랐다. 그 말을 할 기회는 두 번 있었다.\n\n" : ""}교문을 나서는데 운동장에서 휘슬이 울렸다. 뛰어갈 뻔했다.`,
+    later: c => `스무 살, 동네 풋살장. 퇴근한 아저씨들 사이에서 공을 찬다. 몸이 기억하는 건 생각보다 많다.\n\n가끔 휴대폰으로 고흥FC 경기 소식을 찾아본다. 지금 ${c.number}번을 단 아이는 처음 보는 이름이다.\n\n그날 감독실에서 고개를 한 번만 더 들었으면 어땠을까. 그 생각은 요즘 조금 덜 한다.`,
+    hint: c => c.earlyWhy === "attitude"
+      ? `감독 신뢰와 생활태도가 함께 바닥이었다. 수행평가 준비나 학교 활동으로 생활태도를 45 위로, 단체 훈련으로 감독 신뢰를 35 위로 올렸다면 경고는 거기서 멈췄다.`
+      : `경고는 두 번 있었다. 경고를 받은 뒤 6주 동안, 일주일에 한 칸이라도 개인 훈련이나 단체 훈련을 넣었다면 유니폼은 그대로 사물함에 걸려 있었다. 다친 주와 시험 주는 세지 않았다.` },
+
+  { id: "quit", grade: "D", title: "내려놓은 축구화", img: "ev_boots", early: true,
+    cond: c => c.early === "quit",
+    story: c => `${c.earlyWhy === "year" && c.earlyAvg != null ? `중${c.earlyYearGrade} 한 해 공식 경기 평균 평점 ${Number(c.earlyAvg).toFixed(2)}. 새 학년을 앞두고, 축구를 그만두기로 했다.` : `${c.earlyWhen}. ${c.earlyN ? `${c.earlyN}경기 연속 평점 6점을 넘지 못한 끝에` : "평점 6점을 넘지 못하는 경기가 이어진 끝에"} 축구를 그만두기로 했다.`}\n\n축구화를 신발장 맨 위 칸에 올려놓았다. 손은 닿는데, 꺼낼 일은 없을 것 같다.\n\n학교 끝나고 곧장 집에 가는 길이 이렇게 짧은 줄 몰랐다.${c.earlyThought ? " 3주 동안 고민하고 내린 결정이니까, 후회는 하지 않기로 했다." : ""}${c.friendName ? ` ${c.friendName}${batchim(c.friendName) ? "이" : "가"} 가끔 경기 결과를 문자로 보내온다. 답장은 늘 짧다. "ㅊㅋ"` : ""}\n\n운동장 옆을 지날 때면 아직 걸음이 느려진다.`,
+    later: c => `고등학교 2학년 체육 시간. 반 대항 축구에서 공이 굴러왔다. 생각보다 발이 먼저 나갔다.\n\n"너 축구 해 봤냐?" 체육 선생님이 물으셨다. "중학교 때 조금요."\n\n그날 저녁, 신발장 맨 위 칸에서 그 축구화를 꺼내 봤다. 작아서 발이 들어가지 않았다. 그래도 한참을 들고 앉아 있었다.`,
+    hint: c => c.fatigue >= 55
+      ? `그만둘 무렵 피로는 ${c.fatigue}까지 쌓여 있었다. 피로가 쌓이면 경기 속 선택이 잘 통하지 않고 평점도 떨어진다. 수면이나 가족 시간으로 피로부터 내렸다면 숫자가 달라졌을지 모른다. 감독님은 그만두라고 한 적이 없다.`
+      : `평점이 낮을 때는 포지션 훈련과 전술 훈련으로 능력치를 채우고, 경기에서는 성공 가능성이 높은 선택부터 고르는 게 길이다. 감독님은 그만두라고 한 적이 없다. "한 번만 더 해 보겠습니다"를 골랐다면 이야기는 이어졌다.` },
+
   { id: "legend", grade: "L", title: "레전드", img: "ending_legend",
     cond: c => c.captain && c.wore10 && c.nationalChampion && c.nationalTeam,
     story: c => `주장 완장, 등번호 10번, 전국대회 우승 트로피, 그리고 태극마크.\n\n고흥대서중 운동장 한쪽 벽에 ${c.name}의 이름이 새겨졌다. 후배들은 그 앞을 지날 때마다 한 번씩 고개를 든다.\n\n${c.schoolName}에서 시작될 다음 이야기는, 이미 많은 사람이 기다리고 있다.`,
@@ -2905,9 +2922,15 @@ const ENDINGS = [
     story: c => `${c.schoolName}의 하얀 훈련복을 받았다. 가슴에 프로 구단 엠블럼이 박혀 있다.\n\n중학교 3년 동안 ${c.apps}경기, ${c.goals}골. 숫자보다 오래 남는 건 비 오는 날 혼자 남아 찼던 슈팅들이다.\n\n이제부터는 매일이 시험이다.`,
     later: c => `프로 2군 경기장. 관중석은 듬성듬성하지만 맨 앞줄 아저씨 목소리는 크다. 아빠다.\n\n아직 1군 명단에 오른 적은 없다. 대신 한 번도 훈련에 늦은 적이 없다.\n\n코치가 그 이야기를 감독에게 했다는 소문이 돈다.` },
 
+  { id: "uncrowned", grade: "H", title: "무관의 에이스", img: "bg_stadium",
+    cond: c => c.noCrown && c.apps >= 40 && c.g3StartRatio >= 0.7 && (c.g3Rating >= 7.85 || (c.awards.length >= 4 && c.g3Rating >= 7.6)),
+    story: c => `경기 기록지 맨 윗줄에는 늘 ${c.name}의 이름이 있었다. ${c.leagueTitles ? `주말리그 트로피는 ${c.leagueTitles}번 들어 봤다. 그래도 전국대회 정상에는 끝내 서지 못했다.` : "우승 사진에는 한 번도 서 보지 못했다."}\n\n3년 동안 ${c.apps}경기 ${c.goals}골 ${c.assists}도움. 트로피 대신 남은 건 전국대회에서 만난 상대 팀 감독들이 경기 뒤에 건넨 악수였다. "너 몇 학년이냐."\n\n${c.tier === "general" ? "봄에는 축구부 대신 교실로 간다. 그래도 그 악수들은 잊히지 않는다." : `${c.schoolName}에서는 사진 한가운데에 서 볼 생각이다.`}`,
+    later: c => `대학 리그 결승. 종료 휘슬이 울리자 동료들이 한꺼번에 달려들었다. 처음으로 맨 아래 깔려 봤다.\n\n누군가 트로피를 머리 위로 들어 올렸다. 손을 뻗으니 손잡이 한쪽이 닿았다. 생각보다 차가웠다.\n\n관중석에서 낯익은 얼굴 하나가 박수를 치고 있었다. 중학교 때 악수를 건네던 상대 팀 감독님이다.` },
+
   { id: "academicBan", grade: "D", title: "학업 부진으로 출전 정지", img: "ending_setback",
     cond: c => c.suspended >= 4,
     story: c => `공식 경기에 ${c.suspended}번 나서지 못했다. 이유는 부상이 아니라 성적표였다.\n\n관중석에서 동료들 경기를 보던 날들이 가장 길었다. "공부도 훈련이다." 감독님 말이 그제야 들렸다.\n\n고등학교에서는 다르게 할 수 있다. 아직 늦지 않았다.`,
+    hint: () => `출전 정지는 학업 경고가 쌓여서였다. 시험 주간 전 몇 주 동안 공부 칸을 한두 개씩만 채웠어도 관중석에 앉는 날은 줄었다.`,
     later: c => `대학 스포츠학과 2학년. 성적표 맨 위 평점이 생각보다 높다.\n\n중학교 때 관중석에서 보낸 그 경기들을 가끔 떠올린다. 그날의 억울함이 책상 앞에 앉게 만들었다.\n\n주말엔 지역 클럽에서 공을 찬다. 이번엔 출전 정지 같은 건 없다.` },
 
   { id: "comeback", grade: "H", title: "역전의 아이콘", img: "ending_comeback",
@@ -2928,11 +2951,13 @@ const ENDINGS = [
   { id: "injury", grade: "D", title: "부상으로 좌절", img: "ending_setback",
     cond: c => c.injuryWeeks >= 11 && (c.g3Rating < 7.3 || c.g3StartRatio < 0.6) && ["footballHS", "general", "regional", "none"].includes(c.tier),
     story: c => `3년 중 ${c.injuryWeeks}주를 재활실에서 보냈다.\n\n몸이 회복되면 다른 곳이 아팠다. 쉬어야 할 때 쉬지 못했던 날들이 하나씩 떠오른다.\n\n그래도 축구화를 버리지는 않았다. 몸을 아끼는 법을 배운 것도 3년의 결과다.`,
+    hint: () => `피로가 높을수록 다칠 위험이 커진다. 피로가 60을 넘는 주에는 수면이나 가족 시간을 넣고, 다쳤을 때는 재활 훈련을 빼먹지 않는 게 가장 빨리 돌아오는 길이다.`,
     later: c => `재활 트레이너 자격증 시험장. 수험표를 쥔 손이 조금 떨린다.\n\n3년 동안 재활실에서 본 것, 들은 것, 아팠던 것. 그게 전부 공부가 됐다.\n\n언젠가 다친 아이가 찾아오면 제일 먼저 이렇게 말해 줄 거다. "아픈 건 숨기는 게 아니야."` },
 
   { id: "dream", grade: "C", title: "벤치의 꿈", img: "ending_bench",
     cond: c => c.g3StartRatio < 0.3 && c.apps > 0 && c.apps < 50,
     story: c => `3년 동안 경기에 나선 건 ${c.apps}번. 선발 명단에 이름이 오른 날은 손에 꼽았다.\n\n유니폼은 늘 깨끗했다. 그래도 경기 전날이면 정강이 보호대를 가방에 넣었다. 언젠가 부를지 모르니까.\n\n꿈은 아직 벤치 위에 그대로 있다.`,
+    hint: () => `선발 명단은 종합 능력치와 감독 신뢰로 정해진다. 포지션 훈련으로 능력치를 올리고, 단체 훈련에 꾸준히 나가 감독 신뢰를 쌓으면 명단 위쪽이 가까워진다.`,
     later: c => `지역 유소년 클럽 코치. 초등학생들이 공보다 먼저 달려와 다리에 매달린다.\n\n벤치에 앉아 있던 3년 동안 경기장을 누구보다 오래 봤다. 그 눈이 지금 아이들 움직임을 읽는다.\n\n"코치님은 선수 때 골 많이 넣었어요?" 웃으며 대답했다. "벤치에서 제일 크게 응원했어."` },
 
   { id: "bench", grade: "B", title: "슈퍼 서브", img: "ending_supersub",
@@ -3193,7 +3218,7 @@ function summarize(state) {
   const p = state.player, r = state.record;
   const g3 = r.matches.filter(m => m.grade === 3 && m.official);
   const g3Played = g3.filter(m => m.rating != null);
-  const school = state.career.school || { name: "고등학교", tier: "none" };
+  const school = state.career.school || { name: state.career?.early ? "축구부를 떠남" : "고등학교", tier: "none" };
   const played = r.matches.filter(m => m.official && m.minutes > 0), subs = played.filter(m => m.status !== "start");
   const cleanName = String(school.name).replace(/\s*\(.*?\)\s*$/, "");      // "순천 일반고 (일반 진학)" → "순천 일반고" (엔딩 문장에 괄호가 들어가지 않게)
   return {
@@ -3211,7 +3236,32 @@ function summarize(state) {
     teacherName: STAFF.teacher, friendName: person(state, "friend")?.name, juniorName: person(state, "junior")?.name, rivalName: person(state, "rival")?.name,
     height: p.body.height, titles: r.titles, awards: r.awards || [], teacher: state.relations.teacher ?? 50,
     earned: (r.earned || []).length,
+    ...earlyFacts(state),
+    ...crownFacts(state),
   };
+}
+
+// 졸업 전에 끝난 판 (§149): 퇴부·그만두기
+function earlyFacts(state) {
+  const e = state.career?.early;
+  if (!e) return { early: null };
+  const r = state.record, rated = r.matches.filter(m => m.official && m.rating != null);
+  const g = e.grade, gm = rated.filter(m => m.grade === g);
+  return {
+    number: state.player.number,
+    early: e.id, earlyWhy: e.why || e.reason || null, earlyGrade: g, earlyMonth: e.month,
+    earlyWhen: `중${g}${e.month ? ` ${e.month}월` : ""}`, earlyAvg: e.avg ?? null, earlyN: e.n ?? null, earlyYearGrade: e.yearGrade ?? g,
+    earlyBegged: !!e.begged, earlyFarewell: !!e.farewell, earlyThought: !!e.thought,
+    yearAvg: gm.length ? gm.reduce((a, m) => a + m.rating, 0) / gm.length : null,
+    lowGames: rated.filter(m => m.rating < 6).length, warns: (state.flags.warnTurns || []).length,
+    fatigue: Math.round(state.player.condition.fatigue), coach: Math.round(state.relations.coach),
+  };
+}
+
+// 무관의 에이스 (§149): 3년 동안 전국 무대 우승이 없음 (전국대회 우승·소년체전 금메달 모두 없음)
+function crownFacts(state) {
+  const t = state.record.titles;
+  return { noCrown: !t.some(x => x.national), leagueTitles: t.filter(x => !x.national).length };
 }
 
 function decideEnding(state) {
@@ -3229,6 +3279,12 @@ function teacherLetter(state) {
   return teacherLetterBody(state, t, n, sign) + (ps ? `\n\n${ps}` : "");
 }
 function teacherLetterBody(state, t, n, sign) {
+  const early = state.career?.early?.id;
+  if (early) {
+    const far = t < 45 ? "교실에서 너와 이야기할 기회가 많지 않았던 게 내내 마음에 걸린다. " : "";
+    if (early === "expelled") return `${n}에게.\n\n축구부 이야기는 감독님께 들었다. 유니폼을 반납하던 날, 교실 창가에서 운동장 쪽을 오래 보던 너를 봤다.\n\n${far}선생님은 그날의 너보다, 그 전에 운동장에서 웃던 너를 더 오래 기억할 거다. 한 번 넘어졌다고 끝나는 사람은 없다.\n\n교실에서는 아직 매일 본다. 할 말이 생기면 언제든 교무실로 와라.\n\n${sign}`;
+    return `${n}에게.\n\n축구를 그만두기로 했다는 이야기, 너한테 직접 듣고 싶었는데 감독님께 먼저 들었다. 서운해서 하는 말이 아니다. 그 결정까지 혼자 얼마나 오래 고민했을지가 마음에 걸려서다.\n\n${far}그만두는 것도 용기다. 그 용기를 다음에 고를 길에서도 한 번 더 써 봤으면 한다. 무엇을 하든 선생님은 네 편이다.\n\n${sign}`;
+  }
   if (t >= 70) return `${n}에게.\n\n3년 동안 운동장에서 제일 먼저 뛰고, 교실에서도 끝까지 버티던 너를 기억한다. 넘어지는 날도 있었지. 그래도 너는 매번 일어났다.\n\n고등학교에 가서도 그 모습 그대로면 된다. 그리고 나중에, 어른이 되어서 꼭 선생님을 찾아와라. 어떻게 컸는지 직접 보고 싶다.\n\n${sign}`;
   if (t >= 45) return `${n}에게.\n\n축구화 끈 묶는 손이 3년 사이에 많이 커졌더라. 운동장에서 보낸 시간만큼 교실에서 보낸 시간도 너를 만들었다는 걸, 언젠가는 알게 될 거다.\n\n어디서 뛰든 응원한다. 시간이 지나 생각나면 꼭 한번 선생님을 찾아와라.\n\n${sign}`;
   return `${n}에게.\n\n솔직히 말하면, 교실에서는 너와 이야기할 기회가 많지 않았다. 그게 내내 마음에 걸렸다. 그래도 운동장에서 뛰는 너를 창문으로 자주 봤다.\n\n다음 3년은 공도 사람도 조금 더 가까이 두고 지내라. 그렇게 될 거라고 믿는다. 그리고 언제든 좋으니 꼭 선생님을 찾아와라. 그때는 못다 한 이야기를 길게 하자.\n\n${sign}`;
@@ -15205,6 +15261,225 @@ return { EVENTS_ORIGIN };
 })();
 (__fix["data/events4.js"] || []).forEach(f => f());
 
+// ── js/engine/exit.js
+__m["js/engine/exit.js"] = (function () {
+const {mail} = __m["js/state.js"];
+const {STAFF} = __m["data/roster.js"];
+const {turnInfo} = __m["js/engine/calendar.js"];
+// 졸업 전에 끝나는 길 두 가지 (§149)
+// 1) 퇴부: 중2부터 운동장에 거의 안 나오거나(축구 활동 없는 주가 이어짐) 감독 신뢰·생활태도가 함께 바닥이면
+//    감독님 경고 → 마지막 경고 → 유니폼 반납 (엔딩 '반납한 유니폼')
+// 2) 그만두기 권유: 공식 경기 평점 6.0 미만이 5경기 이어지거나, 중1·중2 한 해 평균 평점이 낮으면
+//    감독님이 면담에서 그만둘지 묻습니다. 그만두겠다고 하면 엔딩 '내려놓은 축구화'
+// 그만두기 면담은 중1 2학기부터. 둘 다 중3 9월까지만 (10월 진학 상담 뒤에는 생기지 않음). 이벤트 문장은 data/events6.js
+
+
+
+const EXIT = {
+  window: 8, absentNeed: 6,             // 최근 8주(부상·시험 주 빼고) 중 축구 활동이 없는 주가 6주 이상이면 경고
+  watch: 6, watchNeed: 4,               // 경고 뒤 6주를 지켜보고, 그중 4주 이상 또 안 나오면 다음 단계
+  coachLow: 35, attLow: 45,             // 감독 신뢰 35 미만 + 생활태도 45 미만도 경고 사유
+  forgive: 20,                          // 경고 뒤 20주 동안 문제가 없으면 경고 한 단계를 지워 줌
+  streak: 5, low: 6.0,                  // 공식 경기 평점 6.0 미만 5경기 연속
+  yearAvg: { 1: 6.1, 2: 6.3 }, yearMin: 8,   // 한 해 공식 경기 8경기 이상, 평균이 이보다 낮으면 (중1은 벤치·교체가 많아 원래 낮음)
+  talkCool: 16, thinkWeeks: 3,          // 면담 뒤 16주는 다시 묻지 않음, '생각할 시간'은 3주
+};
+
+// 중2 3월 ~ 중3 9월 (퇴부), 중1 ~ 중3 9월 (그만두기 권유)
+const beforeAdmission = info => !!info && (info.grade < 3 || (info.month >= 3 && info.month <= 9));
+const exitOpen = (state, info, from = 1) => !state.finished && !!info && info.grade >= from && beforeAdmission(info);
+
+const conduct = state => (state.flags.conduct ||= { log: [], level: 0, lastWarn: null, since: 0, reason: null, pending: 0 });
+const slump = state => (state.flags.slump ||= { from: 0, talks: 0, last: null, pending: null, think: null });
+
+// 공식 경기 평점이 낮은 경기가 끝에서부터 몇 번 이어지는지 (from 턴 이후 경기만, 뛰지 않은 경기는 건너뜀)
+function lowStreak(state, from = 0) {
+  const ms = state.record.matches.filter(m => m.official && m.rating != null && m.turn > from);
+  let n = 0;
+  for (let i = ms.length - 1; i >= 0 && ms[i].rating < EXIT.low; i--) n++;
+  const last = ms.slice(-Math.max(n, 1));
+  return { n, avg: last.length ? last.reduce((a, m) => a + m.rating, 0) / last.length : null };
+}
+
+function yearAverage(state, grade) {
+  const ms = state.record.matches.filter(m => m.official && m.rating != null && m.grade === grade);
+  return { n: ms.length, avg: ms.length ? ms.reduce((a, m) => a + m.rating, 0) / ms.length : null };
+}
+
+// 주 끝마다 (week.js endWeek, 다음 주 이벤트를 고르기 직전)
+// info: 방금 끝난 주, next: 다음 주, ctx: beginWeek 결과
+function exitWeekly(state, info, next, ctx, matchResult) {
+  if (state.finished || !next) return;
+  const p = state.player, c = conduct(state), s = slump(state);
+  const t = state.calendar.turn;              // 이미 다음 주 번호
+
+  // ── 1) 운동장에 나왔는지 ──
+  const excused = !!ctx.injured || !!info.exam;
+  const football = (ctx.chosen || []).some(a => a.cat === "personal" || a.cat === "team") || ["start", "sub", "bench"].includes(matchResult?.status);   // 명단에 들어 경기장에 간 주도 나온 걸로
+  if (!excused) { c.log.push(football ? 0 : 1); if (c.log.length > EXIT.window) c.log.shift(); }
+  const coachLow = state.relations.coach < EXIT.coachLow && p.stats.student.attitude < EXIT.attLow;
+  if (exitOpen(state, next, 2) && !c.pending) {
+    const since = c.lastWarn == null ? Infinity : t - c.lastWarn;
+    const recent = c.log.slice(c.level ? -EXIT.watch : -EXIT.window);
+    const absent = recent.reduce((a, x) => a + x, 0);
+    const absentBad = c.level ? recent.length >= EXIT.watch && absent >= EXIT.watchNeed : recent.length >= EXIT.window && absent >= EXIT.absentNeed;
+    const ready = c.level === 0 || since >= EXIT.watch;
+    if (ready && (absentBad || coachLow)) {
+      c.reason = absentBad ? "absent" : "attitude";
+      c.pending = c.level + 1;                 // 1: 첫 경고, 2: 마지막 경고, 3: 퇴부
+    } else if (c.level > 0 && since >= EXIT.forgive && !absentBad && !coachLow && c.since !== c.lastWarn) {
+      c.level -= 1; c.since = c.lastWarn = t; c.log = [];
+      mail(state, "coach", "요즘 운동장에서 자주 보인다",
+        `${p.name}, 요즘은 훈련장에서 네 얼굴이 자주 보인다.\n\n지난번에 한 이야기는 ${c.level ? "한 번 지운다. 아직 한 번 남은 건 잊지 마라." : "이제 없던 걸로 한다."} 계속 이렇게만 해라.`);
+    }
+  }
+
+  // ── 2) 평점이 낮은 날이 이어질 때 ──
+  if (!exitOpen(state, next, 1) || s.pending) return;
+  if (next.grade === 1 && next.semester === 1) return;   // 중1 1학기는 적응 기간: 면담 없음
+  if (s.think != null) {                       // "생각할 시간을 주세요" 뒤 3주
+    if (t >= s.think) { s.pending = { why: "think", prev: s.prevWhy }; s.think = null; }
+    return;
+  }
+  if (s.last != null && t - s.last < EXIT.talkCool) return;
+  const st = lowStreak(state, s.from);
+  if (st.n >= EXIT.streak) { s.pending = { why: "streak", n: st.n, avg: Math.round(st.avg * 10) / 10 }; return; }
+  if (next.grade !== info.grade && info.grade <= 2) {
+    const y = yearAverage(state, info.grade);
+    if (y.n >= EXIT.yearMin && y.avg < EXIT.yearAvg[info.grade]) s.pending = { why: "year", grade: info.grade, n: y.n, avg: Math.round(y.avg * 100) / 100 };
+  }
+}
+
+// ── 이벤트에서 부르는 것들 (data/events6.js) ──
+const conductInfo = state => conduct(state);
+const slumpInfo = state => slump(state);
+
+// 경고를 받았을 때: 단계 올리고, 지켜볼 기간 시작
+function warned(state) {
+  const c = conduct(state), t = state.calendar.turn;
+  c.level = c.pending; c.pending = 0; c.lastWarn = t; c.since = 0; c.log = [];
+  state.flags.warnTurns = [...(state.flags.warnTurns || []), t];
+  const p = state.player;
+  let m = null;
+  if (c.level === 1) m = mail(state, "coach", "운동장에서 보자",
+    `${p.name}, 아까 한 말 다시 적는다.\n\n앞으로 6주 동안 지켜보겠다. 개인 훈련이든 단체 훈련이든, 경기든 좋다. 일주일에 한 번은 운동장에 나와라. ${c.reason === "attitude" ? "교실에서 들리는 이야기도 같이 본다." : ""}\n\n다친 주하고 시험 주는 빼고 본다.`);
+  if (c.level === 2) m = mail(state, "coach", "마지막이다",
+    `${p.name}.\n\n이번이 마지막 경고다. 6주 뒤에도 지금 같으면 유니폼을 받겠다. 집에도 전화드렸다.\n\n나오기만 하면 된다. 잘하라는 게 아니라, 나오라는 거다.`);
+  if (m) m.imp = true;                         // 메일함 맨 위 '중요'
+}
+
+// 게임을 여기서 끝냄 (퇴부·그만두기). 졸업 엔딩 대신 이 엔딩이 나옴
+function endEarly(state, id, extra = {}) {
+  const info = state.calendar, ti = turnInfo(state);
+  state.career ||= {};
+  state.career.early = { id, turn: info.turn, grade: info.grade, month: ti?.month ?? null, ...extra };
+  state.finished = true;
+  state.pending = null;
+  state.pendingEvent2 = null;
+}
+
+// 면담 선택 뒤: keep === true 이면 이번 면담 전 경기는 다시 세지 않고 16주 쉼, "think" 이면 3주 뒤 다시 물음
+function slumpTalked(state, keep) {
+  const s = slump(state), t = state.calendar.turn;
+  if (keep === "think") {
+    s.prevWhy = s.pending?.why; s.prevAvg = s.pending?.avg ?? null; s.prevN = s.pending?.n ?? null; s.prevGrade = s.pending?.grade ?? null;
+    s.pending = null; s.think = t + EXIT.thinkWeeks;
+    return;
+  }
+  s.pending = null; s.think = null; s.last = t; s.from = t; s.talks += 1;
+}
+
+const coachName = () => STAFF.coach;
+
+return { EXIT, exitOpen, lowStreak, exitWeekly, conductInfo, slumpInfo, warned, endEarly, slumpTalked, coachName };
+})();
+(__fix["js/engine/exit.js"] || []).forEach(f => f());
+
+// ── data/events6.js
+__m["data/events6.js"] = (function () {
+const {conductInfo, slumpInfo, warned, endEarly, slumpTalked} = __m["js/engine/exit.js"];
+const {person} = __m["js/engine/relations.js"];
+// 졸업 전에 끝날 수 있는 이야기 (§149). 조건과 단계는 js/engine/exit.js
+// 퇴부: exit_warn1(첫 경고) → exit_warn2(마지막 경고) → exit_expel(유니폼 반납, 엔딩 '반납한 유니폼')
+// 그만두기 권유: exit_quit(감독님 면담) → 그만두면 엔딩 '내려놓은 축구화'. "생각할 시간"을 고르면 3주 뒤 exit_quit 다시
+
+
+const pend = s => conductInfo(s).pending;
+const why = s => conductInfo(s).reason;
+const talk = s => slumpInfo(s).pending;
+const fr = s => person(s, "friend");
+const frClose = s => (fr(s)?.value ?? 0) >= 60;
+
+// 두 면담이 함께 쓰는 선택지
+const QUIT = { label: "그만두겠습니다",
+  act: s => { const t = talk(s), si = slumpInfo(s); const th = t.why === "think"; endEarly(s, "quit", { why: th ? si.prevWhy || "streak" : t.why, avg: th ? si.prevAvg : t.avg ?? null, n: th ? si.prevN : t.n ?? null, yearGrade: th ? si.prevGrade : t.grade ?? null, thought: th }); },
+  result: "{coach}님이 한참 운동장 쪽을 보셨다. \"…그래. 네가 정했으면 됐다. 다 못 채웠다고 실패한 거 아니다. 공 차고 싶으면 언제든 와라.\"" };
+const KEEP = { label: "한 번만 더 해 보겠습니다", act: s => slumpTalked(s, true), fx: { morale: 6, coach: 3 },
+  result: s => `"좋다." {coach}님이 무릎을 짚고 일어나셨다. "평점은 잊어라. 다음 경기는 공 한 번 더 만지는 것만 생각해."${s.player.condition.fatigue >= 55 ? " 몇 걸음 가다 돌아보신다. \"그리고 너 요즘 얼굴이 피곤해 보인다. 이번 주는 좀 자라.\"" : ""}` };
+
+const EVENTS_EXIT = [
+  // ── 첫 경고 ──
+  { id: "exit_warn1", bg: "ev_coach_talk", who: "coach", cool: 1, priority: 6, trigger: s => pend(s) === 1,
+    text: s => why(s) === "attitude"
+      ? "훈련이 끝난 저녁, {coach}님이 감독실로 부르셨다. 책상 위에 교무실에서 온 쪽지가 놓여 있다.\n\n\"수업 시간에 엎드려 잔다, 숙제를 안 낸다. 담임 선생님께 벌써 몇 번째 듣는 얘기냐.\" 쪽지를 손가락으로 두 번 두드리신다. \"운동장 밖에서 무너지면 운동장 안에서도 무너진다.\""
+      : "훈련이 끝난 저녁, {coach}님이 감독실로 부르셨다. 책상 위에 출석부가 펼쳐져 있다. 내 이름 옆 칸이 몇 주째 비어 있다.\n\n\"요즘 운동장에서 네 얼굴 보기가 힘들다. 몇 주째냐.\"\n\n대답할 말이 떠오르지 않는다.",
+    choices: [
+      { label: "죄송합니다. 내일부터 나오겠습니다", act: warned, fx: { coach: 3, morale: -2 },
+        result: "\"말은 쉽다. 6주 동안 보겠다.\" 감독실 문을 닫고 나오는데 다리에 힘이 하나도 없다." },
+      { label: "요즘 좀 힘들어서요…", act: warned, fx: { morale: 4 },
+        result: "{coach}님이 한참 말이 없으시다가 의자를 당겨 앉으셨다. \"힘든 건 말을 해라. 말 안 하면 모른다. 쉬는 것도 훈련이지만, 쉬는 거랑 안 나오는 건 다르다.\"" },
+      { label: "아무 말 없이 고개만 숙인다", act: warned, fx: { coach: -3 },
+        result: "\"…가 봐라.\" 문을 닫는 소리가 생각보다 크게 났다." },
+    ] },
+
+  // ── 마지막 경고 ──
+  { id: "exit_warn2", bg: "ev_coach_talk", who: "coach", cool: 1, priority: 6, trigger: s => pend(s) === 2,
+    text: s => `어젯밤 엄마가 말없이 휴대폰을 내미셨다. 통화 목록 맨 위에 '고흥FC 감독님'이 있었다.\n\n오늘 아침 감독실. {coach}님은 이번에는 앉으라는 말도 하지 않으셨다.\n\n"${why(s) === "attitude" ? "담임 선생님하고도 이야기했다. 달라진 게 없더라." : "6주 동안 봤다. 달라진 게 없더라."} 이번이 마지막이다. 다음에도 이러면 유니폼 가져와라."`,
+    choices: [
+      { label: "다시는 이런 일 없게 하겠습니다", act: warned, fx: { coach: 2, morale: -3 },
+        result: "\"그 말, 지난번에도 들었다.\" {coach}님이 출석부를 덮으셨다. \"이번엔 말 말고 보여 줘라.\"" },
+      { label: "열심히 하고 싶은데, 잘 안 돼요", act: warned, fx: { morale: 3 },
+        result: "{coach}님이 처음으로 한숨을 쉬셨다. \"그럼 일주일에 한 번만 나와라. 공 한 번 차고 가도 된다. 거기서부터 다시 하자.\"" },
+      { label: "…알겠습니다", act: warned, fx: { morale: -2 },
+        result: s => `짧은 대답. {coach}님은 더 묻지 않으셨다.${fr(s) ? " 복도 끝에서 {friend|이/가} 기다리고 있었다. 아무것도 묻지 않고 옆에서 같이 걸었다." : ""}` },
+    ] },
+
+  // ── 유니폼 반납 (퇴부) ──
+  { id: "exit_expel", bg: "ev_coach_talk", who: "coach", cool: 1, priority: 7, trigger: s => pend(s) === 3,
+    text: "감독실 책상 위에 빈 상자가 하나 놓여 있다.\n\n\"두 번 말했다.\" {coach}님 목소리는 화가 났다기보다 지쳐 있었다. \"유니폼, 내일까지 가져와라. 사물함도 비우고.\"",
+    choices: [
+      { label: "말없이 고개를 숙인다", act: s => endEarly(s, "expelled", { reason: why(s) }),
+        result: "\"…알겠습니다.\" 그 한마디가 목에서 잘 나오지 않았다." },
+      { label: "한 번만 더 기회를 주세요", act: s => endEarly(s, "expelled", { reason: why(s), begged: true }),
+        result: "\"기회는 두 번 줬다.\" {coach}님이 창밖 운동장으로 고개를 돌리셨다. \"다음 기회는 다른 데서, 네 손으로 만들어라.\"" },
+      { label: "동료들한테 인사라도 하게 해 주세요", act: s => endEarly(s, "expelled", { reason: why(s), farewell: true }),
+        result: "\"그래. 그건 해라.\" 라커룸 문을 열자 떠들던 소리가 뚝 끊겼다." },
+    ] },
+
+  // ── 그만두기 권유 (감독님 면담) ──
+  { id: "exit_quit", bg: s => talk(s)?.why === "year" ? "ev_coach_talk" : "ev_bench", who: "coach", cool: 1, priority: 5, trigger: s => !!talk(s) && talk(s).why !== "think" && !pend(s),
+    text: s => {
+      const t = talk(s), again = slumpInfo(s).talks > 0 ? "\"지난번에 한 번만 더 해 보겠다고 했지.\" " : "";
+      if (t.why === "year") return `새 학년 첫 주, {coach}님과 한 명씩 면담하는 날. 책상 위에 지난 1년 치 기록지가 놓여 있다.\n\n${again}"중${t.grade} 공식 경기 ${t.n}경기, 평균 평점 ${t.avg.toFixed(2)}." {coach}님이 기록지를 덮으셨다.\n\n"숫자가 전부는 아니다. 그래도 이 숫자를 보고 네가 무슨 생각을 하는지는 알아야겠다. 축구, 계속할 거냐."`;
+      return `월요일 훈련이 끝나고 {coach}님이 따로 부르셨다. 다들 돌아간 운동장, 벤치에 나란히 앉았다.\n\n${again}"${t.n}경기째 평점이 6점을 못 넘는다. 너도 알지."\n\n잠깐 말이 끊긴다. "그만두라는 얘기가 아니다. 계속할지 말지, 한 번은 네 입으로 듣고 싶어서 그런다."`;
+    },
+    choices: [
+      QUIT,
+      KEEP,
+      { label: "생각할 시간을 주세요", act: s => slumpTalked(s, "think"), fx: { morale: -2 },
+        result: "\"그래. 3주 주마. 대신 그동안 훈련은 빠지지 마라.\"" },
+    ] },
+
+  // ── 3주 뒤 다시 ──
+  { id: "exit_quit_think", bg: "ev_bench", who: "coach", cool: 1, priority: 5, trigger: s => talk(s)?.why === "think" && !pend(s),
+    text: s => `3주가 지났다. 훈련이 끝나고 공을 정리하던 {coach}님이 손을 멈추고 물으셨다.\n\n"생각은 좀 해 봤냐."${frClose(s) ? "\n\n그사이 {friend|은/는} 저녁마다 운동장에 남아 패스를 받아 줬다. 이유는 한 번도 묻지 않았다." : ""}`,
+    choices: [QUIT, KEEP] },
+];
+
+return { EVENTS_EXIT };
+})();
+(__fix["data/events6.js"] || []).forEach(f => f());
+
 // ── data/events.js
 __m["data/events.js"] = (function () {
 const {CAPTAINS} = __m["data/roster.js"];
@@ -15212,10 +15487,12 @@ const {EVENTS_MORE} = __m["data/events2.js"];
 const {EVENTS_STORY} = __m["data/events3.js"];
 const {EVENTS_ORIGIN} = __m["data/events4.js"];
 const {EVENTS_NEW} = __m["data/events5.js"];
+const {EVENTS_EXIT} = __m["data/events6.js"];
 const {FINALE_EVENTS} = __m["data/finale.js"];
 const {SCHOOL_EVENTS, festivalPoemLine} = __m["data/school.js"];
 const {turnInfo} = __m["js/engine/calendar.js"];
 const {pick} = __m["js/rng.js"];
+
 
 
 
@@ -15836,6 +16113,7 @@ const EVENTS = [
   ...EVENTS_STORY,
   ...EVENTS_ORIGIN,
   ...EVENTS_NEW,          // 새 이벤트 3종 (data/events5.js)
+  ...EVENTS_EXIT,         // 퇴부 경고·그만두기 면담 (data/events6.js, §149)
   ...FINALE_EVENTS,       // 중3 마지막 경기 뒤 완장 넘기기 (data/finale.js, §141)
   ...SCHOOL_EVENTS,       // 학교 이야기: 3월 장면, 진단평가, 학부모 상담, 스승의 날, 비 오는 체육, 공결 노트, 시 쓰기 (data/school.js, §142)
 ];
@@ -16568,8 +16846,10 @@ const {CAPTAINS, STAFF} = __m["data/roster.js"];
 const {INJURIES, injure} = __m["js/engine/injury.js"];
 const {checkTraits} = __m["js/engine/traits.js"];
 const {kickerWeekly} = __m["js/engine/kicker.js"];
+const {exitWeekly} = __m["js/engine/exit.js"];
 const {normal, chance, clamp, int, weighted, range} = __m["js/rng.js"];
 // 한 주 진행: 행동 → 경기 → 시험 → 부상 → 학업 체크 → 다음 주
+
 
 
 
@@ -16710,7 +16990,7 @@ function beginWeek(state) {
   state.history.push({ turn: info.turn, acts: chosen.map(a => a.id) });
   if (state.history.length > 12) state.history.shift();
   const fx = currentFixture(state);
-  return { info, fx, report, before, coachBefore, mailStart, chosen, risk, didSchool, didTeam, rehab, sprint };
+  return { info, fx, report, before, coachBefore, mailStart, chosen, risk, didSchool, didTeam, rehab, sprint, injured: !!p.condition.injury };
 }
 
 // 2부: 경기 결과를 받아 시험·부상·학업·다음 주 처리
@@ -16827,6 +17107,7 @@ function endWeek(state, ctx, matchResult) {
     finaleWeekly(state, next);                      // 중3 11월 소집·예비 고1 소식 (§141)
     birthdayWeek(state, next);
     goalsWeekly(state, next);
+    exitWeekly(state, info, next, { ...ctx, injured: ctx.injured || !!report.injury }, matchResult);   // 퇴부 경고·그만두기 면담 (§149)
     rollEvent(state);
     detailMeeting(state, next);                    // 세부 포지션 면담 (다른 이야기가 없는 주에)
     nemesisWeekly(state, next);                    // 다른 학교 맞수 (지역 → 전국)
@@ -23483,8 +23764,8 @@ const ACHIEVEMENTS = [
   { id: "bench_captain", icon: "🪑", label: "벤치에서 주장까지", desc: "중1 선발 30% 미만에서 주장이 된다", check: s => !!s.flags.captain && g1StartRatio(s) < 0.3 },
   { id: "number_10", icon: "👕", label: "등번호 10번", desc: "10번을 단다", check: s => s.player.number === 10 || !!s.player.numberHistory?.some(h => h.number === 10) },
   { id: "ovr_80", icon: "💪", label: "에이스의 몸", desc: "종합 능력치 80", check: s => ovr(s.player) >= 80 },
-  { id: "no_injury", icon: "🩹", label: "3년 무부상", desc: "한 번도 다치지 않고 졸업", check: (s, c) => c.end && !(s.record.injuryWeeks > 0) },
-  { id: "scholar", icon: "📚", label: "우등생", desc: "학업 80 이상으로 졸업", check: (s, c) => c.end && s.player.stats.student.academic >= 80 },
+  { id: "no_injury", icon: "🩹", label: "3년 무부상", desc: "한 번도 다치지 않고 졸업", check: (s, c) => c.end && !s.career?.early && !(s.record.injuryWeeks > 0) },
+  { id: "scholar", icon: "📚", label: "우등생", desc: "학업 80 이상으로 졸업", check: (s, c) => c.end && !s.career?.early && s.player.stats.student.academic >= 80 },
   { id: "pro_youth", icon: "🏟️", label: "프로의 문", desc: "프로 유스팀에 입단한다", check: s => s.career?.school?.tier === "proYouth" },
   // ── 이야기 ──
   { id: "parents", icon: "🍙", label: "효자", desc: "부모님 장면 여섯 개를 모두 본다", check: s => seen(s, ["p_lunchbox", "p_dad_car", "p_mom_stands", "p_dad_injury", "p_mom_note", "p_admission"]) },
@@ -23496,7 +23777,7 @@ const ACHIEVEMENTS = [
   // ── 여러 판 ──
   { id: "endings_5", icon: "🎬", label: "다섯 갈래 길", desc: "서로 다른 엔딩 다섯 개", check: (s, c) => (c.endings || []).length >= 5 },
   { id: "endings_all", icon: "👑", label: "모든 길", desc: `엔딩 ${ENDINGS.length}개를 모두 본다`, check: (s, c) => ENDINGS.every(e => (c.endings || []).includes(e.id)) },
-  { id: "three_pos", icon: "🔄", label: "멀티 플레이어", desc: "공격수·미드필더·수비수로 각각 졸업한다", check: (s, c) => ["FW", "MF", "DF"].every(p => (c.hall || []).some(h => h.position === p)) },
+  { id: "three_pos", icon: "🔄", label: "멀티 플레이어", desc: "공격수·미드필더·수비수로 각각 졸업한다", check: (s, c) => ["FW", "MF", "DF"].every(p => (c.hall || []).some(h => h.position === p && !h.early)) },
 ];
 
 // 아직 없는 업적 가운데 이번에 새로 달성한 것들
@@ -23547,7 +23828,7 @@ function addHallCard(state, ending, c) {
     ending: ending.id, endingTitle: ending.title, grade: ending.grade,
     apps: r.apps, goals: r.goals, assists: r.assists, rating: rated.length ? Math.round(rated.reduce((a, b) => a + b, 0) / rated.length * 100) / 100 : null,
     school: c.schoolName, captain: !!state.flags.captain, medal: bestJnMedal(state), jnTimes: jnTimes(state) || 0, nt: !!state.flags.nationalTeam,
-    titles: r.titles.length, ovr: c.ovr,
+    titles: r.titles.length, ovr: c.ovr, ...(c.early ? { early: c.early, earlyWhen: c.earlyWhen } : {}),
   });
   write(HALL, hall.slice(0, 60));
 }
@@ -23579,7 +23860,7 @@ function hallModal() {
         <div class="hc-top"><b>${esc(h.name)}</b><span class="pos-tag ${h.position}">${h.position}</span><span class="mute">${esc(h.numbers.join(" → "))}번</span></div>
         <div class="hc-end"><span class="gal-grade ${g.cls || ""}">${esc(g.label || h.grade)}</span>${esc(h.endingTitle)}</div>
         <div class="hc-stats num">${h.apps}경기 ${h.goals}골 ${h.assists}도움${h.rating ? ` · 평점 ${h.rating.toFixed(2)}` : ""} · 능력치 ${h.ovr}</div>
-        <div class="hc-school mute">진학: ${esc(h.school)} · ${esc(h.at)}</div>
+        <div class="hc-school mute">${h.early ? `${esc(h.earlyWhen || "")} ${h.early === "quit" ? "그만둠" : "퇴부"}` : `진학: ${esc(h.school)}`} · ${esc(h.at)}</div>
         ${tags.length ? `<div class="hc-tags">${tags.map(t => `<span class="chip">${esc(t)}</span>`).join("")}</div>` : ""}
       </div></article>`;
   }).join("")}</div>` : `<p class="mute hall-empty">아직 졸업한 선수가 없습니다. 3년을 마치면 이곳에 선수 카드가 남습니다.</p>`;
@@ -23845,7 +24126,7 @@ function showEnding(app) {
   const g = GRADE_INFO[ending.grade];
   const p = state.player;
   const recap = [
-    ["진학", c.schoolName], ["최종 능력치", c.ovr], ["키", `${c.height.toFixed(1)}cm`],
+    c.early ? ["축구부", `${c.earlyWhen} ${c.early === "quit" ? "그만둠" : "퇴부"}`] : ["진학", c.schoolName], ["최종 능력치", c.ovr], ["키", `${c.height.toFixed(1)}cm`],
     ["통산", `${c.apps}경기 ${c.goals}골 ${c.assists}도움`], ["등번호", p.numberHistory.map(h => h.number).join(" → ")],
     ["우승", c.titles.length ? c.titles.map(t => t.name).join(", ") : "없음"],
     ...finaleRecap(state),
@@ -23863,6 +24144,7 @@ function showEnding(app) {
       <div class="end-face">${img(faceOf(p, 3), p.name)}</div>
       <p class="end-story" id="story"></p>
       ${ending.later ? `<div class="end-later" id="later" hidden><span class="eyebrow">5년 후</span><p>${esc(ending.later(c))}</p></div>` : ""}
+      ${ending.hint ? `<div class="end-later end-hint" id="hint" hidden><span class="eyebrow">다시 한다면</span><p>${esc(ending.hint(c))}</p></div>` : ""}
       <div class="end-letter" id="letter" hidden><span class="eyebrow">LETTER</span><p>${esc(teacherLetter(state))}</p></div>
       <dl class="end-recap" id="recap" hidden>${recap.map(([k, v]) => `<dt>${k}</dt><dd>${esc(v)}</dd>`).join("")}</dl>
       <div class="end-btns" id="eb" hidden>
@@ -23877,16 +24159,16 @@ function showEnding(app) {
   const textAll = text + finaleStory(state, ending.id);   // 중3 겨울 한 줄 (§141)
   const reduce = matchMedia("(prefers-reduced-motion: reduce)").matches;
   let n = 0;
-  const finish = () => { story.textContent = textAll; const lt = app.root.querySelector("#later"); if (lt) lt.hidden = false; for (const k of ["#letter", "#recap", "#eb"]) { const el = app.root.querySelector(k); if (el) el.hidden = false; } };   // 엔딩 화면을 떠난 뒤 불려도 오류 없이
+  const finish = () => { story.textContent = textAll; const lt = app.root.querySelector("#later"); if (lt) lt.hidden = false; for (const k of ["#hint", "#letter", "#recap", "#eb"]) { const el = app.root.querySelector(k); if (el) el.hidden = false; } };   // 엔딩 화면을 떠난 뒤 불려도 오류 없이
   const t = setInterval(() => { n += 2; story.textContent = textAll.slice(0, n); if (n >= textAll.length) { clearInterval(t); finish(); } }, reduce ? 1 : 32);
   app.root.querySelector(".ending").addEventListener("click", e => { if (!e.target.closest("button")) { clearInterval(t); finish(); } });
   app.root.querySelector("[data-gallery]").addEventListener("click", () => galleryModal());
-  app.root.querySelector("[data-title]").addEventListener("click", () => showFinale(app));
+  app.root.querySelector("[data-title]").addEventListener("click", () => showFinale(app, c.early));
   setTimeout(() => { try { checkAchievements(app, { end: true }); } catch (e) { console.warn(e); } }, 1500);
 }
 
 // 마지막 화면: 예전 시작 그림(바다 너머 발사체를 보는 아이) 위에 짧은 맺음말. 처음 화면과 짝이 됨 (§83)
-function showFinale(app) {
+function showFinale(app, early = null) {
   const name = app.state?.player?.name || "";
   app.view = "finale";
   app.root.innerHTML = `<div class="finale">
@@ -23894,8 +24176,9 @@ function showFinale(app) {
     <div class="finale-text">
       <span class="eyebrow">THE END</span>
       <h1>고흥FC 드림</h1>
-      <p>${esc(name)}의 중학교 3년이 끝났다.</p>
-      <p class="mute">바다 너머로 오늘도 뭔가가 올라간다.<br>이번엔 네 차례다.</p>
+      ${early ? `<p>${esc(name)}의 축구부 이야기는 여기서 멈췄다.</p>
+      <p class="mute">바다 너머로 오늘도 뭔가가 올라간다.<br>다른 길에서도, 네 차례는 온다.</p>` : `<p>${esc(name)}의 중학교 3년이 끝났다.</p>
+      <p class="mute">바다 너머로 오늘도 뭔가가 올라간다.<br>이번엔 네 차례다.</p>`}
     </div>
     <button class="btn btn-kit finale-btn" data-title>처음으로</button></div>`;
   app.root.querySelector("[data-title]").addEventListener("click", () => app.toTitle());
@@ -24225,7 +24508,11 @@ const app = {
   eventChain(done) {
     const s = this.state;
     if (!s?.pendingEvent) { done(); return; }
-    eventModal(this, () => { this.saveTo("auto"); this.render(); this.eventChain(done); });
+    eventModal(this, () => {
+      this.saveTo("auto");
+      if (s.finished) { showEnding(this); return; }   // 퇴부·그만두기: 졸업 전에 이 자리에서 엔딩 (§149)
+      this.render(); this.eventChain(done);
+    });
   },
   summary() { return summaryOf(this.state, turnInfo(this.state)); },
   saveTo(where) { return saveTo(where, this.state, this.summary()); },
