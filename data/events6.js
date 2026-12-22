@@ -33,7 +33,7 @@ export const EVENTS_EXIT = [
     ] },
 
   // ── 마지막 경고 ──
-  { id: "exit_warn2", bg: "ev_coach_talk", who: "coach", cool: 1, priority: 6, trigger: s => pend(s) === 2,
+  { id: "exit_warn2", bg: "ev_exit_phone", who: "coach", cool: 1, priority: 6, trigger: s => pend(s) === 2,
     text: s => `어젯밤 엄마가 말없이 휴대폰을 내미셨다. 통화 목록 맨 위에 '고흥FC 감독님'이 있었다.\n\n오늘 아침 감독실. {coach}님은 이번에는 앉으라는 말도 하지 않으셨다.\n\n"${why(s) === "attitude" ? "담임 선생님하고도 이야기했다. 달라진 게 없더라." : "6주 동안 봤다. 달라진 게 없더라."} 이번이 마지막이다. 다음에도 이러면 유니폼 가져와라."`,
     choices: [
       { label: "다시는 이런 일 없게 하겠습니다", act: warned, fx: { coach: 2, morale: -3 },
@@ -45,7 +45,7 @@ export const EVENTS_EXIT = [
     ] },
 
   // ── 유니폼 반납 (퇴부) ──
-  { id: "exit_expel", bg: "ev_coach_talk", who: "coach", cool: 1, priority: 7, trigger: s => pend(s) === 3,
+  { id: "exit_expel", bg: "ev_exit_box", who: "coach", cool: 1, priority: 7, trigger: s => pend(s) === 3,
     text: "감독실 책상 위에 빈 상자가 하나 놓여 있다.\n\n\"두 번 말했다.\" {coach}님 목소리는 화가 났다기보다 지쳐 있었다. \"유니폼, 내일까지 가져와라. 사물함도 비우고.\"",
     choices: [
       { label: "말없이 고개를 숙인다", act: s => endEarly(s, "expelled", { reason: why(s) }),

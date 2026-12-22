@@ -633,6 +633,8 @@ body:has(#modal-root .backdrop) .fs-btn { opacity: 0; pointer-events: none; }
   img[data-name="ending_choice"] { object-position: 31% 50%; }
   img[data-name="ending_study"] { object-position: 80% 50%; }
   img[data-name="ending_model"] { object-position: 72% 50%; }
+  img[data-name="ending_quit"] { object-position: 30% 50%; }
+  img[data-name="ending_uncrowned"] { object-position: 58% 50%; }
   img[data-name="title"] { object-position: 50% 50%; }
 }
 
