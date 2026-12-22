@@ -10,7 +10,7 @@
 const batchim = w => { const c = String(w).charCodeAt(String(w).length - 1); return c >= 0xAC00 && c <= 0xD7A3 && (c - 0xAC00) % 28 !== 0; };
 
 export const ENDINGS = [
-  { id: "expelled", grade: "D", title: "반납한 유니폼", img: "bg_locker", early: true,
+  { id: "expelled", grade: "D", title: "반납한 유니폼", img: "ending_expelled", early: true,
     cond: c => c.early === "expelled",
     story: c => `${c.earlyWhen}. 유니폼을 개어 감독실 책상 위에 올려놓았다. 등번호 ${c.number}번이 맨 위로 오게.\n\n감독님은 한참 보고만 계셨다. "몇 번을 불렀는데." 그 말이 다였다.\n\n${c.earlyFarewell ? `라커룸에서 동료들에게 고개를 숙였다. 아무도 뭐라고 하지 않았다. ${c.friendName ? `${c.friendName}만 끝까지 손을 흔들었다.` : "누군가 끝까지 손을 흔들었다."}\n\n` : c.earlyBegged ? "한 번만 더, 라는 말은 감독실 문을 닫고 나서야 다시 떠올랐다. 그 말을 할 기회는 두 번 있었다.\n\n" : ""}교문을 나서는데 운동장에서 휘슬이 울렸다. 뛰어갈 뻔했다.`,
     later: c => `스무 살, 동네 풋살장. 퇴근한 아저씨들 사이에서 공을 찬다. 몸이 기억하는 건 생각보다 많다.\n\n가끔 휴대폰으로 고흥FC 경기 소식을 찾아본다. 지금 ${c.number}번을 단 아이는 처음 보는 이름이다.\n\n그날 감독실에서 고개를 한 번만 더 들었으면 어땠을까. 그 생각은 요즘 조금 덜 한다.`,
@@ -18,7 +18,7 @@ export const ENDINGS = [
       ? `감독 신뢰와 생활태도가 함께 바닥이었다. 수행평가 준비나 학교 활동으로 생활태도를 45 위로, 단체 훈련으로 감독 신뢰를 35 위로 올렸다면 경고는 거기서 멈췄다.`
       : `경고는 두 번 있었다. 경고를 받은 뒤 6주 동안, 일주일에 한 칸이라도 개인 훈련이나 단체 훈련을 넣었다면 유니폼은 그대로 사물함에 걸려 있었다. 다친 주와 시험 주는 세지 않았다.` },
 
-  { id: "quit", grade: "D", title: "내려놓은 축구화", img: "ev_boots", early: true,
+  { id: "quit", grade: "D", title: "내려놓은 축구화", img: "ending_quit", early: true,
     cond: c => c.early === "quit",
     story: c => `${c.earlyWhy === "year" && c.earlyAvg != null ? `중${c.earlyYearGrade} 한 해 공식 경기 평균 평점 ${Number(c.earlyAvg).toFixed(2)}. 새 학년을 앞두고, 축구를 그만두기로 했다.` : `${c.earlyWhen}. ${c.earlyN ? `${c.earlyN}경기 연속 평점 6점을 넘지 못한 끝에` : "평점 6점을 넘지 못하는 경기가 이어진 끝에"} 축구를 그만두기로 했다.`}\n\n축구화를 신발장 맨 위 칸에 올려놓았다. 손은 닿는데, 꺼낼 일은 없을 것 같다.\n\n학교 끝나고 곧장 집에 가는 길이 이렇게 짧은 줄 몰랐다.${c.earlyThought ? " 3주 동안 고민하고 내린 결정이니까, 후회는 하지 않기로 했다." : ""}${c.friendName ? ` ${c.friendName}${batchim(c.friendName) ? "이" : "가"} 가끔 경기 결과를 문자로 보내온다. 답장은 늘 짧다. "ㅊㅋ"` : ""}\n\n운동장 옆을 지날 때면 아직 걸음이 느려진다.`,
     later: c => `고등학교 2학년 체육 시간. 반 대항 축구에서 공이 굴러왔다. 생각보다 발이 먼저 나갔다.\n\n"너 축구 해 봤냐?" 체육 선생님이 물으셨다. "중학교 때 조금요."\n\n그날 저녁, 신발장 맨 위 칸에서 그 축구화를 꺼내 봤다. 작아서 발이 들어가지 않았다. 그래도 한참을 들고 앉아 있었다.`,
@@ -41,7 +41,7 @@ export const ENDINGS = [
     story: c => `${c.schoolName}의 하얀 훈련복을 받았다. 가슴에 프로 구단 엠블럼이 박혀 있다.\n\n중학교 3년 동안 ${c.apps}경기, ${c.goals}골. 숫자보다 오래 남는 건 비 오는 날 혼자 남아 찼던 슈팅들이다.\n\n이제부터는 매일이 시험이다.`,
     later: c => `프로 2군 경기장. 관중석은 듬성듬성하지만 맨 앞줄 아저씨 목소리는 크다. 아빠다.\n\n아직 1군 명단에 오른 적은 없다. 대신 한 번도 훈련에 늦은 적이 없다.\n\n코치가 그 이야기를 감독에게 했다는 소문이 돈다.` },
 
-  { id: "uncrowned", grade: "H", title: "무관의 에이스", img: "bg_stadium",
+  { id: "uncrowned", grade: "H", title: "무관의 에이스", img: "ending_uncrowned",
     cond: c => c.noCrown && c.apps >= 40 && c.g3StartRatio >= 0.7 && (c.g3Rating >= 7.85 || (c.awards.length >= 4 && c.g3Rating >= 7.6)),
     story: c => `경기 기록지 맨 윗줄에는 늘 ${c.name}의 이름이 있었다. ${c.leagueTitles ? `주말리그 트로피는 ${c.leagueTitles}번 들어 봤다. 그래도 전국대회 정상에는 끝내 서지 못했다.` : "우승 사진에는 한 번도 서 보지 못했다."}\n\n3년 동안 ${c.apps}경기 ${c.goals}골 ${c.assists}도움. 트로피 대신 남은 건 전국대회에서 만난 상대 팀 감독들이 경기 뒤에 건넨 악수였다. "너 몇 학년이냐."\n\n${c.tier === "general" ? "봄에는 축구부 대신 교실로 간다. 그래도 그 악수들은 잊히지 않는다." : `${c.schoolName}에서는 사진 한가운데에 서 볼 생각이다.`}`,
     later: c => `대학 리그 결승. 종료 휘슬이 울리자 동료들이 한꺼번에 달려들었다. 처음으로 맨 아래 깔려 봤다.\n\n누군가 트로피를 머리 위로 들어 올렸다. 손을 뻗으니 손잡이 한쪽이 닿았다. 생각보다 차가웠다.\n\n관중석에서 낯익은 얼굴 하나가 박수를 치고 있었다. 중학교 때 악수를 건네던 상대 팀 감독님이다.` },
