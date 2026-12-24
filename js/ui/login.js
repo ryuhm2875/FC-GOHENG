@@ -20,7 +20,7 @@ export function renderLogin(root, { onLogin, onSignupView = null, notice = "" })
     <p class="gate-msg" role="status" aria-live="polite">${esc(notice)}</p>
     ${onSignupView ? `<button class="btn btn-ghost btn-wide gate-join" type="button" data-join>처음이에요 · 가입하기</button>` : ""}
     <button class="linkbtn gate-teacher" type="button" data-teacher>선생님 로그인 (이메일)</button>
-    <p class="gate-note">로그인하면 게임 진행 기록이 서버에 저장되어, 다른 기기에서도 이어서 할 수 있습니다.<br>비밀번호를 잊었으면 선생님께 말씀드리세요.</p>`);
+    <p class="gate-note">로그인하면 매주 자동 저장된 진행이 서버에도 올라가, 다른 기기에서도 이어서 할 수 있습니다. 엔딩 도감과 업적은 플레이한 기기에 남습니다.<br>비밀번호를 잊었으면 선생님께 말씀드리세요.</p>`);
   const form = root.querySelector(".gate-form"), msg = root.querySelector(".gate-msg"), btn = form.querySelector("button");
   form.sid.focus();
   root.querySelector("[data-join]")?.addEventListener("click", () => onSignupView());
@@ -62,7 +62,7 @@ export function renderSignup(root, { onSignup, onBack }) {
     </form>
     <p class="gate-msg" role="status" aria-live="polite"></p>
     <button class="linkbtn gate-teacher" type="button" data-back>이미 가입했어요 · 로그인</button>
-    <p class="gate-note">가입하면 게임 진행 기록이 서버에 저장되어, 다른 기기에서도 이어서 할 수 있습니다.<br>비밀번호는 잊지 않게 적어 두세요. 잊으면 선생님께 말씀드리세요.</p>`);
+    <p class="gate-note">가입하면 매주 자동 저장된 진행이 서버에도 올라가, 다른 기기에서도 이어서 할 수 있습니다. 엔딩 도감과 업적은 플레이한 기기에 남습니다.<br>비밀번호는 잊지 않게 적어 두세요. 잊으면 선생님께 말씀드리세요.</p>`);
   const form = root.querySelector(".gate-form"), msg = root.querySelector(".gate-msg"), btn = form.querySelector("button");
   form.sid.focus();
   root.querySelector("[data-back]").addEventListener("click", () => onBack());

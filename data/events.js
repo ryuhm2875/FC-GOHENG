@@ -167,7 +167,7 @@ export const EVENTS = [
     choices: [
       { label: "솔직하게 부족했다고 말한다", fx: { coach: 4, s: { "student.attitude": 1 } }, result: "\"알면 됐다. 내일부터 보여 줘라.\"" },
       { label: "출전 기회를 달라고 한다", fx: { coach: -2, s: { "mental.confidence": 1 } }, result: "\"기회는 훈련에서 만드는 거다.\" 감독님은 그 말만 하셨다." },
-      { label: "\"팀을 위해 제가 뭘 하면 될까요\"", req: { "rel.coach": 65 }, fx: { s: { "mental.teamwork": 0.5 }, coach: 3 },
+      { label: "\"팀을 위해 제가 뭘 하면 될까요\"", req: { "mental.teamwork": 55 }, fx: { s: { "mental.teamwork": 0.5 }, coach: 3 },
         result: "감독님이 한참 나를 보셨다. \"그 질문을 하는 놈이 몇 없다.\" 수첩에 뭔가를 적으셨다." },
     ] },
   { id: "video_analysis", bg: "ev_video", who: "assistant", cond: s => s.record.apps >= 3 && lastMatch(s)?.minutes > 0,
@@ -576,14 +576,14 @@ export const EVENTS = [
       { label: "나중에 읽는다", fx: { teacher: -1 }, result: "책은 가방 속에서 한 달을 보냈다. 선생님은 아무 말도 안 하셨다." },
     ] },
   // 계절독서: 봄·가을에 한 번쯤 (§47)
-  { id: "reading_spring", bg: "ev_reading_spring", school: true, who: "narr", cool: 40, weight: 1.5, when: { months: [4, 5] },
+  { id: "reading_spring", bg: "ev_reading_spring", school: true, who: "narr", cool: 40, weight: 1.5, when: { months: [4] },
     text: "계절독서 시간. 오늘은 운동장 가 벚나무 아래에 돗자리를 깔고 읽는다. 꽃잎이 자꾸 책장 위로 떨어진다.",
     choices: [
       { label: "끝까지 읽는다", fx: { s: { "student.academic": 1, "mental.focus": 1 } }, result: "마지막 장을 덮었는데 종이 쳤다. 머리가 맑아진 기분이었다." },
       { label: "축구 책만 골라 읽는다", fx: { s: { "position": 0.4 }, morale: 3 }, result: "어느 선수가 쓴 훈련 일지였다. 오늘 밤에 하나 따라 해 보기로 했다." },
       { label: "책을 얼굴에 덮고 잔다", fx: { fatigue: -6, s: { "student.academic": -0.5 } }, result: "꿀잠이었다. 깨 보니 머리 위에 꽃잎이 잔뜩 앉아 있었다." },
     ] },
-  { id: "reading_autumn", bg: "ev_reading_autumn", school: true, who: "narr", cool: 40, weight: 1.5, when: { months: [9, 10, 11] },
+  { id: "reading_autumn", bg: "ev_reading_autumn", school: true, who: "narr", cool: 40, weight: 1.5, when: { months: [10, 11] },
     text: "가을 계절독서. 단풍나무 아래 돗자리에 반 아이들이 흩어져 앉았다. 누가 축구 책 한 권을 슬쩍 밀어 준다.",
     choices: [
       { label: "끝까지 읽는다", fx: { s: { "student.academic": 1, "mental.focus": 1 } }, result: "마지막 장을 덮었는데 종이 쳤다. 머리가 맑아진 기분이었다." },

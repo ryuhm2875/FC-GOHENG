@@ -329,7 +329,7 @@ export function finaleMeeting(state, fx) {
       { label: "후배들 한 명 한 명과 주먹을 맞댄다", who: "assist", reply: "…그래. 오늘은 그런 날이다. 가자.",
         buff: { tag: "pass", bonus: 0.03, label: "패스 선택 성공률 +3%p" }, fx: { s: { "mental.teamwork": 0.3 } } },
       { label: "말없이 운동장을 한 바퀴 돈다", who: "coach", reply: "다 봤다. 오늘은 네 마음대로 해라.",
-        buff: { tag: "shoot", bonus: 0.025, label: "슈팅 선택 성공률 +2.5%p" }, fx: { s: { "mental.composure": 0.3 } } },
+        buff: { tag: "shoot", bonus: 0.025, label: "슈팅 선택 성공률 +2.5%p" }, fx: { s: { "mental.focus": 0.3 } } },
     ];
     return { lines: L, card, choices, coach: "김 감독", assistant: "정 코치" };
   }

@@ -48,7 +48,7 @@ function traitsOf(state, rec) {
     const [v, hi, lo, word] = per;
     c.push({ id: "rec", label: `경기당 ${word}`, score: v >= hi ? 1.4 : v <= lo ? -1.2 : 0,
       good: `최근 ${rec.games}경기 ${word} ${pos === "DF" ? rec.stops : pos === "FW" ? rec.goals : rec.goals + rec.assists}개: 결과로 보여 주는 선수`,
-      bad: `최근 ${rec.games}경기 ${word}가 적음: 경기에서 보여 주는 장면이 더 필요함` });
+      bad: `최근 ${rec.games}경기 ${word}${word === "공격 포인트" ? "가" : "이"} 적음: 경기에서 보여 주는 장면이 더 필요함` });
     if (rec.avg != null) c.push({ id: "avg", label: "평균 평점", score: (rec.avg - 6.8) * 2,
       good: `최근 평균 평점 ${rec.avg.toFixed(2)}: 기복이 적음`, bad: `최근 평균 평점 ${rec.avg.toFixed(2)}: 경기마다 기복이 있음` });
   }

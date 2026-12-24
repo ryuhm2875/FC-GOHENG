@@ -1894,7 +1894,7 @@ export const PLAYS = [
   { id: "wingdribble", weight: 2, finish: "shot", steps: [
     { who: "MF", at: [60, "W"], t: ["측면의 {a|이/가} 수비와 1 대 1로 마주 섰다.", "{a|이/가} 터치라인 쪽에서 공을 잡는다."] },
     { who: "MF", at: [90, "W"], same: true, t: ["{a|이/가} 헛다리 한 번에 수비를 제쳤다! 엔드라인까지!", "{a|이/가} 속도로 수비를 따돌린다!"] },
-    { who: "FW", at: [93, "C"], t: ["낮게 깔아 준 크로스, {a|이/가} 달려든다!", "{a} 앞으로 땅볼 크로스!"] },
+    { who: "FW", at: [93, "C"], t: ["엔드라인에서 올린 크로스, {a|이/가} 달려든다!", "{a} 앞으로 크로스!"] },
   ] },
   { id: "behind", weight: 2, finish: "shot", steps: [
     { who: "DF", at: [30, "H"], t: ["{a|이/가} 고개를 들어 상대 수비 뒤를 본다.", "{a|이/가} 공을 잡고 앞을 살핀다. 상대 라인이 높다."] },
@@ -2169,7 +2169,7 @@ export const ME_IN_PLAY = {
 export const PREMATCH = [
   { who: "coach", when: "start", tag: "pass", t: "오늘은 측면으로 벌려라. 가운데는 상대가 다섯 명이나 서 있다." },
   { who: "coach", when: "start", tag: "defend", t: "상대 에이스가 공 잡으면 무조건 둘이 붙는다. 그 선수만 묶으면 이 팀은 아무것도 못 한다." },
-  { who: "coach", when: "start", tag: "shoot", t: "골키퍼가 앞으로 많이 나와 있는 스타일이다. 멀리서도 노려 봐라." },
+  { who: "coach", when: "start", tag: "shoot", gk: ["sweeper"], t: "골키퍼가 앞으로 많이 나와 있는 스타일이다. 멀리서도 노려 봐라." },
   { who: "assistant", when: "start", tag: "physical", t: "오늘 상대는 몸으로 부딪쳐 온다. 공 오기 전에 몸부터 넣고 받아라." },
   { who: "assistant", when: "start", tag: "safe", t: "첫 10분은 쉽게 가자. 공 한 번 뺏기면 흐름 내준다." },
   { who: "coach", when: "bench", t: "벤치라고 경기 안 보면 안 된다. 상대 왼쪽 풀백 움직임 계속 봐 둬라. 들어가면 써먹게." },
@@ -2186,7 +2186,7 @@ export const PREMATCH = [
   { who: "coach", when: "start", tag: "physical", t: "상대가 몸으로 밀고 들어온다. 첫 번째 부딪힘에서 밀리면 경기 내내 밀린다." },
   { who: "coach", when: "start", tag: "safe", t: "무리하지 마라. 쉽게 쉽게. 실수만 안 하면 우리가 이기는 경기다." },
   { who: "assistant", when: "start", tag: "pass", t: "상대 미드필더가 공 잡으면 등 돌린다. 그 순간 앞으로 찔러 줘." },
-  { who: "assistant", when: "start", tag: "shoot", t: "상대 골키퍼가 키가 작다. 높은 쪽 구석, 기억해." },
+  { who: "assistant", when: "start", tag: "shoot", gk: ["reflex", "steady"], t: "상대 골키퍼가 키가 작다. 높은 쪽 구석, 기억해." },
   { who: "assistant", when: "start", tag: "defend", t: "역습 맞으면 일단 늦춰. 혼자 뛰어들지 말고 동료 기다려." },
   { who: "assistant", when: "start", tag: "dribble", t: "공 잡으면 고개 먼저 들고. 앞이 비면 그냥 치고 가." },
   { who: "coach", when: "sub", tag: "dribble", t: "들어가면 바로 템포 올려라. 상대 다리가 무거울 때다." },
@@ -2211,8 +2211,8 @@ export const PREMATCH = [
   { who: "coach", when: "star", tag: "pass", t: "상대가 너만 본다. 그럼 너 말고 다른 애가 비겠지. 그걸 이용해." },
   { who: "assistant", when: "star", tag: "shoot", t: "수비 둘이 붙어도 너는 슈팅 각 나온다. 주눅 들지 마." },
   // ── 추가 지시 ──
-  { who: "coach", when: "start", tag: "shoot", t: "오늘 골키퍼 발이 느리다. 낮게, 구석으로. 높이 띄우지 마라." },
-  { who: "assistant", when: "start", tag: "shoot", t: "박스 밖에서도 한 번씩 때려 봐. 저 팀 수비는 나와서 막지를 않더라." },
+  { who: "coach", when: "start", tag: "shoot", gk: ["aerial", "steady"], t: "오늘 골키퍼 발이 느리다. 낮게, 구석으로. 높이 띄우지 마라." },
+  { who: "assistant", when: "start", tag: "shoot", gk: ["reflex", "sweeper", "aerial"], t: "박스 밖에서도 한 번씩 때려 봐. 저 팀 수비는 나와서 막지를 않더라." },
   { who: "coach", when: "start", tag: "pass", t: "공 받기 전에 다음 패스를 정해 둬라. 받고 나서 생각하면 늦는다." },
   { who: "assistant", when: "start", tag: "pass", t: "오늘은 측면으로 벌렸다가 가운데로 찌르는 거. 연습한 대로만 해." },
   { who: "coach", when: "start", tag: "dribble", t: "1 대 1에서 뒤로 돌리는 거 금지다. 오늘은 한 번씩 부딪쳐 봐라." },
@@ -2231,7 +2231,7 @@ export const PREMATCH = [
   { who: "coach", when: "big", tag: "pass", t: "큰 경기일수록 공을 쉽게 차라. 어려운 패스는 연습 때 실컷 했다." },
   { who: "assistant", when: "big", tag: "defend", t: "관중 많다고 들뜨지 마. 수비는 소리 지르면서 해. 관중보다 크게." },
   { who: "coach", when: "ko", tag: "shoot", t: "토너먼트는 찬스가 많이 안 온다. 하나 오면 그게 마지막이라고 생각하고 차." },
-  { who: "assistant", when: "ko", tag: "physical", t: "연장까지 갈 수도 있다. 체력 아끼면서, 그래도 경합은 다 이겨." },
+  { who: "assistant", when: "ko", tag: "physical", t: "승부차기까지 갈 수도 있다. 체력 아끼면서, 그래도 경합은 다 이겨." },
   { who: "coach", when: "hs", tag: "dribble", t: "고등학교 감독님은 1 대 1을 본다. 한 번은 자신 있게 붙어 봐라." },
   { who: "assistant", when: "hs", tag: "safe", t: "형들 상대로 실수 안 하는 것만 보여도 충분하다. 차분하게." },
   { who: "assistant", when: "tired", tag: "safe", t: "다리 무거우면 머리를 써라. 뛰는 양보다 서 있는 위치다." },

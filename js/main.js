@@ -82,7 +82,7 @@ const app = {
     this.go("home");
     this.toast("불러왔습니다");
     if (state.finished) { showEnding(this); return; }
-    if (state.pending) this.pendingFlow(() => this.render());
+    if (state.pending) this.pendingFlow(() => { this.saveTo("auto"); this.eventChain(() => this.render()); });   // 번호·진학을 고른 뒤 그 주 이야기까지 이어서
     else if (state.pendingEvent) this.eventChain(() => this.render());
   },
   // 남은 이벤트를 차례로 보여 줌 (같은 주 두 번째 이야기까지)
@@ -326,7 +326,7 @@ function renderTitle(app) {
   r.querySelector("[data-admin]")?.addEventListener("click", e => e.stopPropagation());   // 선생님 계정: 관리자 페이지로 (같은 로그인으로 바로)
   r.querySelector("[data-logout]")?.addEventListener("click", async e => {
     e.stopPropagation();
-    if (!(await ask("로그아웃할까요?\n진행은 서버에 저장되어 있어 다시 로그인하면 이어서 할 수 있습니다.", "로그아웃"))) return;
+    if (!(await ask("로그아웃할까요?\n자동 저장된 진행은 서버에 있어 다시 로그인하면 이어서 할 수 있습니다.\n슬롯 저장, 엔딩 도감, 업적, 기록실은 이 기기에만 남습니다.", "로그아웃"))) return;
     await pushSave(true); logout(); boot();
   });
 }
