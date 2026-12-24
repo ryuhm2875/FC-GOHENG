@@ -1,5 +1,6 @@
 // 자동 진행·경기 종료 정리
 // 경기 해설·장면 선택(match.js)에서 역할별로 나눈 모듈
+import { applyEdge, edgeRating, edgeFatigue } from "../edge.js";
 import { int, normal, chance, pick, clamp } from "../../rng.js";
 import { hasTrait, applyGain } from "../growth.js";
 import { applyResult } from "../season.js";
@@ -89,6 +90,7 @@ export function finishMatch(state, m) {
     if (p.position === "DF" && ga === 0) r += CAL.dfCS;
     if (p.position === "DF" && ga >= 3) r -= 0.2;
     if (minutes < 25) r = 6 + (r - 6) * 0.6;
+    r += edgeRating(p.position, m.my);                       // §155 미드필더: 도움과 가로채기를 모두 한 경기
     rating = Math.round(clamp(r, 4, 10) * 10) / 10;
   }
   const result = gf > ga ? "승" : gf < ga ? "패" : (shootout ? (shootout.win ? "승" : "패") : "무");
@@ -133,7 +135,7 @@ export function finishMatch(state, m) {
     rec.setPieces = (rec.setPieces || 0) + (m.my.setOk || 0) + (m.my.so === true ? 1 : 0);   // 세트피스 성공 ('세트피스 장인')
     if (mom) rec.mom = (rec.mom || 0) + 1;
     state.relations.coach = clamp(state.relations.coach + (rating - 6.6) * 0.8, 0, 100);
-    p.condition.fatigue = clamp(p.condition.fatigue + (fx.jn ? 9 : 16) * minutes / LENGTH, 0, 100);   // 소년체전은 하루 걸러 한 경기씩
+    p.condition.fatigue = clamp(p.condition.fatigue + (fx.jn ? 9 : 16) * edgeFatigue(p.position) * minutes / LENGTH, 0, 100);   // 소년체전은 하루 걸러 한 경기씩
     if (m.my.goals) applyGain(state, "mental.confidence", m.my.goals * 1.2, { raw: true });
     applyGain(state, "mental.competitive", 0.4, { raw: true });
     if (rating >= 7.5) applyGain(state, "mental.confidence", 0.5, { raw: true });
@@ -143,7 +145,7 @@ export function finishMatch(state, m) {
     + (m.onPitch ? 0 : -3) + (mom ? 5 : 0), 0, 100);
 
   const notes = applyResult(state, fx, gf, ga, { shootoutWin: shootout?.win ?? null, rating,
-    my: { goals: m.my.goals, assists: m.my.assists, ok: m.my.successes, n: m.my.decisions, pos: p.position, phys: m.physGap || 0 } });
+    my: { goals: m.my.goals, assists: m.my.assists, stops: m.my.stops || 0, ok: m.my.successes, n: m.my.decisions, pos: p.position, phys: m.physGap || 0 } });
 
   const res = {
     turn: m.turn, grade: m.grade, comp: fx.compLabel, compId: fx.comp, round: fx.round, official: fx.official,
@@ -153,6 +155,8 @@ export function finishMatch(state, m) {
     injury: m.injured || null, subbedOff: !!m.subbedOff, clutch, elementary: !!fx.elementary, ko: !!fx.ko,
     decisions: m.my.decisions, successes: m.my.successes, detail: m.detailKey || null, big: !!(fx.tournament || fx.comp === "hs"),
   };
+  const edge = applyEdge(state, { status: m.status, minutes, ga, rating, my: m.my });   // §155 포지션 강점
+  if (edge) res.edge = edge;
   if (nemesisAfter(state, fx, res, m)) res.nemesis = m.nemesisOn;                    // 맞수와의 맞대결 기록·메일
   DEV.onFinish?.(m, res);                          // 시험 도구가 경기 내용을 들여다볼 때만
   rec.matches.push(res);

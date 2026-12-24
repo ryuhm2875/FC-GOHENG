@@ -118,6 +118,16 @@ const growthTypeOf = k => GROWTH_TYPES[k] || GROWTH_TYPES[GROWTH_ALIAS[k]] || GR
 const BLOOM = { chance: 0.1, mult: [0.88, 0.97, 1.3], potential: 3, heightBonus: 3, startHeight: -2,
   heightShare: [0.08, 0.12, 0.18, 0.3, 0.24], revealAt: 3 };
 
+// 포지션 강점: 처음부터 갖고 시작하는 자리별 유리한 점 (효과 계산은 js/engine/edge.js)
+const POS_EDGE = {
+  FW: { icon: "⚽", label: "한 방", short: "교체로 들어가 골이나 도움을 올리면 감독 신뢰가 두 배로 오릅니다.",
+    list: ["교체로 들어가 골이나 도움을 올리면 감독 신뢰가 두 배로 오릅니다."] },
+  MF: { icon: "🎯", label: "경기를 읽는 눈", short: "도움과 가로채기를 함께 하면 평점이 더 오르고, 경기 뒤에 덜 지칩니다.",
+    list: ["한 경기에서 도움과 가로채기를 모두 하면 평점을 더 받습니다.", "경기를 뛰어도 피로가 15% 덜 쌓입니다.", "진학 경기에서 도움을 올리거나 공을 3번 이상 끊으면 고교 관심도가 더 오릅니다."] },
+  DF: { icon: "🛡️", label: "마지막 벽", short: "무실점으로 막을 때마다 감독 신뢰와 자신감이 오르고, 코너킥에서 골을 노립니다.",
+    list: ["60분 이상 뛰고 무실점이면 감독 신뢰와 자신감이 오릅니다.", "3경기 연속 무실점마다 고교 관심도가 오릅니다.", "우리 코너킥 때 올라가 헤더를 노리는 장면이 자주 나오고, 더 잘 들어갑니다."] },
+};
+
 // 특성. 효과는 엔진에서 id로 찾아 적용합니다.
 const TRAITS = {
   steelMental: { label: "강철 멘탈", good: true,  desc: "사기가 30 밑으로 잘 떨어지지 않습니다." },
@@ -158,6 +168,8 @@ const TRAITS = {
                desc: "교체로 들어간 경기에서 선택 성공률이 오릅니다.", bonus: { "mental.confidence": 2, "mental.competitive": 1 } },
   unsungHero:{ label: "언성 히어로", good: true, earned: true, pos: "MF", how: "미드필더로 한 경기에 공을 3번 이상 끊어 낸 경기 8번",
                desc: "상대 공을 끊는 장면 성공률이 오르고, 팀워크가 잘 오릅니다.", bonus: { "mental.teamwork": 2, "phys.stamina": 2 } },
+  aerial:    { label: "공중볼의 주인", good: true, earned: true, pos: "DF", how: "수비수로 골 2개",
+               desc: "코너킥에서 내 헤더가 골이 될 확률이 오릅니다.", bonus: { "phys.jump": 2, "mental.confidence": 1 } },
   setPiece:  { label: "세트피스 장인", good: true, earned: true, how: "프리킥·코너킥·페널티킥(승부차기 포함)에서 성공 15번",
                desc: "프리킥·코너킥·페널티킥 장면 성공률이 오릅니다.", bonus: { "tech.shoot": 1, "tech.cross": 1, "mental.focus": 1 } },
   moodMaker: { label: "분위기 메이커", good: true, earned: true, how: "단짝 친구 관계 80 이상 + 챙기는 후배 관계 70 이상",
@@ -260,7 +272,7 @@ const BOOTS = [
   { id: "blue", img: "boot_blue", color: "#1F4FD8", alt: "파란색 축구화" },
 ];
 
-return { STAT_GROUPS, STAT_INFO, STAT_LABEL, POSITIONS, GROWTH_TYPES, GROWTH_ALIAS, growthTypeOf, BLOOM, TRAITS, EARNABLE, FACES, ROLES, DETAIL_POS, BOOTS };
+return { STAT_GROUPS, STAT_INFO, STAT_LABEL, POSITIONS, GROWTH_TYPES, GROWTH_ALIAS, growthTypeOf, BLOOM, POS_EDGE, TRAITS, EARNABLE, FACES, ROLES, DETAIL_POS, BOOTS };
 })();
 (__fix["data/player.js"] || []).forEach(f => f());
 
@@ -1551,6 +1563,56 @@ const OPPONENT_STARS = {
 return { LEAGUE_OPPONENTS, HIGH_SCHOOLS, HS_TIERS, NATIONAL_OPPONENTS, ELEMENTARY_OPPONENTS, SURNAMES, GIVEN_NAMES, OPPONENT_STARS };
 })();
 (__fix["data/world.js"] || []).forEach(f => f());
+
+// ── js/engine/edge.js
+__m["js/engine/edge.js"] = (function () {
+const {clamp} = __m["js/rng.js"];
+const {applyGain} = __m["js/engine/growth.js"];
+const {HIGH_SCHOOLS} = __m["data/world.js"];
+// 포지션 강점 (§155): 자리마다 처음부터 갖는 유리한 점. 소개 문장은 data/player.js POS_EDGE
+
+
+
+const EDGE = {
+  mfRating: 0.3,        // 미드필더: 도움과 가로채기를 모두 한 경기의 평점 덤
+  mfFatigue: 0.85,      // 미드필더: 경기 피로 배율
+  mfScout: 4,           // 미드필더: 진학 경기 관심도 덤 (중1·중2는 절반)
+  dfCoach: 0.8, dfConf: 0.4, dfFull: 60,   // 수비수: 60분 이상 뛰고 무실점
+  dfRun: 3, dfRunScout: 2,                 // 수비수: 연속 무실점 3경기마다 고교 관심도
+  dfCorner: 0.8,        // 수비수: 우리 코너킥 때 올라가는 장면이 나올 확률 (한 경기 한 번)
+  dfHead: 0.08, dfAerial: 0.05,            // 수비수: 그 헤더가 골이 될 확률 덤 / '공중볼의 주인'
+};
+
+const edgeRating = (pos, my) => (pos === "MF" && my.assists > 0 && (my.stops || 0) > 0 ? EDGE.mfRating : 0);
+const edgeFatigue = pos => (pos === "MF" ? EDGE.mfFatigue : 1);
+const edgeScout = (my, grade) => (my?.pos === "MF" && (my.assists > 0 || (my.stops || 0) >= 3) ? EDGE.mfScout * (grade === 3 ? 1 : 0.5) : 0);
+
+// 경기가 끝난 뒤 적용. 주간 결과 창에 보여 줄 한 줄을 돌려줌 (해당 없으면 null)
+function applyEdge(state, { status, minutes, ga, rating, my }) {
+  const pos = state.player.position, rec = state.record;
+  const trust = d => { state.relations.coach = clamp(state.relations.coach + d, 0, 100); };
+  if (!(minutes > 0)) return null;
+  if (pos === "FW" && status === "sub" && (my.goals || my.assists)) {
+    trust(Math.max(0.5, (rating - 6.6) * 0.8));
+    return "한 방: 교체로 들어가 해냈습니다. 감독 신뢰가 두 배로 오릅니다.";
+  }
+  if (pos === "MF" && edgeRating(pos, my)) return "경기를 읽는 눈: 도움과 가로채기를 모두 해내 평점이 더 올랐습니다.";
+  if (pos === "DF" && minutes >= EDGE.dfFull) {
+    if (ga > 0) { rec.cleanRun = 0; return null; }
+    rec.cleanRun = (rec.cleanRun || 0) + 1;
+    rec.cleanBest = Math.max(rec.cleanBest || 0, rec.cleanRun);
+    trust(EDGE.dfCoach);
+    applyGain(state, "mental.confidence", EDGE.dfConf, { raw: true });
+    const news = rec.cleanRun % EDGE.dfRun === 0;
+    if (news) for (const h of HIGH_SCHOOLS) { const e = state.scouting[h.id]; if (e) e.interest = Math.min(100, e.interest + EDGE.dfRunScout); }
+    return `마지막 벽: ${rec.cleanRun > 1 ? `${rec.cleanRun}경기 연속 무실점` : "무실점"}입니다. ${news ? "고등학교 감독님들도 눈여겨봅니다." : "감독 신뢰와 자신감이 오릅니다."}`;
+  }
+  return null;
+}
+
+return { EDGE, edgeRating, edgeFatigue, edgeScout, applyEdge };
+})();
+(__fix["js/engine/edge.js"] || []).forEach(f => f());
 
 // ── js/engine/jn.js
 __m["js/engine/jn.js"] = (function () {
@@ -3212,13 +3274,15 @@ function chooseSchool(state, id) {
 
 // U-15 국가대표 선발 평가
 const NAT_NEED = 74;
+// 평점·최우수 선수가 공격수에게 몰리는 만큼 포지션마다 보정 (§155, 세 포지션의 선발 비율을 비슷하게)
+const NAT_POS = { FW: -4, MF: 0, DF: 0 };
 function nationalSelection(state) {
   const p = state.player, o = ovr(p);
   const g3 = state.record.matches.filter(m => m.grade === 3 && m.rating != null);
   const avg = g3.length ? g3.reduce((a, m) => a + m.rating, 0) / g3.length : 6;
   const best = bestTournament(state);
   const mental = (p.stats.mental.focus + p.stats.mental.competitive + p.stats.mental.teamwork + p.stats.mental.confidence) / 4;
-  const score = o * 0.6 + (avg - 6.5) * 8 + best * 1.2 + (mental - 50) * 0.15 + (g3.filter(m => m.mom).length) * 0.4;
+  const score = o * 0.6 + (avg - 6.5) * 8 + best * 1.2 + (mental - 50) * 0.15 + (g3.filter(m => m.mom).length) * 0.4 + (NAT_POS[p.position] || 0);
   // 상위 약 5% (§141, simulate 150판: 점수 74 + 종합 66 → 7명). 예전 기준(점수 60 + 종합 77)은 종합 77까지 가는 판이 없어 대표 엔딩이 사실상 안 나왔음
   return { score: Math.round(score * 10) / 10, selected: score >= NAT_NEED && o >= 66, ovr: Math.round(o), avg: Math.round(avg * 100) / 100, best };
 }
@@ -3307,7 +3371,7 @@ function markEnding(id) {
   try { const s = new Set(seenEndings()); s.add(id); localStorage.setItem(ukey(KEY), JSON.stringify([...s])); } catch {}
 }
 
-return { MILESTONES, careerMilestones, detailMeeting, DETAIL_GROUPS, detailOptions, chooseDetail, detailLabel, bestTournament, schoolNeed, schoolOptions, chooseSchool, NAT_NEED, nationalSelection, summarize, decideEnding, teacherLetter, seenEndings, markEnding };
+return { MILESTONES, careerMilestones, detailMeeting, DETAIL_GROUPS, detailOptions, chooseDetail, detailLabel, bestTournament, schoolNeed, schoolOptions, chooseSchool, NAT_NEED, NAT_POS, nationalSelection, summarize, decideEnding, teacherLetter, seenEndings, markEnding };
 })();
 (__fix["js/engine/career.js"] || []).forEach(f => f());
 
@@ -3966,6 +4030,7 @@ return { betVars, PICKET, picketOn, EVENTS_NEW };
 
 // ── js/engine/season.js
 __m["js/engine/season.js"] = (function () {
+const {edgeScout} = __m["js/engine/edge.js"];
 const {LEAGUE_OPPONENTS, NATIONAL_OPPONENTS, HIGH_SCHOOLS, HS_TIERS, ELEMENTARY_OPPONENTS} = __m["data/world.js"];
 const {COMPS} = __m["data/calendar.js"];
 const {rand, normal, shuffle, chance, weighted, pick, int} = __m["js/rng.js"];
@@ -3977,6 +4042,7 @@ const {PICKET} = __m["data/events5.js"];
 const {mail, mailFrom} = __m["js/state.js"];
 const {person} = __m["js/engine/relations.js"];
 // 시즌 운영: 주말리그 순위표, 전국대회 조별리그·토너먼트, 진학 연습경기 상대 정하기
+
 
 
 
@@ -4272,7 +4338,7 @@ function scoutAfter(state, fx, rating, my = null, gf = 0, ga = 0) {
     return [`${s.name} 감독님 앞에서 뛰지 못했다.`];
   }
   const g3 = state.calendar.grade === 3;
-  const gain = (rating - 6.3) * 20 * (g3 ? 1 : 0.5);                 // 중1·중2 때 본 경기는 관심도에 절반만
+  const gain = (rating - 6.3) * 20 * (g3 ? 1 : 0.5) + edgeScout(my, state.calendar.grade);   // 중1·중2 때 본 경기는 관심도에 절반만
   sc.interest = Math.max(0, Math.min(100, sc.interest + gain));
   const band = rating >= 8.2 ? "great" : rating >= 7.3 ? "good" : rating >= 6.4 ? "ok" : "low";
   const T = HS_TALK;
@@ -11341,6 +11407,7 @@ return { applyHalftime, soStart, ORD, soNext, soResolve };
 
 // ── js/engine/match/resolve.js
 __m["js/engine/match/resolve.js"] = (function () {
+const {EDGE} = __m["js/engine/edge.js"];
 const {OUTCOMES, LINES} = __m["data/match.js"];
 const {rand, chance, pick, clamp, getPath} = __m["js/rng.js"];
 const {hasTrait, conditionOf} = __m["js/engine/growth.js"];
@@ -11354,6 +11421,7 @@ const {scriptFor} = __m["js/engine/match/script.js"];
 const {soResolve} = __m["js/engine/match/shootout.js"];
 // 선택 결과 처리 — 확률·결과 문장·경기장 동작
 // 경기 해설·장면 선택(match.js)에서 역할별로 나눈 모듈
+
 
 
 
@@ -11564,7 +11632,8 @@ function resolve(state, m, ci, timing = null) {
   const finish = (stat, goalTxt, saveTxt, wideTxt, kind = "shot") => {
     m.stats.us.shots++;
     const q = clamp(0.035 + CAL.fin + (stat - (m.theirs + 4)) / 120 + (pl.stats.mental.confidence - 50) / 400 + conditionOf(pl).match * 0.6
-      + (hasTrait(pl, "finisher") ? 0.04 : 0), 0.04, 0.36 + CAL.fin) * gkMul(m.gkStyle?.them, { head: kind === "head", chip: out === "chip", long: kind === "long" });   // §132 상대 골키퍼 성향
+      + (hasTrait(pl, "finisher") ? 0.04 : 0)
+      + (kind === "head" && m.myPos === "DF" && pd.sit.id === "df_corner_attack" ? EDGE.dfHead + (hasTrait(pl, "aerial") ? EDGE.dfAerial : 0) : 0), 0.04, 0.36 + CAL.fin) * gkMul(m.gkStyle?.them, { head: kind === "head", chip: out === "chip", long: kind === "long" });   // §132 상대 골키퍼 성향
     if (rand() < q) {
       m.stats.us.on++; m.score[0]++; m.my.goals++; m.my.delta += 0.75;
       m.goalsLog.push({ team: "us", name: pl.name, minute: min, me: true });
@@ -12238,6 +12307,7 @@ return { startMoment };
 
 // ── js/engine/match/next.js
 __m["js/engine/match/next.js"] = (function () {
+const {EDGE} = __m["js/engine/edge.js"];
 const {JN_TALK, SITUATIONS, LINES, HALFTIME_TALK, HT_TALK} = __m["data/match.js"];
 const {SEL_TALK, FAREWELL} = __m["data/finale.js"];
 const {chance, pick, clamp} = __m["js/rng.js"];
@@ -12252,6 +12322,7 @@ const {setTactic, endTactic, finishStaging, kickoffLines, CHUNK, FLOW_RULE, flow
 const {soStart, soNext} = __m["js/engine/match/shootout.js"];
 // 다음 줄(next) — 사건을 해설로 바꾸고 장면을 띄움
 // 경기 해설·장면 선택(match.js)에서 역할별로 나눈 모듈
+
 
 
 
@@ -12340,11 +12411,11 @@ function next(state, m) {
         if (chance(0.5)) { m.momentQ.unshift(m.minute); m.want = null; startMoment(state, m, sit, { cat: "recv", poss: "us", holder: M }, lines, S.t); continue; }
       }
     }
-    // 수비수: 우리 코너킥을 얻으면 (한 경기 한 번, 45%) 박스로 올라가는 장면. 내가 그 코너를 차는 날은 빼 (§107)
+    // 수비수: 우리 코너킥을 얻으면 (한 경기 한 번, edge.js dfCorner) 박스로 올라가는 장면. 내가 그 코너를 차는 날은 빼 (§107)
     if (m.myPos === "DF" && m.onPitch && meOf(S) && !m.injured && !m.subbedOff && !m.used.dfCorner && S.restart?.kind === "corner" && S.restart.team === "us" && S.restart.taker !== meOf(S) && !S.restart.hold && S.restart.ready && !S.script.length && !S.scur && playT(S) < (m.half === 1 ? HALF_T : 2 * HALF_T) - 7) {
       m.used.dfCorner = true;
       const sit = SITUATIONS.find(x => x.id === "df_corner_attack");
-      if (sit && chance(0.45)) { m.momentQ.unshift(m.minute); m.want = null; startMoment(state, m, sit, { cat: "set:corner", poss: "us", set: S.restart }, lines, S.t); continue; }
+      if (sit && chance(EDGE.dfCorner)) { m.momentQ.unshift(m.minute); m.want = null; startMoment(state, m, sit, { cat: "set:corner", poss: "us", set: S.restart }, lines, S.t); continue; }
     }
     // 빼앗은 공이 나에게 오면 바로 이어지는 장면 (2초 안에)
     if (m.chainSit && !S.script.length && !S.scur) {
@@ -12466,6 +12537,7 @@ return { next, possShare, statLine };
 
 // ── js/engine/match/finish.js
 __m["js/engine/match/finish.js"] = (function () {
+const {applyEdge, edgeRating, edgeFatigue} = __m["js/engine/edge.js"];
 const {int, normal, chance, pick, clamp} = __m["js/rng.js"];
 const {hasTrait, applyGain} = __m["js/engine/growth.js"];
 const {applyResult} = __m["js/engine/season.js"];
@@ -12481,6 +12553,7 @@ const {resolve} = __m["js/engine/match/resolve.js"];
 const {ORD} = __m["js/engine/match/shootout.js"];
 // 자동 진행·경기 종료 정리
 // 경기 해설·장면 선택(match.js)에서 역할별로 나눈 모듈
+
 
 
 
@@ -12569,6 +12642,7 @@ function finishMatch(state, m) {
     if (p.position === "DF" && ga === 0) r += CAL.dfCS;
     if (p.position === "DF" && ga >= 3) r -= 0.2;
     if (minutes < 25) r = 6 + (r - 6) * 0.6;
+    r += edgeRating(p.position, m.my);                       // §155 미드필더: 도움과 가로채기를 모두 한 경기
     rating = Math.round(clamp(r, 4, 10) * 10) / 10;
   }
   const result = gf > ga ? "승" : gf < ga ? "패" : (shootout ? (shootout.win ? "승" : "패") : "무");
@@ -12613,7 +12687,7 @@ function finishMatch(state, m) {
     rec.setPieces = (rec.setPieces || 0) + (m.my.setOk || 0) + (m.my.so === true ? 1 : 0);   // 세트피스 성공 ('세트피스 장인')
     if (mom) rec.mom = (rec.mom || 0) + 1;
     state.relations.coach = clamp(state.relations.coach + (rating - 6.6) * 0.8, 0, 100);
-    p.condition.fatigue = clamp(p.condition.fatigue + (fx.jn ? 9 : 16) * minutes / LENGTH, 0, 100);   // 소년체전은 하루 걸러 한 경기씩
+    p.condition.fatigue = clamp(p.condition.fatigue + (fx.jn ? 9 : 16) * edgeFatigue(p.position) * minutes / LENGTH, 0, 100);   // 소년체전은 하루 걸러 한 경기씩
     if (m.my.goals) applyGain(state, "mental.confidence", m.my.goals * 1.2, { raw: true });
     applyGain(state, "mental.competitive", 0.4, { raw: true });
     if (rating >= 7.5) applyGain(state, "mental.confidence", 0.5, { raw: true });
@@ -12623,7 +12697,7 @@ function finishMatch(state, m) {
     + (m.onPitch ? 0 : -3) + (mom ? 5 : 0), 0, 100);
 
   const notes = applyResult(state, fx, gf, ga, { shootoutWin: shootout?.win ?? null, rating,
-    my: { goals: m.my.goals, assists: m.my.assists, ok: m.my.successes, n: m.my.decisions, pos: p.position, phys: m.physGap || 0 } });
+    my: { goals: m.my.goals, assists: m.my.assists, stops: m.my.stops || 0, ok: m.my.successes, n: m.my.decisions, pos: p.position, phys: m.physGap || 0 } });
 
   const res = {
     turn: m.turn, grade: m.grade, comp: fx.compLabel, compId: fx.comp, round: fx.round, official: fx.official,
@@ -12633,6 +12707,8 @@ function finishMatch(state, m) {
     injury: m.injured || null, subbedOff: !!m.subbedOff, clutch, elementary: !!fx.elementary, ko: !!fx.ko,
     decisions: m.my.decisions, successes: m.my.successes, detail: m.detailKey || null, big: !!(fx.tournament || fx.comp === "hs"),
   };
+  const edge = applyEdge(state, { status: m.status, minutes, ga, rating, my: m.my });   // §155 포지션 강점
+  if (edge) res.edge = edge;
   if (nemesisAfter(state, fx, res, m)) res.nemesis = m.nemesisOn;                    // 맞수와의 맞대결 기록·메일
   DEV.onFinish?.(m, res);                          // 시험 도구가 경기 내용을 들여다볼 때만
   rec.matches.push(res);
@@ -16821,6 +16897,7 @@ const RULES = {
   modelStudent: s => (s.flags.acad80Weeks || 0) >= 20,
   joker:      s => s.record.matches.filter(m => m.status === "sub").reduce((a, m) => a + (m.goals || 0) + (m.assists || 0), 0) >= 4,
   unsungHero: s => s.player.position === "MF" && s.record.matches.filter(m => (m.stops || 0) >= 3).length >= 8,
+  aerial:     s => s.player.position === "DF" && (s.record.goals || 0) >= 2,
   setPiece:   s => (s.record.setPieces || 0) >= 15,
   moodMaker:  s => { const P = s.relations.people || {}; return (P.friend?.value || 0) >= 80 && (P.junior?.value || 0) >= 70; },
   // 단점을 이겨 내는 특성: 단점이 있을 때만 얻고, 얻으면 단점이 사라짐
@@ -16844,6 +16921,7 @@ const LINES = {
   modelStudent: "감독님이 다른 선수들 앞에서 내 성적표 이야기를 꺼내셨다. \"공부하는 놈이 경기도 읽는다.\"",
   joker:      "벤치에서 몸을 풀 때부터 상대 수비가 나를 본다. 들어가면 뭔가 일어난다는 걸, 이제 다들 안다.",
   unsungHero: "골 장면엔 내 이름이 없다. 그래도 경기 끝나고 감독님이 제일 먼저 어깨를 두드린 건 나였다.",
+  aerial:     "코너킥이 나면 이제 다들 나부터 찾는다. 상대 수비도 그렇다.",
   setPiece:   "공을 내려놓고 숨을 한 번 고른다. 벽이 몇 명인지는 이제 세지 않는다.",
   moodMaker:  "진 날 버스 안, 아무도 말이 없을 때 먼저 농담을 꺼냈다. 몇 명이 웃었다. 그거면 됐다.",
   strongHeart: "결승 휘슬이 울리기 전, 손이 떨리지 않았다. 언제부터였는지는 모르겠다.",
@@ -18656,7 +18734,7 @@ return { crest };
 // ── js/ui/modals.js
 __m["js/ui/modals.js"] = (function () {
 const {ACTIONS, CATEGORIES} = __m["data/actions.js"];
-const {STAT_LABEL} = __m["data/player.js"];
+const {STAT_LABEL, POS_EDGE} = __m["data/player.js"];
 const {actionAllowed, numberChoices, chooseNumber, POPULAR, SLOTS} = __m["js/engine/week.js"];
 const {STATUS_LABEL} = __m["js/engine/match.js"];
 const {ovr} = __m["js/engine/team.js"];
@@ -18797,6 +18875,7 @@ function weekReport(app, rep, done) {
         ${m.comp}${m.round ? ` ${m.round}` : ""}. ${m.minutes > 0
           ? `${STATUS_LABEL[m.status]} ${m.minutes}분, 평점 <b>${m.rating.toFixed(1)}</b>${m.goals ? `, ⚽ ${m.goals}골` : ""}${m.assists ? `, 🅰️ ${m.assists}도움` : ""}`
           : (m.reason || STATUS_LABEL[m.status])}</span></div>` : ""}
+    ${m?.edge ? `<div class="alert gold">${POS_EDGE[app.state.player.position]?.icon || ""} ${esc(m.edge)}</div>` : ""}
     ${rep.minigames ? `<div class="mg-sum">🎮 ${Object.entries(rep.minigames).map(([k, v]) => `${SLOTS.find(x => x.id === k).label} <b class="mg-grade g${{ 1.5: "S", 1.25: "A", 1: "B", 0.8: "C" }[v]}">${{ 1.5: "S", 1.25: "A", 1: "B", 0.8: "C" }[v]}</b>`).join(" ")}</div>` : ""}
     ${rep.exam ? `<div class="alert gold">📝 ${rep.exam.name}${rep.exam.tier ? `: ${rep.exam.tier}` : " 끝"}</div>` : ""}
     ${rep.injury ? `<div class="alert">🩹 ${rep.injury.label}. ${rep.injury.weeks}주 정도 쉬어야 합니다.</div>` : ""}
@@ -22822,7 +22901,7 @@ return { bgLayer, renderIntro };
 
 // ── js/ui/create.js
 __m["js/ui/create.js"] = (function () {
-const {POSITIONS, GROWTH_TYPES, FACES, TRAITS, BOOTS} = __m["data/player.js"];
+const {POSITIONS, GROWTH_TYPES, FACES, TRAITS, BOOTS, POS_EDGE} = __m["data/player.js"];
 const {TALK, TRAIT_REMARK, MEASURES} = __m["data/story.js"];
 const {ROSTER, STAFF} = __m["data/roster.js"];
 const {rollPlayer} = __m["js/state.js"];
@@ -23041,7 +23120,7 @@ function renderCreate(app) {
     setBg("bg_field_day", "field");
     await lines(TALK.position);
     const pos = await choose(Object.entries(TALK.positionAnswers).map(([k, v]) =>
-      ({ k, html: `${esc(v.say)}<small>${POSITIONS[k].label} (${k})</small>` })));
+      ({ k, html: `${esc(v.say)}<small>${POSITIONS[k].label} (${k})<br>${POS_EDGE[k].icon} ${POS_EDGE[k].label}: ${POS_EDGE[k].short}</small>` })));
     d.position = pos.k;
     await say("me", TALK.positionAnswers[d.position].say);
     await say("coach", TALK.positionAnswers[d.position].react);
@@ -23110,7 +23189,7 @@ return { renderCreate };
 // ── js/ui/views.js
 __m["js/ui/views.js"] = (function () {
 const {ACTION_MAP, ACTIONS} = __m["data/actions.js"];
-const {POSITIONS, growthTypeOf, TRAITS, STAT_GROUPS, ROLES, EARNABLE, DETAIL_POS} = __m["data/player.js"];
+const {POSITIONS, growthTypeOf, TRAITS, STAT_GROUPS, ROLES, EARNABLE, DETAIL_POS, POS_EDGE} = __m["data/player.js"];
 const {STAFF, ROSTER} = __m["data/roster.js"];
 const {PHASES, MONTHS} = __m["data/calendar.js"];
 const {turnInfo, upcoming, yearTurns, label} = __m["js/engine/calendar.js"];
@@ -23552,7 +23631,10 @@ function playerView(state, tab = "stats") {
     const earnedIds = new Set((state.record.earned || []).map(e => e.id));
     const locked = Object.entries({ ...Object.fromEntries(Object.entries(TRAITS).filter(([, t]) => t.earned)), ...EARNABLE })
       .filter(([id, x]) => !p.traits.includes(id) && (!x.needs || p.traits.includes(x.needs)) && (!x.pos || x.pos === p.position));   // 단점 극복 특성은 그 단점이 있을 때만, 포지션 특성은 그 포지션만
-    body = p.traits.map(t => `<div style="margin-bottom:12px"><span class="trait ${TRAITS[t].good ? "good" : "bad"}">${TRAITS[t].label}</span>${earnedIds.has(t) ? ` <span class="chip kit">획득</span>` : ""}
+    const eg = POS_EDGE[p.position];
+    body = `<h3 style="font-size:14px;margin:0 0 6px">${POSITIONS[p.position].label} 강점 <small class="mute">처음부터 갖고 있습니다</small></h3>
+      <div style="margin-bottom:18px"><span class="trait good">${eg.icon} ${eg.label}</span>${eg.list.map(t => `<div class="mute" style="font-size:14px;margin-top:4px">· ${t}</div>`).join("")}</div>` +
+      p.traits.map(t => `<div style="margin-bottom:12px"><span class="trait ${TRAITS[t].good ? "good" : "bad"}">${TRAITS[t].label}</span>${earnedIds.has(t) ? ` <span class="chip kit">획득</span>` : ""}
       <div class="mute" style="font-size:14px">${TRAITS[t].desc}</div></div>`).join("") +
       `<h3 style="font-size:14px;margin:18px 0 6px">얻을 수 있는 특성 <small class="mute">조건을 채우면 특성이 생기고 능력치도 오릅니다</small></h3>
        <div class="sigs">${locked.map(([id, x]) => `<div class="sig"><span class="sn">☆ ${esc(TRAITS[id].label)}</span><span class="sr">${esc(x.how)}</span></div>`).join("")}</div>` +

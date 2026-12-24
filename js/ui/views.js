@@ -1,6 +1,6 @@
 // 게임 안 화면들: 홈, 선수, 팀, 일정, 메시지
 import { ACTION_MAP, ACTIONS } from "../../data/actions.js";
-import { POSITIONS, growthTypeOf, TRAITS, STAT_GROUPS, ROLES, EARNABLE, DETAIL_POS } from "../../data/player.js";
+import { POSITIONS, growthTypeOf, TRAITS, STAT_GROUPS, ROLES, EARNABLE, DETAIL_POS, POS_EDGE } from "../../data/player.js";
 import { STAFF, ROSTER } from "../../data/roster.js";
 import { PHASES, MONTHS } from "../../data/calendar.js";
 import { turnInfo, upcoming, yearTurns, label } from "../engine/calendar.js";
@@ -414,7 +414,10 @@ export function playerView(state, tab = "stats") {
     const earnedIds = new Set((state.record.earned || []).map(e => e.id));
     const locked = Object.entries({ ...Object.fromEntries(Object.entries(TRAITS).filter(([, t]) => t.earned)), ...EARNABLE })
       .filter(([id, x]) => !p.traits.includes(id) && (!x.needs || p.traits.includes(x.needs)) && (!x.pos || x.pos === p.position));   // 단점 극복 특성은 그 단점이 있을 때만, 포지션 특성은 그 포지션만
-    body = p.traits.map(t => `<div style="margin-bottom:12px"><span class="trait ${TRAITS[t].good ? "good" : "bad"}">${TRAITS[t].label}</span>${earnedIds.has(t) ? ` <span class="chip kit">획득</span>` : ""}
+    const eg = POS_EDGE[p.position];
+    body = `<h3 style="font-size:14px;margin:0 0 6px">${POSITIONS[p.position].label} 강점 <small class="mute">처음부터 갖고 있습니다</small></h3>
+      <div style="margin-bottom:18px"><span class="trait good">${eg.icon} ${eg.label}</span>${eg.list.map(t => `<div class="mute" style="font-size:14px;margin-top:4px">· ${t}</div>`).join("")}</div>` +
+      p.traits.map(t => `<div style="margin-bottom:12px"><span class="trait ${TRAITS[t].good ? "good" : "bad"}">${TRAITS[t].label}</span>${earnedIds.has(t) ? ` <span class="chip kit">획득</span>` : ""}
       <div class="mute" style="font-size:14px">${TRAITS[t].desc}</div></div>`).join("") +
       `<h3 style="font-size:14px;margin:18px 0 6px">얻을 수 있는 특성 <small class="mute">조건을 채우면 특성이 생기고 능력치도 오릅니다</small></h3>
        <div class="sigs">${locked.map(([id, x]) => `<div class="sig"><span class="sn">☆ ${esc(TRAITS[id].label)}</span><span class="sr">${esc(x.how)}</span></div>`).join("")}</div>` +

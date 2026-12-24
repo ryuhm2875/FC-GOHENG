@@ -1,5 +1,5 @@
 // 입단: 감독님과 대화하며 선수를 만듭니다 (비주얼 노벨 방식)
-import { POSITIONS, GROWTH_TYPES, FACES, TRAITS, BOOTS } from "../../data/player.js";
+import { POSITIONS, GROWTH_TYPES, FACES, TRAITS, BOOTS, POS_EDGE } from "../../data/player.js";
 import { TALK, TRAIT_REMARK, MEASURES } from "../../data/story.js";
 import { ROSTER, STAFF } from "../../data/roster.js";
 import { rollPlayer } from "../state.js";
@@ -210,7 +210,7 @@ export function renderCreate(app) {
     setBg("bg_field_day", "field");
     await lines(TALK.position);
     const pos = await choose(Object.entries(TALK.positionAnswers).map(([k, v]) =>
-      ({ k, html: `${esc(v.say)}<small>${POSITIONS[k].label} (${k})</small>` })));
+      ({ k, html: `${esc(v.say)}<small>${POSITIONS[k].label} (${k})<br>${POS_EDGE[k].icon} ${POS_EDGE[k].label}: ${POS_EDGE[k].short}</small>` })));
     d.position = pos.k;
     await say("me", TALK.positionAnswers[d.position].say);
     await say("coach", TALK.positionAnswers[d.position].react);
