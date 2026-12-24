@@ -1,6 +1,6 @@
 // 팝업: 행동 고르기, 주간 결과, 메시지, 저장, 등번호, 학년 마무리, 졸업
 import { ACTIONS, CATEGORIES } from "../../data/actions.js";
-import { STAT_LABEL } from "../../data/player.js";
+import { STAT_LABEL, POS_EDGE } from "../../data/player.js";
 import { actionAllowed, numberChoices, chooseNumber, POPULAR, SLOTS } from "../engine/week.js";
 import { STATUS_LABEL } from "../engine/match.js";
 import { ovr } from "../engine/team.js";
@@ -125,6 +125,7 @@ export function weekReport(app, rep, done) {
         ${m.comp}${m.round ? ` ${m.round}` : ""}. ${m.minutes > 0
           ? `${STATUS_LABEL[m.status]} ${m.minutes}분, 평점 <b>${m.rating.toFixed(1)}</b>${m.goals ? `, ⚽ ${m.goals}골` : ""}${m.assists ? `, 🅰️ ${m.assists}도움` : ""}`
           : (m.reason || STATUS_LABEL[m.status])}</span></div>` : ""}
+    ${m?.edge ? `<div class="alert gold">${POS_EDGE[app.state.player.position]?.icon || ""} ${esc(m.edge)}</div>` : ""}
     ${rep.minigames ? `<div class="mg-sum">🎮 ${Object.entries(rep.minigames).map(([k, v]) => `${SLOTS.find(x => x.id === k).label} <b class="mg-grade g${{ 1.5: "S", 1.25: "A", 1: "B", 0.8: "C" }[v]}">${{ 1.5: "S", 1.25: "A", 1: "B", 0.8: "C" }[v]}</b>`).join(" ")}</div>` : ""}
     ${rep.exam ? `<div class="alert gold">📝 ${rep.exam.name}${rep.exam.tier ? `: ${rep.exam.tier}` : " 끝"}</div>` : ""}
     ${rep.injury ? `<div class="alert">🩹 ${rep.injury.label}. ${rep.injury.weeks}주 정도 쉬어야 합니다.</div>` : ""}

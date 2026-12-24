@@ -1,5 +1,6 @@
 // 다음 줄(next) — 사건을 해설로 바꾸고 장면을 띄움
 // 경기 해설·장면 선택(match.js)에서 역할별로 나눈 모듈
+import { EDGE } from "../edge.js";
 import { JN_TALK, SITUATIONS, LINES, HALFTIME_TALK, HT_TALK } from "../../../data/match.js";
 import { SEL_TALK, FAREWELL } from "../../../data/finale.js";
 import { chance, pick, clamp } from "../../rng.js";
@@ -89,11 +90,11 @@ export function next(state, m) {
         if (chance(0.5)) { m.momentQ.unshift(m.minute); m.want = null; startMoment(state, m, sit, { cat: "recv", poss: "us", holder: M }, lines, S.t); continue; }
       }
     }
-    // 수비수: 우리 코너킥을 얻으면 (한 경기 한 번, 45%) 박스로 올라가는 장면. 내가 그 코너를 차는 날은 빼 (§107)
+    // 수비수: 우리 코너킥을 얻으면 (한 경기 한 번, edge.js dfCorner) 박스로 올라가는 장면. 내가 그 코너를 차는 날은 빼 (§107)
     if (m.myPos === "DF" && m.onPitch && meOf(S) && !m.injured && !m.subbedOff && !m.used.dfCorner && S.restart?.kind === "corner" && S.restart.team === "us" && S.restart.taker !== meOf(S) && !S.restart.hold && S.restart.ready && !S.script.length && !S.scur && playT(S) < (m.half === 1 ? HALF_T : 2 * HALF_T) - 7) {
       m.used.dfCorner = true;
       const sit = SITUATIONS.find(x => x.id === "df_corner_attack");
-      if (sit && chance(0.45)) { m.momentQ.unshift(m.minute); m.want = null; startMoment(state, m, sit, { cat: "set:corner", poss: "us", set: S.restart }, lines, S.t); continue; }
+      if (sit && chance(EDGE.dfCorner)) { m.momentQ.unshift(m.minute); m.want = null; startMoment(state, m, sit, { cat: "set:corner", poss: "us", set: S.restart }, lines, S.t); continue; }
     }
     // 빼앗은 공이 나에게 오면 바로 이어지는 장면 (2초 안에)
     if (m.chainSit && !S.script.length && !S.scur) {

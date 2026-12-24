@@ -1,4 +1,5 @@
 // 시즌 운영: 주말리그 순위표, 전국대회 조별리그·토너먼트, 진학 연습경기 상대 정하기
+import { edgeScout } from "./edge.js";
 import { LEAGUE_OPPONENTS, NATIONAL_OPPONENTS, HIGH_SCHOOLS, HS_TIERS, ELEMENTARY_OPPONENTS } from "../../data/world.js";
 import { COMPS } from "../../data/calendar.js";
 import { rand, normal, shuffle, chance, weighted, pick, int } from "../rng.js";
@@ -295,7 +296,7 @@ export function scoutAfter(state, fx, rating, my = null, gf = 0, ga = 0) {
     return [`${s.name} 감독님 앞에서 뛰지 못했다.`];
   }
   const g3 = state.calendar.grade === 3;
-  const gain = (rating - 6.3) * 20 * (g3 ? 1 : 0.5);                 // 중1·중2 때 본 경기는 관심도에 절반만
+  const gain = (rating - 6.3) * 20 * (g3 ? 1 : 0.5) + edgeScout(my, state.calendar.grade);   // 중1·중2 때 본 경기는 관심도에 절반만
   sc.interest = Math.max(0, Math.min(100, sc.interest + gain));
   const band = rating >= 8.2 ? "great" : rating >= 7.3 ? "good" : rating >= 6.4 ? "ok" : "low";
   const T = HS_TALK;

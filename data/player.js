@@ -111,6 +111,16 @@ export const growthTypeOf = k => GROWTH_TYPES[k] || GROWTH_TYPES[GROWTH_ALIAS[k]
 export const BLOOM = { chance: 0.1, mult: [0.88, 0.97, 1.3], potential: 3, heightBonus: 3, startHeight: -2,
   heightShare: [0.08, 0.12, 0.18, 0.3, 0.24], revealAt: 3 };
 
+// 포지션 강점: 처음부터 갖고 시작하는 자리별 유리한 점 (효과 계산은 js/engine/edge.js)
+export const POS_EDGE = {
+  FW: { icon: "⚽", label: "한 방", short: "교체로 들어가 골이나 도움을 올리면 감독 신뢰가 두 배로 오릅니다.",
+    list: ["교체로 들어가 골이나 도움을 올리면 감독 신뢰가 두 배로 오릅니다."] },
+  MF: { icon: "🎯", label: "경기를 읽는 눈", short: "도움과 가로채기를 함께 하면 평점이 더 오르고, 경기 뒤에 덜 지칩니다.",
+    list: ["한 경기에서 도움과 가로채기를 모두 하면 평점을 더 받습니다.", "경기를 뛰어도 피로가 15% 덜 쌓입니다.", "진학 경기에서 도움을 올리거나 공을 3번 이상 끊으면 고교 관심도가 더 오릅니다."] },
+  DF: { icon: "🛡️", label: "마지막 벽", short: "무실점으로 막을 때마다 감독 신뢰와 자신감이 오르고, 코너킥에서 골을 노립니다.",
+    list: ["60분 이상 뛰고 무실점이면 감독 신뢰와 자신감이 오릅니다.", "3경기 연속 무실점마다 고교 관심도가 오릅니다.", "우리 코너킥 때 올라가 헤더를 노리는 장면이 자주 나오고, 더 잘 들어갑니다."] },
+};
+
 // 특성. 효과는 엔진에서 id로 찾아 적용합니다.
 export const TRAITS = {
   steelMental: { label: "강철 멘탈", good: true,  desc: "사기가 30 밑으로 잘 떨어지지 않습니다." },
@@ -151,6 +161,8 @@ export const TRAITS = {
                desc: "교체로 들어간 경기에서 선택 성공률이 오릅니다.", bonus: { "mental.confidence": 2, "mental.competitive": 1 } },
   unsungHero:{ label: "언성 히어로", good: true, earned: true, pos: "MF", how: "미드필더로 한 경기에 공을 3번 이상 끊어 낸 경기 8번",
                desc: "상대 공을 끊는 장면 성공률이 오르고, 팀워크가 잘 오릅니다.", bonus: { "mental.teamwork": 2, "phys.stamina": 2 } },
+  aerial:    { label: "공중볼의 주인", good: true, earned: true, pos: "DF", how: "수비수로 골 2개",
+               desc: "코너킥에서 내 헤더가 골이 될 확률이 오릅니다.", bonus: { "phys.jump": 2, "mental.confidence": 1 } },
   setPiece:  { label: "세트피스 장인", good: true, earned: true, how: "프리킥·코너킥·페널티킥(승부차기 포함)에서 성공 15번",
                desc: "프리킥·코너킥·페널티킥 장면 성공률이 오릅니다.", bonus: { "tech.shoot": 1, "tech.cross": 1, "mental.focus": 1 } },
   moodMaker: { label: "분위기 메이커", good: true, earned: true, how: "단짝 친구 관계 80 이상 + 챙기는 후배 관계 70 이상",

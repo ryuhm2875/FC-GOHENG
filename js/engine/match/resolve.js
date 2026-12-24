@@ -1,5 +1,6 @@
 // 선택 결과 처리 — 확률·결과 문장·경기장 동작
 // 경기 해설·장면 선택(match.js)에서 역할별로 나눈 모듈
+import { EDGE } from "../edge.js";
 import { OUTCOMES, LINES } from "../../../data/match.js";
 import { rand, chance, pick, clamp, getPath } from "../../rng.js";
 import { hasTrait, conditionOf } from "../growth.js";
@@ -211,7 +212,8 @@ export function resolve(state, m, ci, timing = null) {
   const finish = (stat, goalTxt, saveTxt, wideTxt, kind = "shot") => {
     m.stats.us.shots++;
     const q = clamp(0.035 + CAL.fin + (stat - (m.theirs + 4)) / 120 + (pl.stats.mental.confidence - 50) / 400 + conditionOf(pl).match * 0.6
-      + (hasTrait(pl, "finisher") ? 0.04 : 0), 0.04, 0.36 + CAL.fin) * gkMul(m.gkStyle?.them, { head: kind === "head", chip: out === "chip", long: kind === "long" });   // §132 상대 골키퍼 성향
+      + (hasTrait(pl, "finisher") ? 0.04 : 0)
+      + (kind === "head" && m.myPos === "DF" && pd.sit.id === "df_corner_attack" ? EDGE.dfHead + (hasTrait(pl, "aerial") ? EDGE.dfAerial : 0) : 0), 0.04, 0.36 + CAL.fin) * gkMul(m.gkStyle?.them, { head: kind === "head", chip: out === "chip", long: kind === "long" });   // §132 상대 골키퍼 성향
     if (rand() < q) {
       m.stats.us.on++; m.score[0]++; m.my.goals++; m.my.delta += 0.75;
       m.goalsLog.push({ team: "us", name: pl.name, minute: min, me: true });

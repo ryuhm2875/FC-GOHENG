@@ -174,13 +174,15 @@ export function chooseSchool(state, id) {
 
 // U-15 국가대표 선발 평가
 export const NAT_NEED = 74;
+// 평점·최우수 선수가 공격수에게 몰리는 만큼 포지션마다 보정 (§155, 세 포지션의 선발 비율을 비슷하게)
+export const NAT_POS = { FW: -4, MF: 0, DF: 0 };
 export function nationalSelection(state) {
   const p = state.player, o = ovr(p);
   const g3 = state.record.matches.filter(m => m.grade === 3 && m.rating != null);
   const avg = g3.length ? g3.reduce((a, m) => a + m.rating, 0) / g3.length : 6;
   const best = bestTournament(state);
   const mental = (p.stats.mental.focus + p.stats.mental.competitive + p.stats.mental.teamwork + p.stats.mental.confidence) / 4;
-  const score = o * 0.6 + (avg - 6.5) * 8 + best * 1.2 + (mental - 50) * 0.15 + (g3.filter(m => m.mom).length) * 0.4;
+  const score = o * 0.6 + (avg - 6.5) * 8 + best * 1.2 + (mental - 50) * 0.15 + (g3.filter(m => m.mom).length) * 0.4 + (NAT_POS[p.position] || 0);
   // 상위 약 5% (§141, simulate 150판: 점수 74 + 종합 66 → 7명). 예전 기준(점수 60 + 종합 77)은 종합 77까지 가는 판이 없어 대표 엔딩이 사실상 안 나왔음
   return { score: Math.round(score * 10) / 10, selected: score >= NAT_NEED && o >= 66, ovr: Math.round(o), avg: Math.round(avg * 100) / 100, best };
 }
