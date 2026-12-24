@@ -2518,3 +2518,6 @@ Firebase 프로젝트 `fcgoheung` (무료 Spark). SDK 없이 REST로 직접 부�
 ## §151 오프닝 영상 교체 (12/24, 사용자 영상 goheung-fc-opening.mp4)
 - `assets/video/intro.mp4`(13초) 삭제 → `assets/video/opening.mp4`(10.2초, 1280×720 24fps, H.264 crf 27, 소리 없음 — 소리 없이 재생하므로 오디오 트랙은 뺌, 6.5MB → 1.9MB). 파일 이름을 바꿔 예전 영상이 브라우저 캐시에서 나오지 않게 함
 - `index.html` 오프닝: src 변경, 안전 타이머 16초 → 13초. 크롬에서 재생·끝나면 사라짐 확인
+## §152 도입부 '전라남도 고흥' 그림 교체 (12/24, 사용자 그림)
+- 첫 장면 배경 `bg_sea` → 새 그림 `assets/img/bg_goheung.webp`(1376×768 q82). 받은 그림에 '전라남도 고흥.' 글자가 박혀 있어, 게임이 같은 글자를 따로 띄우는 것과 겹치지 않게 글자를 지움(OpenCV inpaint). `bg_sea`는 다른 이벤트의 대체 그림으로도 쓰여 그대로 둠
+- `data/story.js` INTRO 첫 줄 bg만 변경. 크롬 PC·휴대폰 크기에서 확인
