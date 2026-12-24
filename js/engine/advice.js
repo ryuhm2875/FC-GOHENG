@@ -498,7 +498,7 @@ export function matchMails(state, m, res, notes) {
   if (fb.length && fx.sel && fx.staff && fx.finale !== "allstar") mailFrom(state, fx.staff.coach, "coach", `경기 후 한마디: vs ${fx.opponent.name}`, fb.filter(t => !/고흥FC 유니폼|단체훈련 때|중학교에서 뛰는 마지막/.test(t)).join("\n\n"));   // 선발팀 지도자 (§141)
   else if (fb.length) { if (fx.jn) mailFrom(state, JN_STAFF.coach, "coach", `경기 후 한마디: vs ${fx.opponent.name}`, fb.filter(t => !/고흥FC 유니폼|단체훈련 때/.test(t)).join("\n\n")); else mail(state, "coach", `경기 후 면담: vs ${fx.opponent.name}`, fb.join("\n\n")); }   // 소년체전은 전남 대표 감독이 (§83)
   if (res.goals > 0 && res.minutes > 0 && state.record.matches.slice(0, -1).every(x => !x.goals))
-    mail(state, "mom", "첫 골 축하해!", "아빠가 단톡방 보고 거실에서 소리를 질렀어. 오늘 저녁은 네가 먹고 싶은 걸로 하자.");
+    mail(state, "mom", "첫 골 축하해!", "아빠가 단톡방 보고 거실에서 소리를 질렀어. 오늘 저녁은 니가 먹고 싶은 걸로 하자잉.");
   if (res.status === "start" && state.record.starts === 1)
     mail(state, "dad", "첫 선발", "이름이 선발 명단 맨 위에 있더라. 아빠는 그 사진만 열 번 봤다.");
   // 코치님의 짧은 전술 메모 (가끔, 포지션과 오늘 경기에 맞춰)
@@ -726,7 +726,7 @@ export function weeklyAdvice(state, rep) {
 export function welcomeMails(state) {
   const p = state.player;
   mail(state, "mom", "첫날 어땠어?",
-    `감독님 무섭지는 않았어? 저녁은 뭐 먹고 싶어?\n\n엄마는 네가 축구하는 거 응원해. 대신 공부 손 놓으면 안 되는 거 알지? 학교 성적표 나오면 같이 보자.`);
+    `감독님 무섭지는 않았어? 저녁은 뭐 먹고 싶어?\n\n엄마는 니가 축구하는 거 응원해. 대신 공부 손 놓으면 안 되는 거 알지? 성적표 나오면 같이 보자잉.`);
   mail(state, "assist", "1학년 생활 안내",
     [`${p.name}, ${ida(STAFF.assistant)}. 처음이니 몇 가지만 알려 준다.`,
      "한 주는 평일 두 칸, 주말 한 칸이다. 주말에 경기가 있으면 주말 칸은 경기로 고정된다.",

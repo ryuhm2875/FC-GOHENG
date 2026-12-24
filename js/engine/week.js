@@ -322,7 +322,7 @@ function checkAcademics(state) {
     if (lv >= 1 && prev < 1) { state.relations.coach -= 2;
       mail(state, "coach", "학업 경고", "담임 선생님께 연락을 받았다. 성적이 계속 떨어지고 있다는구나. 이번 주부터 공부 시간도 챙겨라. 경고다."); }
     if (lv >= 2 && prev < 2) { state.relations.coach -= 2; state.player.condition.morale -= 10;
-      mail(state, "mom", "선생님이랑 상담했어", "오늘 학교 가서 담임 선생님이랑 감독님 만나고 왔어. 축구 계속하려면 공부도 놓으면 안 된대. 엄마도 걱정돼."); }
+      mail(state, "mom", "선생님이랑 상담했어", "오늘 학교 가서 담임 선생님이랑 감독님 만나고 왔어. 축구 계속하려면 공부도 놓으면 안 된대. 엄마도 걱정이여."); }
     if (lv >= 3 && prev < 3)
       mail(state, "coach", "대회 출전 제한", "학업 성적이 기준에 못 미친다. 성적이 오를 때까지 대회(하계·동계)에는 데려갈 수 없다.");
     if (lv >= 4 && prev < 4)

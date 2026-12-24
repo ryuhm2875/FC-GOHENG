@@ -197,7 +197,7 @@ export function summarize(state) {
     name: p.name, nameEun: j(p.name, "은", "는"), nameEul: j(p.name, "을", "를"), nameIrane: j(p.name, "이라는", "라는"),
     schoolName: cleanName, schoolEun: j(cleanName, "은", "는"), tier: school.tier, skippedHigher: school.skipped || null, skippedLabel: { proYouth: "프로 유스", national: "전국 강호", regional: "지역 강호" }[school.skipped] || "",
     subApps: subs.length, subGoals: subs.reduce((a, m) => a + (m.goals || 0), 0),
-    ovr: Math.round(ovr(p)), apps: r.apps, goals: r.goals, assists: r.assists,
+    ovr: Math.round(ovr(p)), position: p.position, apps: r.apps, goals: r.goals, assists: r.assists,
     g3StartRatio: g3.length ? g3.filter(m => m.status === "start").length / g3.length : 0,
     g3Rating: g3Played.length ? g3Played.reduce((a, m) => a + m.rating, 0) / g3Played.length : 6,
     g3LeagueTitle: r.leagues.some(l => l.grade === 3 && l.rank === 1),
