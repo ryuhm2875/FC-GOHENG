@@ -1,6 +1,6 @@
 // 자동 생성 파일입니다 (node tools/bundle.mjs). 오프라인 모드에서 미리 받아 둘 파일 목록과 내용 지문
 self.OFFLINE_FILES = [
-  ["index.html","126a157f11"],
+  ["index.html","dedc69e7ee"],
   ["manifest.webmanifest","e7f16b1dbf"],
   ["css/fc.css","f4733f5db0"],
   ["css/fc26.css","0937e37f2a"],

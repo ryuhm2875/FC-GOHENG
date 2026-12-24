@@ -2515,3 +2515,6 @@ Firebase 프로젝트 `fcgoheung` (무료 Spark). SDK 없이 REST로 직접 부�
 - `data/player.js BOOTS`(id·그림·경기장 색), 그림 `assets/img/boot_*.webp`(사용자 그림 1792×1344 → 640×480 q82). `player.boots`(rollPlayer·startGame)
 - 경기장: `looks.js assignLooks` ctx.myBoots → 내 선수 발(ellipse) 색만 그 색. 동료는 예전처럼 검정·하양·형광·파랑. 예전 저장(boots 없음)은 예전대로 자동
 - 확인: 크롬 390×844·1366×768에서 선수 만들기 끝까지 클릭 → 저장 boots, 청백전 경기장 내 신발색 일치, 오류 0
+## §151 오프닝 영상 교체 (12/24, 사용자 영상 goheung-fc-opening.mp4)
+- `assets/video/intro.mp4`(13초) 삭제 → `assets/video/opening.mp4`(10.2초, 1280×720 24fps, H.264 crf 27, 소리 없음 — 소리 없이 재생하므로 오디오 트랙은 뺌, 6.5MB → 1.9MB). 파일 이름을 바꿔 예전 영상이 브라우저 캐시에서 나오지 않게 함
+- `index.html` 오프닝: src 변경, 안전 타이머 16초 → 13초. 크롬에서 재생·끝나면 사라짐 확인
