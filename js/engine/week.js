@@ -466,7 +466,7 @@ function yearTransition(state, oldGrade) {
 
 // 3학년 등번호 고르기. 인기 번호는 동기와 경쟁
 export const POPULAR = [7, 9, 10];
-export function numberChoices(state) { return freeNumbers(state, 1, 99); }
+export function numberChoices(state) { return freeNumbers(state, 2, 99); }   // 1번은 골키퍼 번호
 
 export function chooseNumber(state, n) {
   const p = state.player;

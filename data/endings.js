@@ -59,7 +59,7 @@ export const ENDINGS = [
 
   { id: "captain", grade: "H", title: "주장", img: "ending_captain",
     cond: c => c.captain,
-    story: c => `1년 동안 주황색 완장을 찼다.\n\n잘한 날보다, 진 날 라커룸에서 먼저 일어나 박수를 친 날들이 더 기억에 남는다. 후배들은 ${c.nameEul} "형"보다 "주장"이라고 더 많이 불렀다.\n\n졸업식 날, 완장은 ${c.juniorName || "후배"}에게 넘어갔다. ${c.schoolName}에서 또 다른 시작이다.`,
+    story: c => `1년 동안 주황색 완장을 찼다.\n\n잘한 날보다, 진 날 라커룸에서 먼저 일어나 박수를 친 날들이 더 기억에 남는다. 후배들은 ${c.nameEul} "형"보다 "주장"이라고 더 많이 불렀다.\n\n고흥FC에서의 마지막 경기가 끝나고, 완장은 후배 ${c.heirName || c.juniorName || ""}에게 넘어갔다. ${c.schoolName}에서 또 다른 시작이다.`,
     later: c => `고흥대서중 운동장. 휴가 나온 김에 들렀다가 후배들 훈련을 지켜본다.\n\n주황색 완장을 찬 아이가 동료들한테 소리를 지르고 있다. 목소리가 갈라진다. 그 모습이 낯설지 않다.\n\n훈련이 끝나고 그 아이에게 음료수 하나를 건넸다. "목은 아껴. 진 날 써야 하니까."` },
 
   { id: "model", grade: "H", title: "모범 학생선수", img: "ending_model",

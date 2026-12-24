@@ -7,7 +7,8 @@ import { turnInfo } from "../js/engine/calendar.js";
 import { chance } from "../js/rng.js";
 
 // ── 류봉두 선생님의 시험 내기 (§142) ─────────────────────
-// 학기에 한 번. 그 학기 첫 시험 앞에 반반 확률(저장 파일마다 고정), 안 왔으면 두 번째 시험 앞에.
+// 학기에 한 번. 1학기는 5월 시험 앞에만(7월 시험은 결과가 방학식 주라 벌칙이 방학에 걸림).
+// 2학기는 첫 시험 앞에 반반 확률(저장 파일마다 고정), 안 왔으면 두 번째 시험 앞에.
 // 중3 2학기는 첫 시험 앞에 '마지막 내기'(letter)로 반드시. 중1 1학기는 자유학기라 시험이 없음.
 // 무엇을 거는지는 다섯 묶음(BET) 가운데 아직 안 쓴 것에서 뽑힘. 예전 저장 파일의 내기(kind 없음)는 아이스크림
 import { seed01 } from "./school.js";
@@ -22,6 +23,7 @@ function betSlot(s) {
   const key = semKey(s);
   if (s.flags?.betDone?.[key]) return false;
   if (lastBet(s)) return firstExamOfSem(s);
+  if (turnInfo(s, 1)?.month <= 7) return firstExamOfSem(s);
   return firstExamOfSem(s) ? seed01(s, "bet" + key) < 0.5 : true;
 }
 const KINDS = ["ice", "tteok", "keeper", "picket"];
@@ -87,10 +89,10 @@ const BET = {
   },
   tteok: {
     bg: "ev_classroom_talk", winBg: "ev_bet_tteok", loseBg: "ev_bet_clean",
-    offer: (o) => `종례 시간, {teacher}께서 칠판 구석에 떡볶이를 그리신다. 솜씨가 별로라 누가 "그거 김밥이에요?" 하고 묻는다. "떡볶이다. {given|아/야}, 다음 주 ${o.exam} 평균 ${o.target}점. 넘기면 시험 끝나는 날 우리 반 떡볶이 파티. 못 넘기면 일주일 동안 교실 청소는 너 혼자."`,
+    offer: (o) => `종례 시간, {teacher}께서 칠판 구석에 떡볶이를 그리신다. 솜씨가 별로라 누가 "그거 김밥이에요?" 하고 묻는다. "떡볶이다. {given|아/야}, 다음 주 ${o.exam} 평균 ${o.target}점. 넘기면 성적표 나오는 날 우리 반 떡볶이 파티. 못 넘기면 일주일 동안 교실 청소는 너 혼자."`,
     yes: o => `대답이 나가기도 전에 반 아이들이 먼저 소리를 질렀다. 선생님이 떡볶이 그림 밑에 '${o.target}점'이라고 쓰시고, 시험 끝날 때까지 아무도 지우지 말라고 하셨다.`,
     no: "\"알았다.\" 선생님이 칠판의 떡볶이를 손바닥으로 쓱 지우셨다. 뒷자리에서 누가 아깝다고 중얼거렸다.",
-    win: [s => `시험 끝나는 날 오후. 교실 뒤에 책상 네 개를 붙였다. {teacher}께서 휴대용 버너에 떡볶이 냄비를 올리신다. 평균 ${betScore(s)}점. 칠판 구석의 '${T(s)}점'은 아직 그대로다.`, [
+    win: [s => `성적표가 나온 날 오후. 교실 뒤에 책상 네 개를 붙였다. {teacher}께서 휴대용 버너에 떡볶이 냄비를 올리신다. 평균 ${betScore(s)}점. 칠판 구석의 '${T(s)}점'은 아직 그대로다.`, [
       ["선생님 앞접시부터 챙겨 드린다", { morale: 8, teacher: 6, s: { "student.attitude": 1, "mental.teamwork": 1 } },
         "앞접시를 내밀자 선생님이 어묵 하나를 내 접시로 도로 옮기셨다. \"주인공이 먼저 먹어야지.\" 떡볶이는 좀 매웠고, 다들 물을 세 컵씩 마셨다."],
       ["다 같이 사진부터 찍자고 한다", { morale: 10, teacher: 3, rel: { friend: 5 }, s: { "mental.teamwork": 1.5 } },
@@ -227,7 +229,7 @@ export const EVENTS_NEW = [
     choices: resultChoices("lose") },
 
   // ── 유튜브 무회전 킥 따라 하기 (하이리스크 하이리턴) ────────────────
-  { id: "trick_kick_challenge", bg: "ev_trick_kick", who: "friend", needs: "friend", weight: 2.2, cool: 16,
+  { id: "trick_kick_challenge", bg: "ev_trick_kick", school: true, who: "friend", needs: "friend", weight: 2.2, cool: 16,
     text: "쉬는 시간, {friend|이/가} 휴대폰을 들이민다. \"야, 이거 봐. 무회전 킥이래. 조회수가 300만이야.\" 화면 속 선수가 공을 발등에 얹고 발목을 비틀자, 공이 회전 한 번 없이 일직선으로 날아간다. {friend|은/는} 운동장 쪽을 힐끗 본다. \"한 번 해 볼래?\"",
     choices: [
       { label: "해 본다 (성공하면 대박)", resolve: s => chance(0.4)

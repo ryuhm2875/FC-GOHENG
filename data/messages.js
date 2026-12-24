@@ -28,7 +28,7 @@ export const LIFE = [
   // ── 아빠 ──
   { id: "dad_watch", from: "dad", cond: matchWeek, title: "이번 주 경기", body: "이번 주는 아빠가 꼭 보러 간다.\n관중석에서 소리 지르는 아재 있으면 아빠다.\n창피해하지 말고잉." },
   { id: "dad_boots", from: "dad", cond: s => s.calendar.turn > 10, title: "축구화", body: "축구화 밑창 다 닳았드라.\n주말에 순천 가서 하나 보자.\n…너무 비싼 건 안 된다." },
-  { id: "dad_fish", from: "dad", when: { months: [9, 10] }, title: "녹동항", body: "주말에 녹동항 가서 전어 먹자.\n가을 전어는 집 나간 며느리도 돌아온다 안 하드냐.\n훈련 끝나고 와라." },
+  { id: "dad_fish", from: "dad", when: { months: [9, 10] }, title: "녹동항", body: "주말에 녹동항 가서 전어 먹자.\n가을 전어는 굽는 냄새부터 다르다 안 하드냐.\n훈련 끝나고 와라." },
   { id: "dad_talk", from: "dad", cond: s => s.player.condition.morale < 45, title: "아빠도 그랬다", body: "아빠도 회사 처음 들어가서 2년 동안 일다운 일 하나 못 맡았다.\n그때 그만뒀으면 지금 니한테 할 말도 없었것제.\n\n밥 먹고 산책이나 하자." },
   // ── 친구 ──
   { id: "fr_pcroom", from: "friend", title: "ㅋㅋㅋ", body: "야\n훈련끝나고 pc방ㄱ?\n1시간만\n너 피파는 실제랑 다른지 보자 ㅋㅋ" },
@@ -148,7 +148,7 @@ export const LIFE = [
   { id: "gr_cold", from: "group", when: { months: [12, 1, 2] }, title: "핫팩", body: "{mate2}: 핫팩 남는 사람?\n\n{mate}: 나 세 개 있음\n\n{assistant}: 핫팩 붙이고 뛰다 화상 입는다. 주머니에만 넣어라" },
   { id: "gr_bus", from: "group", title: "원정 버스", body: "{assistant}: 내일 원정 버스 7시 출발. 7시 1분에 오면 걸어서 와라\n\n{mate}: 넵!!\n\n{mate2}: 알람 세 개 맞춤" },
   // ── 담임 선생님 ──
-  { id: "tc_note", from: "teacher", school: true, title: "알림장", body: "이번 주 금요일까지 진로 희망 조사서 제출입니다. 축구부 친구들은 훈련 일정 때문에 조금 늦어도 괜찮으니 꼭 내 주세요." },
+  { id: "tc_note", from: "teacher", school: true, title: "알림장", body: "이번 주 금요일까지 진로 희망 조사서 내라. 축구부는 훈련 때문에 조금 늦어도 괜찮다. 대신 빼먹지만 마라." },
   { id: "tc_book2", from: "teacher", school: true, title: "책 한 권", body: "운동하느라 바쁘겠지만, 한 달에 책 한 권은 읽자. 선생님이 교실 뒤에 몇 권 꽂아 놨다. 빌려 가도 된다." },
   { id: "tc_cheer", from: "teacher", cond: matchWeek, title: "주말 경기", body: "이번 주말 경기 있다면서? 반 친구들이랑 응원 메시지 모아 봤다. 다치지만 말고 와." },
   // ── 부모님 (더) ──

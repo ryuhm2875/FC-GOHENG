@@ -255,12 +255,14 @@ export function chooseEvent(state, idx) {
   return { result, changes: changes.filter(x => Math.abs(x.d) >= 0.05) };
 }
 
+// 주장 선거 문턱: 스스로 손을 들었을 때 / 친구를 추천했을 때. 화면 안내(js/ui/views.js 관계 탭)도 이 값을 씀
+export const CAPTAIN_VOTE = { run: 76, other: 86 };
 function captainVote(state, run, changes) {
   const p = state.player;
   state.flags.captainVoted = true;
   const juniorVote = !!state.marks?.junior_cared && person(state, "junior");   // 예전에 챙겨 준 후배가 먼저 손을 듦
   const score = captainScore(state) + (rand() * 8 - 4) + (juniorVote ? 5 : 0);
-  const need = run ? 76 : 86;                        // 주장은 쉽게 되지 않게 (감독 신뢰·팀워크·생활태도·동료 관계가 고루 높아야). 80·90 → 76·86 (엔딩 점검: 주장이 열 판에 한 판도 안 나와서)
+  const need = run ? CAPTAIN_VOTE.run : CAPTAIN_VOTE.other;                        // 주장은 쉽게 되지 않게 (감독 신뢰·팀워크·생활태도·동료 관계가 고루 높아야). 80·90 → 76·86 (엔딩 점검: 주장이 열 판에 한 판도 안 나와서)
   const win = score >= need;
   state.flags.captainScore = Math.round(score * 10) / 10;   // 점검 도구용 (tools/dev/ending-audit.mjs)
   if (win) {

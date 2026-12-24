@@ -238,8 +238,8 @@ export const EVENTS_STORY = [
         result: "사물함을 열 때마다 그림 속 내가 골을 넣고 있다. 괜히 힘이 난다." },
     ] },
   { id: "pay_umbrella", once: true, bg: "bg_stadium", who: "narr",
-    trigger: s => { const i = turnInfo(s); return marked(s, "umbrella", 15) && !!i?.match && [5, 6, 7, 8, 9].includes(i.month); },
-    text: "비 소식이 있는 경기 날. 운동장 입구에서 누가 우비를 내민다. 예전에 우산을 같이 썼던 그 아이다. \"오늘은 내가 갚을게.\"",
+    trigger: s => { const i = turnInfo(s); return (marked(s, "umbrella", 15) || marked(s, "umbrella_lent", 15)) && !!i?.match && [5, 6, 7, 8, 9].includes(i.month); },
+    text: s => `비 소식이 있는 경기 날. 운동장 입구에서 누가 우비를 내민다. ${s.marks?.umbrella != null ? "예전에 우산을 같이 썼던" : "예전에 내 우산을 빌려 갔던"} 그 아이다. "오늘은 내가 갚을게."`,
     choices: [
       { label: "우비를 받아 벤치 가방에 넣는다", fx: { morale: 4 },
         result: "비가 오든 말든 오늘은 춥지 않을 것 같다." },
@@ -301,7 +301,7 @@ export const EVENTS_STORY = [
       { label: "훈련 때문에 다음에 가자고 한다", fx: { s: { "phys.stamina": 0.3 }, morale: -1 },
         result: "\"다음에 꼭이다.\" 엄마가 사진만 잔뜩 찍어 보내셨다. 화면 속 꽃이 생각보다 예뻤다." },
     ] },
-  { id: "l_sunset", once: true, date: [[11, 1]], when: { grades: [3] }, bg: "ev_bus_sunset", who: "narr",
+  { id: "l_sunset", once: true, date: [[10, 2], [11, 2], [11, 3]], when: { grades: [3] }, bg: "ev_bus_sunset", who: "narr",
     text: "훈련을 마치고 돌아오는 버스가 고흥만 방조제를 지난다. 창밖이 온통 주황색이다. 누군가 \"우리 유니폼 색이네\" 하고 중얼거린다.",
     choices: [
       { label: "창문을 열고 바닷바람을 맞는다", fx: { morale: 5 },

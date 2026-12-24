@@ -22,7 +22,7 @@ export const RANK_TABS = [
     { key: "minutes", label: "철인", desc: "3년 총 출전 시간", unit: "분" },
   ] },
   { id: "school", label: "학교생활", icon: "📚", cats: [
-    { key: "exam", label: "평균 시험 점수", desc: "정기고사 평균", unit: "점", dec: 1 },
+    { key: "exam", label: "평균 시험 점수", desc: "정기시험 평균", unit: "점", dec: 1 },
     { key: "top", label: "상위권", desc: "시험 85점 이상 받은 횟수", unit: "회" },
     { key: "academic", label: "학업", desc: "졸업할 때 학업 능력치", unit: "" },
     { key: "attitude", label: "생활태도", desc: "졸업할 때 생활태도 점수", unit: "" },

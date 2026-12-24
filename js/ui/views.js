@@ -21,7 +21,7 @@ import { getPath } from "../rng.js";
 import { REL_ROLES, rivalGap, captainScore } from "../engine/relations.js";
 import { kickerBadges } from "../engine/kicker.js";
 import { isBirthdayWeek } from "../engine/birthday.js";
-import { blessedThisTerm } from "../engine/events.js";
+import { blessedThisTerm, CAPTAIN_VOTE } from "../engine/events.js";
 import { goalProgress } from "../engine/goals.js";
 import { jnFixture, JN_WEEK } from "../engine/jn.js";
 import { leagueRace, cardHonor, AWARD_ICON } from "../engine/awards.js";
@@ -113,6 +113,7 @@ function nextMatchTile(state) {
   }
   if (!info) return `<section class="tile next empty"><span class="eyebrow">NEXT MATCH</span><p class="mute">당분간 경기가 없습니다. 몸을 만들 시간입니다.</p></section>`;
   const locked = k === 0 ? slotLocked(state, "we") : null;
+  const us = locked?.fx?.usName;                       // 올스타·U-15·예비 고1 경기는 고흥FC가 아닌 그 팀 이름으로
   let opp = locked?.fx?.opponent?.name;
   if (!opp && info.match.comp === "league") {
     ensureSeason(state, info);
@@ -125,7 +126,7 @@ function nextMatchTile(state) {
   return `<section class="tile next ${info.comp.tournament ? "cup" : ""}">
     <div class="nm-head"><span class="eyebrow">NEXT MATCH</span><span class="nm-when">${when}</span></div>
     <div class="nm-teams">
-      <div class="nm-team"><img src="assets/img/logo.png" alt=""><b>고흥FC</b></div>
+      <div class="nm-team">${us ? shield(us) : `<img src="assets/img/logo.png" alt="">`}<b>${esc(us || "고흥FC")}</b></div>
       <span class="nm-vs">VS</span>
       <div class="nm-team">${shield(opp)}<b>${esc(opp)}</b></div>
     </div>
@@ -524,7 +525,7 @@ export function teamView(state, tab = "league") {
           ${gap != null ? `<p class="rel-desc">종합 능력치 차이 <b class="num ${gap >= 0 ? "up" : "down"}">${gap > 0 ? "+" : ""}${gap}</b>${Math.abs(gap) <= 5 ? " · 라이벌 효과 켜짐 (훈련 효율 +5%)" : ""}</p>` : ""}
         </div></div>`;
     }).join("")}</div>
-    ${g === 3 ? `<p class="mute" style="font-size:13px;margin:12px 0 0">${state.flags.captain ? "🟧 주장 완장을 차고 있습니다." : state.flags.captainVoted ? "주장 선거가 끝났습니다." : `3월 2주차에 주장 선거가 있습니다. 지금 지지도 ${Math.round(captainScore(state))} (손을 들었을 때 66 이상이면 당선)`}</p>`
+    ${g === 3 ? `<p class="mute" style="font-size:13px;margin:12px 0 0">${state.flags.captain ? "🟧 주장 완장을 차고 있습니다." : state.flags.captainVoted ? "주장 선거가 끝났습니다." : `3월 2주차에 주장 선거가 있습니다. 지금 지지도 ${Math.round(captainScore(state))} (손을 들었을 때 ${CAPTAIN_VOTE.run}을 넘기면 유력)`}</p>`
       : `<p class="mute" style="font-size:13px;margin:12px 0 0">중3 3월에 주장 선거가 있습니다. 감독 신뢰, 팀워크, 생활태도, 관계가 모두 반영됩니다.</p>`}`;
   }
   if (tab === "league") {
@@ -562,8 +563,7 @@ export function teamView(state, tab = "league") {
       <table class="tbl"><thead><tr><th>번호</th><th>이름</th><th>학년</th><th>포지션</th><th class="r">OVR</th></tr></thead><tbody>
       ${rows.map(r => `<tr class="${r.me ? "me" : ""}"><td class="num">${r.number}</td><td>${esc(r.name)}${r.me ? kickerBadges(state).map(x => ` <span class="kick-chip">${x.label}</span>`).join("") : ""}</td><td>중${r.g}</td>
         <td><span class="pos-tag ${r.position}">${r.position}</span></td><td class="r num">${fl(r.ovrNow)}</td></tr>`).join("")}
-      </tbody></table>
-      <p class="mute" style="font-size:12px;margin:10px 0 0">선수 명단은 data/roster.js 파일에서 바꿀 수 있습니다.</p>`;
+      </tbody></table>`;
   }
   return `<div class="cols"><div>${depthPanel(state)}</div>
     <section class="panel">

@@ -120,7 +120,7 @@ export function weekReport(app, rep, done) {
   const html = `<h2>${rep.title}</h2>
     <p class="sub">${rep.actions.length ? rep.actions.join(", ") : "경기 주간"}</p>
     ${m ? `<div class="scoreline">
-        <span class="tm">고흥FC</span><span class="sc num">${m.gf} : ${m.ga}</span><span class="tm">${esc(m.opponent)}</span>
+        <span class="tm">${esc(m.usName || "고흥FC")}</span><span class="sc num">${m.gf} : ${m.ga}</span><span class="tm">${esc(m.opponent)}</span>
         <span style="grid-column:1/-1;font-size:13px"><span class="badge-res ${resCls}">${m.result}</span>
         ${m.comp}${m.round ? ` ${m.round}` : ""}. ${m.minutes > 0
           ? `${STATUS_LABEL[m.status]} ${m.minutes}분, 평점 <b>${m.rating.toFixed(1)}</b>${m.goals ? `, ⚽ ${m.goals}골` : ""}${m.assists ? `, 🅰️ ${m.assists}도움` : ""}`
@@ -218,7 +218,7 @@ export function saveModal(app, { loadOnly = false } = {}) {
     }).join("");
     return `<button class="close" data-close aria-label="닫기">×</button>
       <h2>${loadOnly ? "불러오기" : "저장과 불러오기"}</h2>
-      <p class="sub">매주 자동 저장됩니다. 저장은 이 기기의 이 브라우저에만 남습니다.</p>
+      <p class="sub">${session()?.sid ? "매주 자동 저장되고, 자동 저장은 서버에도 올라가 다른 기기에서 이어 할 수 있습니다." : "매주 자동 저장됩니다."} 슬롯 저장은 이 기기의 이 브라우저에만 남습니다.</p>
       <div class="slot-list">${rows}</div>
       <h2 style="font-size:17px;margin-top:20px">다른 기기로 옮기기</h2>
       <p class="sub">저장 코드를 복사해 다른 기기에서 붙여 넣으면 이어서 할 수 있습니다.</p>

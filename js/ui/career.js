@@ -37,7 +37,7 @@ function finaleStory(state, endingId) {
   if (f.call === "u15" && f.callPlayed && !["national", "legend"].includes(endingId)) out.push("중3 11월, 한일 교류전에서 태극마크를 달고 뛰었다.");
   else if (f.call === "golden" && f.callPlayed) out.push("중3 11월에는 벌교축구센터에서 골든에이지 훈련을 받았다. 처음 보는 호남 아이들과 사흘 만에 한 팀이 됐다.");
   else if (f.call === "allstar" && f.callPlayed) out.push("리그 올스타전에서는 1년 내내 맞붙던 아이들과 같은 남색 유니폼을 입었다.");
-  if (f.heir) out.push(fillText("고흥FC에서의 마지막 경기가 끝나고, {item|은/는} 후배 {h}에게 넘어갔다.", { item: f.heir.item, h: f.heir.name }));
+  if (f.heir && endingId !== "captain") out.push(fillText("고흥FC에서의 마지막 경기가 끝나고, {item|은/는} 후배 {h}에게 넘어갔다.", { item: f.heir.item, h: f.heir.name }));
   if (f.task?.done) out.push(fillText("{s} 감독님이 낸 입학 전 과제도 지켰다. 입학 첫 주부터 명단에 {n} 이름이 있었다.", { s: f.school, n: p.name }));
   return out.length ? `\n\n${out.join(" ")}` : "";
 }
@@ -241,6 +241,7 @@ export function showEnding(app) {
   </div>`;
   const story = app.root.querySelector("#story");
   const top = c.awards.find(a => a.kind === "mvp") || c.awards.find(a => a.kind === "scorer" || a.kind === "assist") || c.awards[0];   // 개인상 한 줄 (§135)
+  c.heirName = finaleSummary(state)?.heir?.name;   // 주장 엔딩 본문이 완장을 넘긴 후배 이름을 그대로 씀 (아래 finaleStory에서 되풀이하지 않음)
   const text = ending.story(c) + (top ? `\n\n${c.awards.length > 1 ? `3년 동안 개인상만 ${c.awards.length}개. ` : ""}${top.name}. 그 트로피는 지금도 고흥FC 사무실 진열장에 있다.` : "");
   const textAll = text + finaleStory(state, ending.id);   // 중3 겨울 한 줄 (§141)
   const reduce = matchMedia("(prefers-reduced-motion: reduce)").matches;
