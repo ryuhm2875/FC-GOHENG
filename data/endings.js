@@ -38,7 +38,7 @@ export const ENDINGS = [
 
   { id: "pro", grade: "S", title: "프로 유스 입단", img: "ending_pro",
     cond: c => c.tier === "proYouth",
-    story: c => `${c.schoolName}의 하얀 훈련복을 받았다. 가슴에 프로 구단 엠블럼이 박혀 있다.\n\n중학교 3년 동안 ${c.apps}경기, ${c.goals}골. 숫자보다 오래 남는 건 비 오는 날 혼자 남아 찼던 슈팅들이다.\n\n이제부터는 매일이 시험이다.`,
+    story: c => `${c.schoolName}의 하얀 훈련복을 받았다. 가슴에 프로 구단 엠블럼이 박혀 있다.\n\n중학교 3년 동안 ${c.apps}경기${{ FW: `, ${c.goals}골`, MF: `, ${c.goals}골 ${c.assists}도움`, DF: "" }[c.position] ?? ""}. 숫자보다 오래 남는 건 비 오는 날 혼자 남아 ${{ MF: "벽에 대고 차던 패스들", DF: "수백 번 걷어 낸 헤더들" }[c.position] || "찼던 슈팅들"}이다.\n\n이제부터는 매일이 시험이다.`,
     later: c => `프로 2군 경기장. 관중석은 듬성듬성하지만 맨 앞줄 아저씨 목소리는 크다. 아빠다.\n\n아직 1군 명단에 오른 적은 없다. 대신 한 번도 훈련에 늦은 적이 없다.\n\n코치가 그 이야기를 감독에게 했다는 소문이 돈다.` },
 
   { id: "uncrowned", grade: "H", title: "무관의 에이스", img: "ending_uncrowned",

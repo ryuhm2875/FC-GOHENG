@@ -38,7 +38,7 @@ export function birthdayWeek(state, info) {
   mail(state, "group", "생일 축하 🎂", chatText(state, pick(GROUP[info.grade] || GROUP[1])));
   mail(state, "mom", "생일 축하해", info.grade === 3
     ? `우리 아들, 중학생으로 맞는 마지막 생일이네. 미역국 끓여 놨어. 운동장에서 넘어져도 꼭 웃으면서 일어나는 사람이 되렴.`
-    : pick(["생일 축하해, 우리 아들. 미역국 끓여 놨어. 늦게 와도 꼭 먹고 자.", "생일 축하해! 오늘은 일찍 와. 네가 좋아하는 갈비 재워 놨어."]));
+    : pick(["생일 축하해, 우리 아들. 미역국 끓여 놨어. 늦게 와도 꼭 먹고 자잉.", "생일 축하해! 오늘은 일찍 와. 니가 좋아하는 갈비 재워 놨어."]));
   mail(state, "dad", `${b.month}월 ${b.day}일`, pick(["생일 축하한다. 새 축구화 끈 신발장 위에 올려 뒀다.", "축하한다. 아빠가 네 나이 때는 공이 하나뿐이었다. 너는 더 멀리 차라."]));
   return true;
 }
